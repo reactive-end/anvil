@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 67,
-  "updated_at": "2026-11-28T14:36:24.148817Z",
+  "task_count": 68,
+  "updated_at": "2026-11-28T15:02:34.006995200Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1254,6 +1254,24 @@
       "progress_file": ".harness/tasks/T-067/progress.md",
       "created_at": "2026-11-28T14:36:21.721835100Z",
       "updated_at": "2026-11-28T14:36:24.148817Z"
+    },
+    {
+      "task_id": "T-068",
+      "request": "Banner credit \"Powered by Apilynk\" and README logo as an SVG matching the CLI",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "chore/brand-banner"
+      ],
+      "summary": "Banners show \"Powered by Apilynk\" under the harness name; the README logo is an SVG drawn dot by dot from the CLI art (scripts/logo_svg.py), so GitHub shows it whole, without scroll, with the CLI's grey gradient.",
+      "entry_count": 3,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-068/progress.md",
+      "created_at": "2026-11-28T15:00:40.992641800Z",
+      "updated_at": "2026-11-28T15:02:34.006995200Z"
     }
   ]
 }
