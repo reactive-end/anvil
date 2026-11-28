@@ -78,7 +78,13 @@ pub fn should_skip_readonly_stop(root: &Path, changed: &[String]) -> bool {
     else {
         return false;
     };
-    !changed.iter().any(|rel| is_newer(&root.join(rel), stamp_mtime))
+    !changed.iter().any(|rel| touched_since(&root.join(rel), stamp_mtime))
+}
+
+/// Modified at or after `stamp`. A tie counts: Linux stamps files with a coarse clock, so an edit
+/// right after the previous `Stop` can share its stamp's mtime.
+fn touched_since(path: &Path, stamp: SystemTime) -> bool {
+    fs::metadata(path).and_then(|m| m.modified()).is_ok_and(|mtime| mtime >= stamp)
 }
 
 /// Rebuilds `tasks.json` ONLY when `.harness/tasks/` has newer metadata or entries than `tasks.json`.
@@ -261,4 +267,32 @@ fn build_curation_prompt(root: &Path, file_count: usize, lang: Lang) -> String {
     let last = list_tasks(root).ok().and_then(|mut v| v.pop());
     let last = last.as_ref().map(|task| (task.task_id.as_str(), task.request.as_str()));
     super::texts::curation_prompt(lang, file_count, last)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs::{self, File};
+    use std::time::{Duration, SystemTime};
+
+    use super::should_skip_readonly_stop;
+
+    #[test]
+    fn an_edit_sharing_the_last_stop_stamp_is_not_read_only() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let root = dir.path();
+        let stamp = root.join(".harness/.state/last-stop.stamp");
+        fs::create_dir_all(stamp.parent().expect("parent")).expect("mkdir");
+        fs::write(&stamp, "ok").expect("stamp");
+        fs::write(root.join("orders.ts"), "x").expect("source");
+        let set = |path: &std::path::Path, at: SystemTime| {
+            File::options().write(true).open(path).expect("open").set_modified(at).expect("mtime");
+        };
+        let stop = SystemTime::now();
+        set(&stamp, stop);
+        set(&root.join("orders.ts"), stop);
+        let changed = ["orders.ts".to_owned()];
+        assert!(!should_skip_readonly_stop(root, &changed), "edited at the stamp's own time");
+        set(&root.join("orders.ts"), stop - Duration::from_secs(1));
+        assert!(should_skip_readonly_stop(root, &changed));
+    }
 }
