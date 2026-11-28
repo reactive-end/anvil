@@ -77,6 +77,8 @@ fn has_scenarios(root: &Path, config: &AnvilConfig) -> bool {
 }
 
 /// The last passing run is newer than every changed file (a deleted file counts as just now).
+/// Strictly newer: Linux stamps files with a coarse clock, so an edit right after a run can share
+/// the marker's mtime, and a tie does not show the run saw the edit.
 fn verified_after(root: &Path, files: &[String]) -> bool {
     let Some(passed) = last_pass(root) else {
         return false;
@@ -85,7 +87,7 @@ fn verified_after(root: &Path, files: &[String]) -> bool {
         let modified = std::fs::metadata(root.join(file))
             .and_then(|m| m.modified())
             .unwrap_or_else(|_| SystemTime::now());
-        passed >= modified
+        passed > modified
     })
 }
 
@@ -115,7 +117,30 @@ fn texts(lang: Lang) -> Texts {
 
 #[cfg(test)]
 mod tests {
-    use super::is_backend_source;
+    use std::fs::{self, File};
+    use std::time::{Duration, SystemTime};
+
+    use super::{is_backend_source, verified_after};
+
+    #[test]
+    fn a_run_only_verifies_edits_strictly_before_it() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let root = dir.path();
+        let marker = root.join(".harness/.state/qa/api-last-pass");
+        fs::create_dir_all(marker.parent().expect("parent")).expect("mkdir");
+        fs::write(&marker, "").expect("marker");
+        fs::write(root.join("orders.ts"), "x").expect("source");
+        let files = ["orders.ts".to_owned()];
+        let stamp = |path: &std::path::Path, at: SystemTime| {
+            File::options().write(true).open(path).expect("open").set_modified(at).expect("mtime");
+        };
+        let run = SystemTime::now();
+        stamp(&marker, run);
+        stamp(&root.join("orders.ts"), run);
+        assert!(!verified_after(root, &files), "an edit stamped with the run's own time");
+        stamp(&root.join("orders.ts"), run - Duration::from_secs(1));
+        assert!(verified_after(root, &files));
+    }
 
     #[test]
     fn only_server_source_counts_as_a_backend_change() {

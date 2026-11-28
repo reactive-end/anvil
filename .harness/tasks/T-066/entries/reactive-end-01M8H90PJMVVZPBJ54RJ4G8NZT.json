@@ -1,0 +1,12 @@
+{
+  "entry_id": "01M8H90PJMVVZPBJ54RJ4G8NZT",
+  "task_id": "T-066",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/backend-gate-mtime-tie",
+  "summary": "The backend Stop gate needs a passing run strictly newer than each edit; ties from Linux's coarse file clock no longer count as verified. Unit and e2e tests pass, clippy clean.",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook/backend_db.rs"
+  ],
+  "timestamp": "2026-11-28T14:30:15.416982400Z"
+}

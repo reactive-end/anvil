@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8H9BYMZQK8EPDCZNBVGZ931",
+  "task_id": "T-067",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/backend-gate-mtime-tie",
+  "summary": "should_skip_readonly_stop now counts files modified at or after the last Stop stamp, so Linux's coarse mtime no longer lets an edit right after a Stop pass as read-only. Unit test added; anvil-cli suite and clippy pass.",
+  "files_touched": [],
+  "timestamp": "2026-11-28T14:36:24.148817Z"
+}

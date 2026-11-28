@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 65,
-  "updated_at": "2026-11-28T05:12:55.505148100Z",
+  "task_count": 67,
+  "updated_at": "2026-11-28T14:36:24.148817Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1218,6 +1218,42 @@
       "progress_file": ".harness/tasks/T-065/progress.md",
       "created_at": "2026-11-28T05:12:47.512746700Z",
       "updated_at": "2026-11-28T05:12:55.505148100Z"
+    },
+    {
+      "task_id": "T-066",
+      "request": "Stop gate: an edit with the same mtime as the last pass is not verified",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/backend-gate-mtime-tie"
+      ],
+      "summary": "The backend Stop gate needs a passing run strictly newer than each edit; ties from Linux's coarse file clock no longer count as verified. Unit and e2e tests pass, clippy clean.",
+      "entry_count": 3,
+      "files_count": 1,
+      "progress_file": ".harness/tasks/T-066/progress.md",
+      "created_at": "2026-11-28T14:28:49.475732900Z",
+      "updated_at": "2026-11-28T14:30:15.416982400Z"
+    },
+    {
+      "task_id": "T-067",
+      "request": "Stop read-only skip: an edit sharing the last Stop stamp's mtime is an edit",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/backend-gate-mtime-tie"
+      ],
+      "summary": "should_skip_readonly_stop now counts files modified at or after the last Stop stamp, so Linux's coarse mtime no longer lets an edit right after a Stop pass as read-only. Unit test added; anvil-cli suite and clippy pass.",
+      "entry_count": 2,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-067/progress.md",
+      "created_at": "2026-11-28T14:36:21.721835100Z",
+      "updated_at": "2026-11-28T14:36:24.148817Z"
     }
   ]
 }
