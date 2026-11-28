@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8HAVVQGPHSCF0EAAMZ8BEQ0",
+  "task_id": "T-068",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "chore/brand-banner",
+  "summary": "Banners show \"Powered by Apilynk\" under the harness name; the README logo is an SVG drawn dot by dot from the CLI art (scripts/logo_svg.py), so GitHub shows it whole, without scroll, with the CLI's grey gradient.",
+  "files_touched": [
+    "README.md",
+    "docs/anvil-logo.svg",
+    "scripts/logo_svg.py"
+  ],
+  "timestamp": "2026-11-28T15:02:34.006995200Z"
+}

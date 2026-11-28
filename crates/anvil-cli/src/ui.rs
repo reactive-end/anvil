@@ -34,6 +34,9 @@ const ANVIL_ART_LINES: [&str; 18] = [
     "                          ⠈⠛⠓⠓⠉⠉⠉⠁",
 ];
 
+/// Credit line under the harness name in every banner.
+const POWERED_BY: &str = "Powered by Apilynk";
+
 /// Plain 3D Braille Anvil banner used in `clap` `--help`.
 pub const PLAIN_ANVIL_BANNER: &str = concat!(
     "                                                  ⣀⣀⣀⣀⣠⣤⢤⣤⢴⣶⢶⣶⢶⣿⢿⣿⢿⣷⢄\n",
@@ -54,7 +57,8 @@ pub const PLAIN_ANVIL_BANNER: &str = concat!(
     "                      ⠉⠉⢳⢍⠝⣿⠿⢿⠿⢝⠟⢟⠟⢍⠝⢍⠕⢅⠕⢅⡕⠁     ⠑⢵⣥⠵⠥⠵⠕⠓⠓⠓⠉⠉⠉⠉\n",
     "                        ⠈⠣⡕⣿⠕⢅⠕⢅⠕⢅⣕⣅⣕⡥⠵⠥⠵⠛\n",
     "                          ⠈⠛⠓⠓⠉⠉⠉⠁\n\n",
-    "  ◆  A N V I L  —  Native AI Engineering Harness  (AST · Code Graph · Memory · Tiered QA)"
+    "  ◆  A N V I L  —  Native AI Engineering Harness  (AST · Code Graph · Memory · Tiered QA)\n",
+    "     Powered by Apilynk"
 );
 
 /// Configures global color mode from CLI flags (`--no-color`) and env vars (`ANVIL_COLOR`, `NO_COLOR`, `CLICOLOR_FORCE`).
@@ -113,6 +117,7 @@ pub fn render_banner(subtitle: Option<&str>) -> String {
         let mut lines: Vec<String> = ANVIL_ART_LINES.iter().map(|s| (*s).to_owned()).collect();
         lines.push(String::new());
         lines.push(format!("  A N V I L  v{version}  -  {sub}"));
+        lines.push(format!("  {POWERED_BY}"));
         return lines.join("\n");
     }
 
@@ -133,6 +138,7 @@ pub fn render_banner(subtitle: Option<&str>) -> String {
     lines.push(format!(
         "  \x1b[1;38;5;208m◆{rst}  \x1b[1;38;5;214mA N V I L{rst}  \x1b[90mv{version}{rst}  \x1b[90m·{rst}  \x1b[1;97m{sub}{rst}"
     ));
+    lines.push(format!("     \x1b[90m{POWERED_BY}{rst}"));
     lines.push(format!(
         "  \x1b[90m──────────────────────────────────────────────────────────────────────────{rst}"
     ));
