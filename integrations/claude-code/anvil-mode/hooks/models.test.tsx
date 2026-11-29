@@ -172,3 +172,30 @@ test('with no catalog folder the four aliases are offered', async ($, on) => {
   ])
   await ui.unmount()
 })
+
+const AGY = JSON.stringify([
+  { id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)' },
+  { id: 'bad id', label: 'Dropped' },
+])
+
+test('Antigravity models join the executor list after the Claude ones, without an effort select', async ($, on) => {
+  const { ui } = await mount($, on, {
+    enabled: true,
+    files: FILES,
+    agyModels: AGY,
+    executorModel: 'agy:gemini-4-neon-high',
+  })
+  const listed = (await options(ui, 'executor-model')) ?? []
+  expect(listed.at(-1)).toBe('agy:gemini-4-neon-high:Antigravity · Gemini 4 Neon (High)')
+  expect(listed.some(row => row.startsWith('agy:bad'))).toBe(false)
+  expect(await value(ui, 'executor-model')).toBe('agy:gemini-4-neon-high')
+  expect(await ui.find({ key: 'executor-effort' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('without agy the list keeps only the Claude models', async ($, on) => {
+  const { ui } = await mount($, on, { enabled: true, files: FILES })
+  const listed = (await options(ui, 'executor-model')) ?? []
+  expect(listed.some(row => row.startsWith('agy:'))).toBe(false)
+  await ui.unmount()
+})

@@ -127,6 +127,8 @@ export type WorldOptions = {
   executorEffort?: string
   executorModel?: string
   orchestratorModel?: string
+  /** What `anvil agy models --json` prints; unset fails it, as when agy is not installed. */
+  agyModels?: string
 }
 
 /** A repo, `reg` printing `registry`, env vars `vars`, catalog `files` in the config dir. */
@@ -186,6 +188,10 @@ export function world(on: On, options: WorldOptions = {}) {
       }
 
       return ran(options.registry ?? '', options.registry === undefined ? 1 : 0)
+    }
+
+    if (e.argv[3] === 'agy') {
+      return ran(options.agyModels ?? '', options.agyModels === undefined ? 1 : 0)
     }
 
     const args = e.argv.slice(4)

@@ -175,3 +175,33 @@ test('outside an Anvil repository nothing is drawn', async ($, on) => {
   expect((await ui.find({ type: 'Text', text: /engine/ }))?.text).toBe('engine')
   await ui.unmount()
 })
+
+test('an Antigravity executor keeps its agent frontmatter model (a Haiku relay)', async ($, on) => {
+  const spawned: string[] = []
+  on('command.register', () => ({ value: { command: 'anvil-mode' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.root', () => ({ value: '/repo' }))
+  on('process.run', () =>
+    ran(JSON.stringify(status(true, true, { executor: 'agy:gemini-4-neon-high' }))),
+  )
+  on('agent.spawn', (_, e) => {
+    spawned.push(`${e.subagentType} ${e.model}`)
+
+    return { model: e.model ?? 'unset' }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  await $.session.start(START)
+  await $.prompt.submit(PROMPT)
+  await $.agent.spawn({
+    tool_use_id: 'u1',
+    prompt: 'x',
+    description: 'x',
+    subagentType: 'anvil-executor',
+    provider: { plugin: 'test', tier: 'user' },
+    model: 'haiku',
+    parentModel: 'opus',
+    background: false,
+    fork: false,
+  })
+  expect(spawned).toEqual(['anvil-executor haiku'])
+})

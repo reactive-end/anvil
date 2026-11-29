@@ -26,6 +26,7 @@ macro_rules! embed {
 pub const FILES: &[(&str, &str)] = &[
     embed!(".claude-plugin/marketplace.json"),
     embed!("anvil-mode/.claude-plugin/plugin.json"),
+    embed!("anvil-mode/hooks/agy.ts"),
     embed!("anvil-mode/hooks/catalog.ts"),
     embed!("anvil-mode/hooks/hooks.json"),
     embed!("anvil-mode/hooks/i18n.ts"),
