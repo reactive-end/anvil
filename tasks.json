@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 79,
-  "updated_at": "2026-11-29T03:54:09.875481200Z",
+  "task_count": 80,
+  "updated_at": "2026-11-29T04:01:34.488273800Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1471,6 +1471,24 @@
       "progress_file": ".harness/tasks/T-079/progress.md",
       "created_at": "2026-11-29T03:48:46.747873400Z",
       "updated_at": "2026-11-29T03:54:09.875481200Z"
+    },
+    {
+      "task_id": "T-080",
+      "request": "Leave gemini-pro-orchestrator out of the agy model list",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/agy-executor"
+      ],
+      "summary": "gemini-pro-orchestrator is left out of anvil agy models, including from caches written before the change.",
+      "entry_count": 2,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-080/progress.md",
+      "created_at": "2026-11-29T03:59:41.052575700Z",
+      "updated_at": "2026-11-29T04:01:34.488273800Z"
     }
   ]
 }
