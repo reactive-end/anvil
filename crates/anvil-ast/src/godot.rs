@@ -4,15 +4,12 @@ pub mod gdscript;
 pub mod scene;
 
 use std::path::Path;
-use std::sync::OnceLock;
 
+use anvil_core::allow_marker;
 use anvil_core::config::AnvilConfig;
 use anvil_core::traits::{Diagnostic, FileAstFacts, Language, Severity};
-use regex::Regex;
 
 use crate::rules::root_hygiene;
-
-static GODOT_ALLOW_RE: OnceLock<Option<Regex>> = OnceLock::new();
 
 /// Analyzes a Godot `.gd`, `.tscn`, `.tres`, or `.gdshader` file without tree-sitter.
 pub fn analyze_godot(
@@ -65,46 +62,13 @@ pub(crate) fn has_godot_allow(
         return false;
     }
 
-    let Some(re) = GODOT_ALLOW_RE
-        .get_or_init(|| {
-            Regex::new(r"anvil-allow\(\s*([A-Za-z0-9_:-]+)\s*\)\s*:\s*[^\r\n]*[A-Za-z0-9]").ok()
-        })
-        .as_ref()
-    else {
-        return false;
-    };
-
     let candidates = [Some(line_1based), line_1based.checked_sub(1)];
-    for cand_line in candidates.into_iter().flatten() {
-        let Some(Some(comment)) = cand_line.checked_sub(1).and_then(|i| comments.get(i as usize))
-        else {
-            continue;
-        };
-        for caps in re.captures_iter(comment) {
-            if let Some(rule_cap) = caps.get(1)
-                && rule_matches(rule_cap.as_str(), rule_id)
-            {
-                return true;
-            }
-        }
-    }
-
-    false
-}
-
-fn rule_matches(allowed_raw: &str, expected_raw: &str) -> bool {
-    let allowed = allowed_raw.trim().to_ascii_lowercase();
-    let expected = expected_raw.trim().to_ascii_lowercase();
-    if allowed == "all" || allowed == expected {
-        return true;
-    }
-    if let Some(short) = expected.strip_prefix("no-")
-        && allowed == short
-    {
-        return true;
-    }
-    matches!(expected.as_str(), "no-todo-comments" | "no-narrative-comments")
-        && allowed == "comments"
+    candidates.into_iter().flatten().any(|cand_line| {
+        matches!(
+            cand_line.checked_sub(1).and_then(|i| comments.get(i as usize)),
+            Some(Some(comment)) if allow_marker::allows(comment, rule_id)
+        )
+    })
 }
 
 pub(crate) fn push_diag(

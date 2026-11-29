@@ -1,5 +1,6 @@
 //! Core domain contracts, configuration, classification, resilience, and log compression for `anvil`.
 
+pub mod allow_marker;
 pub mod check_cache;
 pub mod circuit_breaker;
 pub mod compressor;

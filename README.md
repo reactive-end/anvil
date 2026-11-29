@@ -22,6 +22,8 @@ Manages repository configuration (`.harness/config.json`), `.gitignore`-aware st
 ### 2. AST & Tier 0 Rules (`anvil-ast`)
 Embeds `tree-sitter` grammars in a single-pass parser pool (plus dedicated Vue/Svelte SFC and Godot 4 `.gd`/`.tscn`/`.gdshader` parsers) to extract symbols, line spans, call/import edges, HTTP routes, and template references while running sub-second deterministic Tier 0 checks: blocking unapproved escape hatches, deferred/narrative comments, strict-type violations (`any`, `dynamic`, `declare(strict_types=1)`), PHP/Laravel & Godot hygiene issues, swallowed errors in newly added code (empty `catch`, `.catch(() => {})`, `except: pass`, `Err(_) => {}`), pure barrel re-exports, root hygiene violations, and unverified permission assumptions.
 
+Every rule (Tier 0, Godot, duplication, test tampering, Sonar complexity) accepts the same escape marker in a comment on or just above the flagged line: `anvil-allow(<rule>): <reason> [<ref>]`. The reason is required; the `[<ref>]` link (ticket, ADR, URL) is optional. `<rule>` may be the rule id, the id without `no-`, `all`, `comments`, or `no-escape-hatches`.
+
 ### 3. Code Graph & Tier 1 Impact (`anvil-graph`)
 Maintains a parallel, incremental binary code graph (`postcard`) with native resolution across TSConfig, Angular, NestJS, Python, Kotlin/Gradle, Dart, Rust/Cargo, PHP PSR-4, Blade/Inertia/Livewire, Godot scenes/autoloads, and cross-stack HTTP routes. Powers reverse-BFS blast radius, upstream origin tracing, architecture boundary & circular-import checks, signature-only outlines, targeted symbol reads, and scoped Tier 1 typecheck and test execution (including native `node --test` alongside `vitest`/`jest` and language-native runners).
 

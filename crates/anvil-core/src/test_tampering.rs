@@ -1,5 +1,6 @@
 //! Anti-reward-hacking guard detecting test skipping or weakened assertions in test diffs.
 
+use crate::allow_marker;
 use crate::traits::{Diagnostic, Severity};
 
 const SKIP_MARKERS: &[&str] = &[
@@ -94,7 +95,7 @@ pub fn check_test_tampering_diff(rel_path: &str, unified_diff: &str) -> Vec<Diag
                 "test diff removed {removed_asserts} assertion(s) while adding only {added_asserts}"
             ),
             suggestion: Some(
-                "Keep test assertions intact or annotate intentional test updates with `anvil-allow(no-test-tampering): <reason>`."
+                "Keep test assertions intact or annotate intentional test updates with `anvil-allow(no-test-tampering): <reason> [<ref>]`."
                     .to_owned(),
             ),
         });
@@ -185,7 +186,7 @@ fn collect_skip_tampering(rel_path: &str, added: &[(u32, &str)]) -> Vec<Diagnost
                 column: 1,
                 message: format!("test-skipping marker `{marker}` introduced in test diff"),
                 suggestion: Some(
-                    "Fix the failing test instead of skipping it, or use `anvil-allow(no-test-tampering): <reason>`."
+                    "Fix the failing test instead of skipping it, or use `anvil-allow(no-test-tampering): <reason> [<ref>]`."
                         .to_owned(),
                 ),
             });
@@ -196,20 +197,7 @@ fn collect_skip_tampering(rel_path: &str, added: &[(u32, &str)]) -> Vec<Diagnost
 }
 
 fn has_valid_allow_comment(line: &str, rule: &str) -> bool {
-    let trimmed = line.trim();
-    let is_comment = trimmed.starts_with("//")
-        || trimmed.starts_with('#')
-        || trimmed.starts_with("/*")
-        || trimmed.starts_with('*');
-    if !is_comment {
-        return false;
-    }
-    let marker = format!("anvil-allow({rule}):");
-    let Some((_, rest)) = trimmed.split_once(&marker) else {
-        return false;
-    };
-    let reason = rest.trim().trim_end_matches("*/").trim();
-    reason.chars().filter(|c| !c.is_whitespace()).count() >= 3
+    allow_marker::comment_line_allows(line, rule)
 }
 
 fn count_assertions<'a>(lines: impl Iterator<Item = &'a str>) -> usize {
