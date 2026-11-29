@@ -1,7 +1,7 @@
 {
   "version": 2,
   "task_count": 74,
-  "updated_at": "2026-11-29T01:36:15.008357Z",
+  "updated_at": "2026-11-29T01:36:43.604485300Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1366,7 +1366,7 @@
     {
       "task_id": "T-074",
       "request": "README crate list and harness config: subrepos and root allowlist match the repo",
-      "status": "in_progress",
+      "status": "done",
       "created_by": "reactive-end",
       "contributors": [
         "reactive-end"
@@ -1374,12 +1374,12 @@
       "branches": [
         "fix/analysis-findings"
       ],
-      "summary": "Started task: README crate list and harness config: subrepos and root allowlist match the repo",
-      "entry_count": 1,
-      "files_count": 0,
+      "summary": "README lists 13 crates with sections for anvil-docs and anvil-prereqs; .harness/config.json subrepos include both crates, and root_allowlist drops package.json, tsconfig.json and src (not in this repo) and adds docs and integrations. anvil doctor passes.",
+      "entry_count": 2,
+      "files_count": 1,
       "progress_file": ".harness/tasks/T-074/progress.md",
       "created_at": "2026-11-29T01:36:14.962037500Z",
-      "updated_at": "2026-11-29T01:36:15.008357Z"
+      "updated_at": "2026-11-29T01:36:43.604485300Z"
     }
   ]
 }

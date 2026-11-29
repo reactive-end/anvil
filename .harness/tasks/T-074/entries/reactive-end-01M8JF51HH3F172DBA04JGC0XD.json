@@ -1,0 +1,12 @@
+{
+  "entry_id": "01M8JF51HH3F172DBA04JGC0XD",
+  "task_id": "T-074",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/analysis-findings",
+  "summary": "README lists 13 crates with sections for anvil-docs and anvil-prereqs; .harness/config.json subrepos include both crates, and root_allowlist drops package.json, tsconfig.json and src (not in this repo) and adds docs and integrations. anvil doctor passes.",
+  "files_touched": [
+    "README.md"
+  ],
+  "timestamp": "2026-11-29T01:36:43.604485300Z"
+}
