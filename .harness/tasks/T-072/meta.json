@@ -1,0 +1,6 @@
+{
+  "task_id": "T-072",
+  "created_by": "reactive-end",
+  "request": "anvil-mcp: reload the graph and memory on size and content changes, not only directory mtime",
+  "created_at": "2026-11-29T01:33:26.523232700Z"
+}

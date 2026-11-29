@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 71,
-  "updated_at": "2026-11-29T01:33:18.762033800Z",
+  "task_count": 72,
+  "updated_at": "2026-11-29T01:35:01.877278200Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1326,6 +1326,24 @@
       "progress_file": ".harness/tasks/T-071/progress.md",
       "created_at": "2026-11-29T01:30:01.266977900Z",
       "updated_at": "2026-11-29T01:33:18.762033800Z"
+    },
+    {
+      "task_id": "T-072",
+      "request": "anvil-mcp: reload the graph and memory on size and content changes, not only directory mtime",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "anvil-mcp reloads graph.bin on a change of mtime, size, or header counts, and resyncs memory on a signature of the chunk files (newest mtime, total size, count) instead of the directory mtime. A new test appends a memory to an existing chunk file: it fails on the old code (the directory mtime does not change on append) and passes now.",
+      "entry_count": 2,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-072/progress.md",
+      "created_at": "2026-11-29T01:33:26.523232700Z",
+      "updated_at": "2026-11-29T01:35:01.877278200Z"
     }
   ]
 }
