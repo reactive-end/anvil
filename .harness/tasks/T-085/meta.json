@@ -1,0 +1,6 @@
+{
+  "task_id": "T-085",
+  "created_by": "reactive-end",
+  "request": "Graph: re-resolve importers when files appear, ESM .js imports, tsconfig array extends",
+  "created_at": "2026-11-29T05:58:48.972468100Z"
+}

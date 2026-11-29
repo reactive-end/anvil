@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JXNR85SC5M6EC3BJXY7A39",
+  "task_id": "T-083",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: anvil check fails instead of passing when git cannot list changes; --staged checks staged content",
+  "files_touched": [],
+  "timestamp": "2026-11-29T05:50:31.200605700Z"
+}

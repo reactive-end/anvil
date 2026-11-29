@@ -1,0 +1,6 @@
+{
+  "task_id": "T-086",
+  "created_by": "reactive-end",
+  "request": "GDScript scanner never panics on escapes before multibyte chars or unbalanced brackets",
+  "created_at": "2026-11-29T06:01:51.769508200Z"
+}

@@ -1,0 +1,25 @@
+{
+  "entry_id": "01M8JXMBPAVTYJAEANDY1PZVVY",
+  "task_id": "T-082",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Guard bypasses closed: escapes, braces, wrappers before stdin shells, variable programs, downloaded code, PS block comments and quotes, path-based self-protection, anvil MCP secret reads",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-hooks/src/security_guard.rs",
+    "crates/anvil-hooks/src/security_guard/bypass_tests.rs",
+    "crates/anvil-hooks/src/security_guard/inputs.rs",
+    "crates/anvil-hooks/src/shell/destructive.rs",
+    "crates/anvil-hooks/src/shell/expand.rs",
+    "crates/anvil-hooks/src/shell/lex.rs",
+    "crates/anvil-hooks/src/shell/targets.rs"
+  ],
+  "done_steps": [
+    "lexer/expand/targets/destructive/inputs + bypass_tests"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-11-29T05:49:45.572455Z"
+}

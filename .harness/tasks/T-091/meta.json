@@ -1,0 +1,6 @@
+{
+  "task_id": "T-091",
+  "created_by": "reactive-end",
+  "request": "Task ids do not collide across worktrees and branches; merge driver refuses fused collisions",
+  "created_at": "2026-11-29T06:23:57.341262100Z"
+}
