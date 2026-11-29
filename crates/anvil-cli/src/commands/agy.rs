@@ -1,0 +1,29 @@
+//! `anvil agy`: Antigravity (`agy` CLI) models as executors. `models` lists what `agy` offers
+//! (Claude and GPT-OSS models left out: Claude Code runs those itself), `run` hands a brief to one
+//! of them in this repository and reports what it changed against the brief's `SCOPE:`.
+
+mod changes;
+mod models;
+mod run;
+
+use std::path::Path;
+
+use anyhow::Result;
+
+use crate::cli::subcmds::AgySubcmd;
+
+pub use models::available_models;
+
+/// Executes `anvil agy <subcommand>`.
+pub fn execute(root: &Path, sub: AgySubcmd) -> Result<()> {
+    match sub {
+        AgySubcmd::Models { json, refresh } => models::print(json, refresh),
+        AgySubcmd::Run { model, brief, conversation, mode, timeout, detach, json, job } => {
+            run::execute(
+                root,
+                &run::RunArgs { model, brief, conversation, mode, timeout, detach, json, job },
+            )
+        }
+        AgySubcmd::Result { job, wait, json } => run::result(root, &job, wait, json),
+    }
+}

@@ -9,10 +9,10 @@ use clap::{Args, Parser, Subcommand};
 
 use crate::ui::PLAIN_ANVIL_BANNER;
 use subcmds::{
-    ArchitectureSubcmd, CheckpointSubcmd, CircuitSubcmd, CodeSubcmd, ContextSubcmd, DaemonSubcmd,
-    DbSubcmd, DocsSubcmd, GraphSubcmd, GuardSubcmd, MemSubcmd, OrchestratorSubcmd, PluginSubcmd,
-    PrereqsSubcmd, PromptSubcmd, QaSubcmd, RatchetSubcmd, ReviewSubcmd, SonarSubcmd, SpecSubcmd,
-    TasksSubcmd, WorktreeSubcmd,
+    AgySubcmd, ArchitectureSubcmd, CheckpointSubcmd, CircuitSubcmd, CodeSubcmd, ContextSubcmd,
+    DaemonSubcmd, DbSubcmd, DocsSubcmd, GraphSubcmd, GuardSubcmd, MemSubcmd, OrchestratorSubcmd,
+    PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd, RatchetSubcmd, ReviewSubcmd, SonarSubcmd,
+    SpecSubcmd, TasksSubcmd, WorktreeSubcmd,
 };
 
 fn clap_styles() -> Styles {
@@ -351,5 +351,10 @@ pub enum Command {
     Code {
         #[command(subcommand)]
         sub: CodeSubcmd,
+    },
+    /// Run executor work on Antigravity (`agy`) models, and list the ones available.
+    Agy {
+        #[command(subcommand)]
+        sub: AgySubcmd,
     },
 }
