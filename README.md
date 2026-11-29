@@ -31,7 +31,7 @@ Maintains a parallel, incremental binary code graph (`postcard`) with native res
 Combines local SQLite FTS5 indexing with Git-friendly JSONL chunks (`.harness/memory/chunks/`) using progressive disclosure (*search → timeline → get*), automatic secret redaction, and staleness detection tied to the live code graph.
 
 ### 5. Sandboxed Code Mode (`anvil-codemode`)
-Embeds a pure-Rust JavaScript engine (`boa_engine`) enabling agents and CLI users to batch, filter, and transform multiple read-only Anvil MCP calls in a single round-trip (`code_exec`, `anvil code exec`), or compress external stdio MCP servers via `anvil mcp --proxy` (`proxy_search` + `proxy_exec` with mutation guards and secret redaction).
+Embeds a pure-Rust JavaScript engine (`boa_engine`) enabling agents and CLI users to batch, filter, and transform multiple read-only Anvil MCP calls in a single round-trip (`code_exec`, `anvil code exec`), or compress external stdio MCP servers via `anvil mcp --proxy` (`proxy_search` + `proxy_exec` with mutation guards and secret redaction). A tool counts as mutating from its MCP annotations when the upstream server sends them (`readOnlyHint`, `destructiveHint`), else from its name; mutating tools need `allow_mutations` for that server in `.harness/mcp-proxy.json`. Scripts stop at `timeout_ms` even in pure computation, and the `anvil` bridge globals are read-only.
 
 ### 6. Tier 2 Verification (`anvil-deps` & `anvil-qa`)
 - **Dependency Auditing (`anvil-deps`):** audits npm, PyPI, pub.dev, Maven, Cargo, and Composer/Packagist manifests for deprecated, abandoned, >24-month stale packages, and **OSV.dev** vulnerabilities with TTL caching.

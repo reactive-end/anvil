@@ -103,6 +103,24 @@ struct UpstreamTool {
     name: String,
     description: String,
     signature: String,
+    hints: ToolHints,
+}
+
+/// The MCP tool annotations that say whether a tool changes anything. Absent when the upstream
+/// server does not send them.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ToolHints {
+    pub read_only: Option<bool>,
+    pub destructive: Option<bool>,
+}
+
+impl ToolHints {
+    /// Reads `annotations.readOnlyHint` and `annotations.destructiveHint` from a `tools/list` entry.
+    pub fn from_tool(tool: &Value) -> Self {
+        let hint =
+            |key: &str| tool.get("annotations").and_then(|a| a.get(key)).and_then(Value::as_bool);
+        Self { read_only: hint("readOnlyHint"), destructive: hint("destructiveHint") }
+    }
 }
 
 struct UpstreamClient {
@@ -363,6 +381,7 @@ impl ProxyGateway {
                         name: tname,
                         description: desc,
                         signature: sig,
+                        hints: ToolHints::from_tool(tool),
                     });
                 }
             }
@@ -404,6 +423,7 @@ impl ProxyGateway {
                     "tool": t.name,
                     "signature": t.signature,
                     "description": t.description,
+                    "mutating": is_mutating_tool(&t.name, t.hints),
                 })
             })
             .collect();
@@ -431,11 +451,24 @@ impl ProxyGateway {
         }))
     }
 
+    /// The annotations `server` published for `tool`, loading the catalog first if needed. A
+    /// catalog that cannot load leaves the decision to the name heuristic.
+    fn hints_for(&mut self, server: &str, tool: &str) -> ToolHints {
+        if self.ensure_catalog().is_err() {
+            return ToolHints::default();
+        }
+        self.catalog
+            .iter()
+            .find(|t| t.server == server && t.name == tool)
+            .map(|t| t.hints)
+            .unwrap_or_default()
+    }
+
     fn invoke_upstream(&mut self, server: &str, tool: &str, arguments: Value) -> Result<Value> {
         let Some(spec) = self.config.servers.get(server).cloned() else {
             bail!("unknown upstream MCP server `{server}`");
         };
-        if !spec.allow_mutations && is_mutating_tool_name(tool) {
+        if !spec.allow_mutations && is_mutating_tool(tool, self.hints_for(server, tool)) {
             bail!(
                 "blocked mutating upstream tool `{server}.{tool}` (`allow_mutations` is false in {PROXY_CONFIG_REL})"
             );
@@ -547,6 +580,17 @@ pub fn format_ts_signature(server: &str, tool: &str, schema: &Value) -> String {
     format!("proxy.call('{server}', '{tool}', {{ {params} }})")
 }
 
+/// Whether `tool` changes anything, and so needs `allow_mutations = true`. The upstream server's
+/// own annotations decide first: `readOnlyHint: true` is a read, `readOnlyHint: false` or
+/// `destructiveHint: true` a mutation. Without them the name decides ([`is_mutating_tool_name`]).
+pub fn is_mutating_tool(tool: &str, hints: ToolHints) -> bool {
+    match (hints.read_only, hints.destructive) {
+        (Some(read_only), _) => !read_only,
+        (None, Some(true)) => true,
+        (None, _) => is_mutating_tool_name(tool),
+    }
+}
+
 /// Returns `true` when `tool` appears mutating/destructive and requires `allow_mutations = true`.
 pub fn is_mutating_tool_name(tool: &str) -> bool {
     let bare = tool.rsplit(['.', ':']).next().unwrap_or(tool);
@@ -627,6 +671,20 @@ mod tests {
         ] {
             assert_eq!(is_mutating_tool_name(tool), expected, "tool={tool}");
         }
+
+        let hints = |tool: Value| ToolHints::from_tool(&tool);
+        let read = hints(json!({ "name": "purge_cache", "annotations": { "readOnlyHint": true } }));
+        assert!(!is_mutating_tool("purge_cache", read), "the server says it only reads");
+        let writes =
+            hints(json!({ "name": "get_or_create", "annotations": { "readOnlyHint": false } }));
+        assert!(is_mutating_tool("get_or_create", writes), "the server says it writes");
+        let destructive =
+            hints(json!({ "name": "sync", "annotations": { "destructiveHint": true } }));
+        assert!(is_mutating_tool("sync", destructive));
+        let silent = hints(json!({ "name": "deleteUser" }));
+        assert_eq!(silent, ToolHints::default());
+        assert!(is_mutating_tool("deleteUser", silent), "no annotations: the name decides");
+        assert!(!is_mutating_tool("get_issue", silent));
 
         let sig = format_ts_signature(
             "anvil",
