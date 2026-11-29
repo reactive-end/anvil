@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 75,
-  "updated_at": "2026-11-29T02:07:00.524410400Z",
+  "task_count": 76,
+  "updated_at": "2026-11-29T03:04:28.512348700Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1398,6 +1398,25 @@
       "progress_file": ".harness/tasks/T-075/progress.md",
       "created_at": "2026-11-29T01:49:37.359222400Z",
       "updated_at": "2026-11-29T02:07:00.524410400Z"
+    },
+    {
+      "task_id": "T-076",
+      "request": "Antigravity (agy) executors: list Gemini models and run subagents through agy",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "refactor/hooks-crate",
+        "feat/agy-executor"
+      ],
+      "summary": "Executors can run on Antigravity models. `anvil agy models` lists agy's Gemini models as `agy:<id>` (Claude and GPT-OSS left out, cached a day in ~/.anvil). `anvil orchestrator setup` and the Claude Code band offer them for the executor only. With an agy executor, anvil-executor becomes a Haiku relay to `anvil agy run`, which runs `agy --print` in the repo, reports status, summary, files changed and anything outside the brief's SCOPE (failing the run), keeps the scope across ...",
+      "entry_count": 2,
+      "files_count": 21,
+      "progress_file": ".harness/tasks/T-076/progress.md",
+      "created_at": "2026-11-29T02:47:49.345763600Z",
+      "updated_at": "2026-11-29T03:04:28.512348700Z"
     }
   ]
 }
