@@ -10,7 +10,8 @@ use std::time::{Duration, Instant};
 use anyhow::{Result, bail};
 use boa_engine::property::Attribute;
 use boa_engine::{
-    Context, JsArgs, JsError, JsNativeError, JsResult, JsValue, NativeFunction, Source, js_string,
+    Context, JsArgs, JsError, JsNativeError, JsResult, JsValue, NativeFunction, Script, Source,
+    js_string,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -107,9 +108,9 @@ pub fn execute_script(
     let script_owned = script.to_owned();
     let deadline = Instant::now() + Duration::from_millis(policy.timeout_ms.max(1));
 
-    // Detached on purpose: Boa cannot be interrupted, so a script stuck in pure computation is
-    // abandoned at the deadline instead of blocking the caller. Its tool channel closes then, and
-    // the loop and recursion limits still bound it.
+    // Detached so the caller returns at the deadline; the VM itself also checks the deadline every
+    // few thousand instructions (`evaluate_until`), so the thread ends shortly after instead of
+    // computing on. A single long native call (a huge `Array.from`) is not interruptible.
     thread::Builder::new()
         .name("anvil-codemode-vm".to_owned())
         .spawn(move || {
@@ -197,9 +198,9 @@ fn run_js_vm(
         .map_err(|e| anyhow::anyhow!("Code Mode prelude error: {e}"))?;
 
     let wrapped = format!("(function() {{\n{script}\n}})()");
-    let result_val = ctx
-        .eval(Source::from_bytes(wrapped.as_bytes()))
+    let script = Script::parse(Source::from_bytes(wrapped.as_bytes()), None, &mut ctx)
         .map_err(|e| anyhow::anyhow!("Code Mode execution error: {e}"))?;
+    let result_val = evaluate_until(&script, &mut ctx, deadline, policy.timeout_ms)?;
 
     let json_val = result_val
         .to_json(&mut ctx)
@@ -210,6 +211,30 @@ fn run_js_vm(
         cell.borrow().as_ref().map_or((0, 0), |b| (b.calls_executed, b.intermediate_bytes))
     });
     Ok((json_val, calls_executed, intermediate_bytes))
+}
+
+/// Bytecode instructions the VM runs between deadline checks.
+const DEADLINE_CHECK_BUDGET: u32 = 4_096;
+
+/// Runs `script` and stops it at `deadline`, even inside pure computation: Boa yields every
+/// [`DEADLINE_CHECK_BUDGET`] instructions, and dropping the evaluation there ends the script, so a
+/// runaway loop no longer keeps a core busy inside the long-lived MCP server.
+fn evaluate_until(
+    script: &Script,
+    ctx: &mut Context,
+    deadline: Instant,
+    timeout_ms: u64,
+) -> Result<JsValue> {
+    let mut run = std::pin::pin!(script.evaluate_async_with_budget(ctx, DEADLINE_CHECK_BUDGET));
+    let mut poll_cx = std::task::Context::from_waker(std::task::Waker::noop());
+    loop {
+        if let std::task::Poll::Ready(result) = run.as_mut().poll(&mut poll_cx) {
+            return result.map_err(|e| anyhow::anyhow!("Code Mode execution error: {e}"));
+        }
+        if Instant::now() >= deadline {
+            bail!("Code Mode execution timed out after {timeout_ms} ms");
+        }
+    }
 }
 
 fn build_anvil_namespace_js(allowed_tools: &[String]) -> String {
@@ -277,4 +302,35 @@ fn host_call_tool(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
     let payload =
         response.map_err(|msg| JsError::from_native(JsNativeError::error().with_message(msg)))?;
     JsValue::from_json(&payload, ctx)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_vm_itself_stops_pure_computation_at_the_deadline() {
+        let mut ctx = Context::default();
+        ctx.runtime_limits_mut().set_loop_iteration_limit(1_000_000);
+        let source = "let n = 0; for (let i = 0; i < 900000; i++) { for (let j = 0; j < 900000; j++) { n++; } } n";
+        let script = Script::parse(Source::from_bytes(source), None, &mut ctx).expect("parse");
+        let started = Instant::now();
+        let outcome = evaluate_until(&script, &mut ctx, started + Duration::from_millis(150), 150);
+        assert!(outcome.is_err(), "nested loops must be stopped");
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "stopped late: {:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn scripts_that_finish_in_time_return_their_value() {
+        let mut ctx = Context::default();
+        let script = Script::parse(Source::from_bytes("1 + 2"), None, &mut ctx).expect("parse");
+        let value =
+            evaluate_until(&script, &mut ctx, Instant::now() + Duration::from_secs(5), 5_000)
+                .expect("evaluates");
+        assert_eq!(value.as_number(), Some(3.0));
+    }
 }
