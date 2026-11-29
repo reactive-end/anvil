@@ -1,5 +1,6 @@
 //! Command dispatcher and shared CLI repository resolution helpers.
 
+pub mod agy;
 pub mod architecture;
 pub mod check;
 pub mod checkpoint;
@@ -91,18 +92,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Doctor { prereqs } => doctor::execute(&root, prereqs),
         Command::Hook { event, adapter } => hook::execute(&root, &event, &adapter),
         Command::Run { cmd } => run::execute(&root, &cmd),
-        Command::Check { full, tier, no_tests, no_cache, staged, sonar, no_sonar, scope } => {
-            let opts = check::CheckOptions {
-                full,
-                tier_override: tier,
-                no_tests,
-                no_cache,
-                staged,
-                sonar,
-                no_sonar,
-            };
-            check::execute(&root, opts, &scope)
-        }
+        command @ Command::Check { .. } => run_check(&root, command),
         Command::Impact { files, depth, origin, typecheck } => {
             impact::execute(&root, &files, depth, origin.as_deref(), typecheck)
         }
@@ -130,11 +120,24 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Worktree { sub } => worktree::execute(&root, sub),
         Command::Spec { sub } => spec::execute(&root, sub),
         Command::Code { sub } => code::execute(&root, sub),
+        Command::Agy { sub } => agy::execute(&root, sub),
         Command::Docs { sub } => docs::execute(&root, sub),
         Command::Prereqs { sub } => prereqs::execute(&root, sub),
         Command::Architecture { sub } => architecture::execute(&root, sub),
         Command::Prompt { sub } => prompt::execute(&root, sub),
     }
+}
+
+/// `anvil check`, kept out of [`dispatch`] for its many flags.
+fn run_check(root: &Path, command: Command) -> Result<()> {
+    let Command::Check { full, tier, no_tests, no_cache, staged, sonar, no_sonar, scope } = command
+    else {
+        return Ok(());
+    };
+    let tier_override = tier;
+    let opts =
+        check::CheckOptions { full, tier_override, no_tests, no_cache, staged, sonar, no_sonar };
+    check::execute(root, opts, &scope)
 }
 
 /// Resolves the repository root from `--root`, or Git toplevel, or current working directory.

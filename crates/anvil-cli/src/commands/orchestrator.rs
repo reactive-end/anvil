@@ -7,13 +7,14 @@ use std::path::Path;
 use anvil_adapters::claude_code::agents;
 use anvil_core::config::AnvilConfig;
 use anvil_core::config::orchestrator::{
-    EffortLevel, OrchestratorConfig, RoleModel, validate_model,
+    EffortLevel, OrchestratorConfig, RoleModel, agy_model, validate_model,
 };
 use anvil_core::orchestrator_mode;
 use anyhow::Result;
 
 use crate::cli::subcmds::OrchestratorSubcmd;
 use crate::commands::ExitCodeError;
+use crate::commands::agy::available_families;
 use crate::ui;
 use crate::ui::prompt::{self, PromptOutcome, SelectOption};
 
@@ -49,8 +50,8 @@ fn cmd_setup(
     let mut config = AnvilConfig::load(root)?;
     let current = config.orchestrator.clone().unwrap_or_default();
     let next = OrchestratorConfig {
-        orchestrator: resolve_role("Orchestrator", orchestrator, &current.orchestrator)?,
-        executor: resolve_role("Executor", executor, &current.executor)?,
+        orchestrator: resolve_role("Orchestrator", orchestrator, &current.orchestrator, false)?,
+        executor: resolve_role("Executor", executor, &current.executor, true)?,
         executor_tools: current.executor_tools.clone(),
     };
     config.orchestrator = Some(next.clone());
@@ -124,41 +125,77 @@ fn print_pair(pair: &OrchestratorConfig) {
     }
 }
 
-fn resolve_role(label: &str, flags: [Option<&str>; 2], current: &RoleModel) -> Result<RoleModel> {
+/// The executor may run on an Antigravity model (`agy:<id>`); the orchestrator is the Claude
+/// session itself, so it may not.
+fn resolve_role(
+    label: &str,
+    flags: [Option<&str>; 2],
+    current: &RoleModel,
+    allow_agy: bool,
+) -> Result<RoleModel> {
     let [model, effort] = flags;
     let interactive = model.is_none() && effort.is_none() && prompt::is_interactive_tui();
-    Ok(RoleModel {
-        model: match model {
-            Some(raw) => validate_model(raw)?,
-            None if interactive => pick_model(label, &current.model)?,
-            None => current.model.clone(),
-        },
-        effort: match effort {
-            Some(raw) => EffortLevel::parse(raw)?,
-            None if interactive => pick_effort(label, current.effort)?,
-            None => current.effort,
-        },
-    })
-}
-
-fn pick_model(label: &str, current: &str) -> Result<String> {
-    let mut names: Vec<&str> = MODEL_CHOICES.iter().map(|(name, _)| *name).collect();
-    let mut options: Vec<SelectOption> =
-        MODEL_CHOICES.iter().map(|(name, hint)| SelectOption::new(*name, *hint)).collect();
-    if !names.contains(&current) {
-        names.push(current);
-        options.push(SelectOption::new(current, "current"));
+    let model = match model {
+        Some(raw) => validate_model(raw)?,
+        None if interactive => pick_model(label, &current.model, allow_agy)?,
+        None => current.model.clone(),
+    };
+    if !allow_agy && agy_model(&model).is_some() {
+        anyhow::bail!("the {label} runs in Claude Code: `{model}` can only be the executor");
     }
-    let default_idx = names.iter().position(|name| *name == current).unwrap_or(0);
-    let idx = pick(&format!("{label} model"), &options, default_idx)?;
-    Ok(names[idx].to_owned())
+    let effort = match effort {
+        Some(raw) => EffortLevel::parse(raw)?,
+        None if interactive => choose_effort(label, &model, current.effort)?,
+        None => current.effort,
+    };
+    Ok(RoleModel { model, effort })
 }
 
-fn pick_effort(label: &str, current: EffortLevel) -> Result<EffortLevel> {
+/// Claude Code models, then (for the executor, when `agy` is installed) the Antigravity ones.
+fn pick_model(label: &str, current: &str, with_agy: bool) -> Result<String> {
+    let mut choices: Vec<(String, String)> =
+        MODEL_CHOICES.iter().map(|(name, hint)| ((*name).to_owned(), (*hint).to_owned())).collect();
+    if with_agy {
+        choices.extend(
+            available_families()
+                .into_iter()
+                .map(|f| (f.executor_value(), format!("{} · agy", f.label))),
+        );
+    }
+    if !choices.iter().any(|(name, _)| name == current) {
+        choices.push((current.to_owned(), "current".to_owned()));
+    }
     let options: Vec<SelectOption> =
-        EffortLevel::ALL.iter().map(|level| SelectOption::new(level.as_str(), "")).collect();
-    let default_idx = EffortLevel::ALL.iter().position(|l| *l == current).unwrap_or(0);
-    Ok(EffortLevel::ALL[pick(&format!("{label} effort"), &options, default_idx)?])
+        choices.iter().map(|(name, hint)| SelectOption::new(name, hint)).collect();
+    let default_idx = choices.iter().position(|(name, _)| name == current).unwrap_or(0);
+    let idx = pick(&format!("{label} model"), &options, default_idx)?;
+    Ok(choices[idx].0.clone())
+}
+
+/// The levels the picked model takes: an Antigravity family's own, every level otherwise.
+fn allowed_efforts(model: &str) -> Vec<EffortLevel> {
+    let family =
+        agy_model(model).and_then(|id| available_families().into_iter().find(|f| f.id == id));
+    family.map_or_else(|| EffortLevel::ALL.to_vec(), |f| f.efforts)
+}
+
+/// Asks for an effort among the model's levels; a model with none keeps the current one.
+fn choose_effort(label: &str, model: &str, current: EffortLevel) -> Result<EffortLevel> {
+    let allowed = allowed_efforts(model);
+    if allowed.is_empty() {
+        return Ok(current);
+    }
+    pick_effort(label, current, &allowed)
+}
+
+fn pick_effort(label: &str, current: EffortLevel, allowed: &[EffortLevel]) -> Result<EffortLevel> {
+    let options: Vec<SelectOption> =
+        allowed.iter().map(|level| SelectOption::new(level.as_str(), "")).collect();
+    let default_idx = [current, EffortLevel::High]
+        .iter()
+        .find_map(|wanted| allowed.iter().position(|l| l == wanted))
+        .unwrap_or(0);
+    Ok(allowed[pick(&format!("{label} effort"), &options, default_idx)?])
 }
 
 fn pick(title: &str, options: &[SelectOption], default_idx: usize) -> Result<usize> {

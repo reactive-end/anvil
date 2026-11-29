@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JK77B4REF1DJCTGDCXK3BY",
+  "task_id": "T-076",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "refactor/hooks-crate",
+  "summary": "Started task: Antigravity (agy) executors: list Gemini models and run subagents through agy",
+  "files_touched": [],
+  "timestamp": "2026-11-29T02:47:49.389400100Z"
+}

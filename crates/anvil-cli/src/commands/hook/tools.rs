@@ -45,6 +45,13 @@ pub(super) fn handle_pre_tool_use(
             Err(err) => error_log::log_hook_error(root, "pre-tool-use:circuit", &err),
         }
     }
+    // An `anvil agy run` session has no agent id: its scope comes from the environment instead.
+    if adapter == AdapterKind::Antigravity
+        && let Some(scope) = roles::agy_scope()
+        && let Some(denied) = roles::check_agy_executor(root, input, &scope)
+    {
+        return denied;
+    }
     // Roles rely on Claude Code's agent_id; other adapters never send one and would all read as orchestrator.
     if adapter == AdapterKind::ClaudeCode
         && let Some(role_outcome) =

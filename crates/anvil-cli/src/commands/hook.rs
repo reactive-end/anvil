@@ -115,7 +115,8 @@ pub fn execute(root: &Path, event_raw: &str, adapter_raw: &str) -> Result<()> {
         HookEvent::PreToolUse => handle_pre_tool_use(&effective_root, &config, &input, adapter),
         HookEvent::PostToolUse => handle_post_tool_use(&effective_root, &config, &input),
         HookEvent::Stop => {
-            handle_stop(&effective_root, &config, &input, should_bypass_stop(&raw_stdin))
+            let bypass = should_bypass_stop(&raw_stdin);
+            handle_stop(&effective_root, &config, &input, bypass, adapter)
         }
     };
 

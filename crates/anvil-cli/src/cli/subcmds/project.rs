@@ -281,3 +281,53 @@ pub enum DbSubcmd {
         state: String,
     },
 }
+
+#[derive(Debug, Subcommand)]
+pub enum AgySubcmd {
+    /// List the Antigravity (`agy`) model families an executor can use, with their efforts; Claude,
+    /// GPT-OSS and agy's own `gemini-pro-orchestrator` models are left out.
+    Models {
+        #[arg(long)]
+        json: bool,
+        /// Ask `agy` again instead of using the cached list (kept for a day).
+        #[arg(long)]
+        refresh: bool,
+    },
+    /// Hand a brief (standard input, or `--brief`) to an agy model in this repository and report
+    /// what it changed against the brief's `SCOPE:` line.
+    Run {
+        /// The model: `agy:<id>` or the bare id from `anvil agy models`.
+        #[arg(long)]
+        model: String,
+        /// Effort of a model family (low, medium, high, xhigh, max): runs `<id>-<effort>` when
+        /// `agy` lists it, else `<id>` as given.
+        #[arg(long)]
+        effort: Option<String>,
+        #[arg(long)]
+        brief: Option<String>,
+        /// Continue an earlier run (its `conversation_id`), for follow-up instructions.
+        #[arg(long)]
+        conversation: Option<String>,
+        /// agy permission mode: auto, accept-edits, or plan.
+        #[arg(long, default_value = "auto")]
+        mode: String,
+        /// Seconds the run may take.
+        #[arg(long, default_value_t = 540)]
+        timeout: u64,
+        /// Run in the background and print a job id for `anvil agy result`.
+        #[arg(long)]
+        detach: bool,
+        #[arg(long)]
+        json: bool,
+        #[arg(long, hide = true)]
+        job: Option<String>,
+    },
+    /// Show a detached run's report, waiting up to `--wait` seconds for it to finish.
+    Result {
+        job: String,
+        #[arg(long, default_value_t = 0)]
+        wait: u64,
+        #[arg(long)]
+        json: bool,
+    },
+}

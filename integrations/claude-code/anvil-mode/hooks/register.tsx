@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Effort, Mode } from '../types'
+import { isAgyModel, parseAgyModels, withAgy } from './agy'
 import { FALLBACK, setupFor } from './catalog'
 import { STRINGS } from './i18n'
 import { detectLang } from './language'
@@ -16,6 +17,7 @@ const lang = atom({ plugin: 'anvil-mode', key: 'lang' } as const, null)
 const catalog = atom({ plugin: 'anvil-mode', key: 'catalog' } as const, null, {
   shape: 'catalog-1',
 })
+const agy = atom({ plugin: 'anvil-mode', key: 'agy' } as const, null, { shape: 'agy-2' })
 
 /** The language is detected detached; English until it lands. */
 const strings = async ($: EngineInterface) => STRINGS[(await read($, lang)) ?? 'en']
@@ -42,6 +44,22 @@ function reloadCatalog($: EngineInterface) {
     .finally(() => {
       loading = null
     })
+}
+
+/**
+ * The Antigravity models, once per session (Anvil caches them for a day). Detached; without `agy`
+ * the list stays empty.
+ */
+function loadAgy($: EngineInterface) {
+  void (async () => {
+    const root = await $.session.root()
+    const listed = await $.process.run(['anvil', '--root', root, 'agy', 'models', '--json'], {
+      cwd: root,
+      timeoutMs: 70_000,
+    })
+    const found = listed.exitCode === 0 ? parseAgyModels(listed.stdout) : []
+    await update($, agy, () => found)
+  })().catch(() => undefined)
 }
 
 /** Detects the language, then re-registers the command in it. Never throws. */
@@ -127,6 +145,7 @@ export const register: Register = on => {
     })
     void localize($)
     reloadCatalog($)
+    loadAgy($)
     void refresh($)
 
     return next(e)
@@ -156,8 +175,11 @@ export const register: Register = on => {
     const now = await read($, mode)
     const isExecutor = e.subagentType.split(':').pop() === 'anvil-executor'
 
-    return now?.enabled && isExecutor && now.executor.model !== 'inherit'
-      ? next({ ...e, model: now.executor.model })
+    // An agy executor's agent runs on Haiku and relays to agy: its own frontmatter decides.
+    const model = now?.executor.model ?? 'inherit'
+
+    return now?.enabled && isExecutor && model !== 'inherit' && !isAgyModel(model)
+      ? next({ ...e, model })
       : next(e)
   })
 
@@ -170,7 +192,7 @@ export const register: Register = on => {
 
     // Neither of these waits on detection or on the catalog: they redraw when they land.
     const t = await strings($)
-    const known = (await read($, catalog)) ?? FALLBACK
+    const known = withAgy((await read($, catalog)) ?? FALLBACK, (await read($, agy)) ?? [])
     const change = (what: { model?: string; effort?: Effort }) => {
       const made = setupFor(known, now, what)
       void pick($, made.next, made.args)

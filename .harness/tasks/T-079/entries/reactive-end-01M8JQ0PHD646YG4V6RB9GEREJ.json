@@ -1,0 +1,23 @@
+{
+  "entry_id": "01M8JQ0PHD646YG4V6RB9GEREJ",
+  "task_id": "T-079",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/agy-executor",
+  "summary": "agy models are listed per family (Gemini 4 Neon) with their efforts; the effort picker selects the variant and anvil agy run --effort resolves it. No Antigravity prefix in the pickers.",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-adapters/src/claude_code/agents.rs",
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands/agy.rs",
+    "crates/anvil-cli/src/commands/agy/models.rs",
+    "crates/anvil-cli/src/commands/agy/run.rs",
+    "crates/anvil-cli/src/commands/orchestrator.rs",
+    "integrations/claude-code/anvil-mode/hooks/agy.ts",
+    "integrations/claude-code/anvil-mode/hooks/models.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/register.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/register.tsx",
+    "templates/agents/anvil-executor-agy.md"
+  ],
+  "timestamp": "2026-11-29T03:54:09.875481200Z"
+}

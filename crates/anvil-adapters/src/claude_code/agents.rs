@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anvil_core::config::orchestrator::{OrchestratorConfig, is_tool_name};
+use anvil_core::config::orchestrator::{OrchestratorConfig, agy_model, is_tool_name};
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
@@ -29,7 +29,7 @@ pub fn sync_agents(repo_root: &Path, config: &OrchestratorConfig) -> Result<Vec<
     let claude = repo_root.join(".claude");
     let targets = [
         (claude.join("agents").join("anvil-orchestrator.md"), templates::ORCHESTRATOR_AGENT_MD),
-        (claude.join("agents").join("anvil-executor.md"), templates::EXECUTOR_AGENT_MD),
+        (claude.join("agents").join("anvil-executor.md"), executor_template(config)),
         (
             claude.join("skills").join("orchestrate").join("SKILL.md"),
             templates::ORCHESTRATE_SKILL_MD,
@@ -108,9 +108,19 @@ fn executor_tools(config: &OrchestratorConfig) -> String {
     tools.join(", ")
 }
 
+/// An executor on an Antigravity model is a light Claude agent that relays its brief to `agy`.
+fn executor_template(config: &OrchestratorConfig) -> &'static str {
+    if agy_model(&config.executor.model).is_some() {
+        templates::EXECUTOR_AGY_AGENT_MD
+    } else {
+        templates::EXECUTOR_AGENT_MD
+    }
+}
+
 fn render(template: &str, config: &OrchestratorConfig) -> String {
     template
         .replace("\r\n", "\n")
+        .replace("{{agy_model}}", agy_model(&config.executor.model).unwrap_or_default())
         .replace("{{executor_tools}}", &executor_tools(config))
         .replace("{{orchestrator_model}}", &config.orchestrator.model)
         .replace("{{orchestrator_effort}}", config.orchestrator.effort.as_str())
@@ -120,6 +130,8 @@ fn render(template: &str, config: &OrchestratorConfig) -> String {
 
 #[cfg(test)]
 mod tests {
+    use anvil_core::config::orchestrator::EffortLevel;
+
     use super::*;
 
     #[test]
@@ -138,5 +150,27 @@ mod tests {
         assert!(tools.ends_with("mcp__anvil__*, mcp__godot__*"), "{tools}");
         assert_eq!(tools.matches("Read").count(), 1);
         assert!(!tools.contains('\n') && !tools.contains("x__*__*"));
+    }
+
+    #[test]
+    fn an_antigravity_executor_is_a_haiku_relay_to_agy() {
+        let mut config = OrchestratorConfig::default();
+        config.executor.model = "agy:gemini-4-neon".to_owned();
+        config.executor.effort = EffortLevel::High;
+        let relay = render(executor_template(&config), &config);
+        assert!(
+            relay.contains("model: haiku\n") && relay.contains("tools: Bash, Read\n"),
+            "{relay}"
+        );
+        assert!(relay.contains("anvil agy run --model agy:gemini-4-neon --effort high"), "{relay}");
+        assert!(!relay.contains("{{"), "{relay}");
+        let claude = render(
+            executor_template(&OrchestratorConfig::default()),
+            &OrchestratorConfig::default(),
+        );
+        assert!(
+            claude.contains("model: sonnet\n") && !claude.contains("anvil agy run"),
+            "{claude}"
+        );
     }
 }

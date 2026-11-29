@@ -53,8 +53,8 @@ fn is_launch_option(arg: &str) -> bool {
         || arg.starts_with("ext::")
 }
 
-/// Whether `gh <args>` reads, or is one of the few writes the orchestrator owns: opening and
-/// commenting on a pull request.
+/// Whether `gh <args>` reads, or is one of the few writes the orchestrator owns: opening,
+/// editing, and commenting on a pull request.
 pub fn is_orchestrator_gh(args: &[String]) -> bool {
     let mut words: Vec<&str> = Vec::new();
     let mut rest = args.iter();
@@ -70,7 +70,7 @@ pub fn is_orchestrator_gh(args: &[String]) -> bool {
             break;
         }
     }
-    matches!(words.as_slice(), ["auth", "status"] | ["pr", "create" | "comment"])
+    matches!(words.as_slice(), ["auth", "status"] | ["pr", "create" | "comment" | "edit"])
         || matches!(
             words.as_slice(),
             [group, action] if GH_READ_GROUPS.contains(group) && GH_READ_ACTIONS.contains(action)
@@ -145,6 +145,8 @@ mod tests {
             "auth status",
             "pr create --fill",
             "pr comment 3 -b ok",
+            "pr edit 6 --body-file -",
+            "pr edit 3 --title t",
             "-R o/r pr view 3",
         ] {
             assert!(is_orchestrator_gh(&words(ok)), "{ok}");

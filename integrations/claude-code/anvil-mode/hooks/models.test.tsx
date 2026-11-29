@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { fitEffort, newestCatalog, parseCatalog, setupFor } from './catalog'
+import { parseAgyModels, withAgy } from './agy'
+import { FALLBACK, fitEffort, levelsOf, newestCatalog, parseCatalog, setupFor } from './catalog'
 import { REG_LANGUAGES, catalogFile, mount, settled, status } from './kit'
 
 const FILES = [{ name: 'acct-ccd.json', text: catalogFile(2000), mtimeMs: 1 }]
@@ -170,5 +171,72 @@ test('with no catalog folder the four aliases are offered', async ($, on) => {
   expect(await options(ui, 'executor-model')).toEqual([
     'fable:Fable', 'opus:Opus', 'sonnet:Sonnet', 'haiku:Haiku',
   ])
+  await ui.unmount()
+})
+
+const AGY = JSON.stringify([
+  { id: 'gemini-4-neon', label: 'Gemini 4 Neon', efforts: ['low', 'high', 'xhigh', 'turbo'] },
+  { id: 'gemini-pro-orchestrator', label: 'Orchestrator (Carbon)' },
+  { id: 'bad id', label: 'Dropped', efforts: ['low'] },
+])
+
+test('Antigravity families join the executor list after the Claude ones, without a prefix', async ($, on) => {
+  const { ui } = await mount($, on, {
+    enabled: true,
+    files: FILES,
+    agyModels: AGY,
+    executorModel: 'agy:gemini-pro-orchestrator',
+  })
+  const listed = (await options(ui, 'executor-model')) ?? []
+  expect(listed.slice(-2)).toEqual([
+    'agy:gemini-4-neon:Gemini 4 Neon',
+    'agy:gemini-pro-orchestrator:Orchestrator (Carbon)',
+  ])
+  expect(listed.some(row => row.startsWith('agy:bad'))).toBe(false)
+  expect(await value(ui, 'executor-model')).toBe('agy:gemini-pro-orchestrator')
+  expect(await ui.find({ key: 'executor-effort' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a family offers its own efforts, in Spanish', async ($, on) => {
+  const { ui } = await mount($, on, {
+    enabled: true,
+    files: FILES,
+    registry: REG_LANGUAGES,
+    agyModels: AGY,
+    executorModel: 'agy:gemini-4-neon',
+    executorEffort: 'high',
+  })
+  expect(await options(ui, 'executor-effort')).toEqual(['low:Bajo', 'high:Alto', 'xhigh:Extra'])
+  await ui.unmount()
+})
+
+test('parseAgyModels reads families, drops what is malformed, and defaults to high', async () => {
+  expect(parseAgyModels(AGY)).toEqual([
+    {
+      id: 'agy:gemini-4-neon',
+      name: 'Gemini 4 Neon',
+      section: 'overflow',
+      efforts: [{ id: 'low' }, { id: 'high' }, { id: 'xhigh' }],
+      defaultEffort: 'high',
+    },
+    { id: 'agy:gemini-pro-orchestrator', name: 'Orchestrator (Carbon)', section: 'overflow', efforts: [] },
+  ])
+  const odd = parseAgyModels(JSON.stringify([{ id: 'a', label: 'A', efforts: 'high' }, { id: 'b', label: 3 }, null]))
+  expect(odd).toEqual([{ id: 'agy:a', name: 'A', section: 'overflow', efforts: [] }])
+  expect(parseAgyModels('not json')).toEqual([])
+  expect(parseAgyModels('{}')).toEqual([])
+})
+
+test('levelsOf returns the efforts of an Antigravity family', async () => {
+  const catalog = withAgy(FALLBACK, parseAgyModels(AGY))
+  expect(levelsOf(catalog, 'agy:gemini-4-neon').map(level => level.id)).toEqual(['low', 'high', 'xhigh'])
+  expect(levelsOf(catalog, 'agy:gemini-pro-orchestrator')).toEqual([])
+})
+
+test('without agy the list keeps only the Claude models', async ($, on) => {
+  const { ui } = await mount($, on, { enabled: true, files: FILES })
+  const listed = (await options(ui, 'executor-model')) ?? []
+  expect(listed.some(row => row.startsWith('agy:'))).toBe(false)
   await ui.unmount()
 })

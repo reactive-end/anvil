@@ -7,11 +7,13 @@ pub(super) fn handle_stop(
     config: &AnvilConfig,
     input: &NormalizedHookInput,
     bypass_stop: bool,
+    adapter: AdapterKind,
 ) -> HookOutcome {
     if bypass_stop {
         return HookOutcome::allow();
     }
     let lang = Lang::detect(config);
+    let agy_run = adapter == AdapterKind::Antigravity && roles::agy_scope().is_some();
     let has_root_harness = root.join(".harness").is_dir();
     if has_root_harness {
         task_auto::refresh_tasks_json_if_changed(root);
@@ -29,7 +31,7 @@ pub(super) fn handle_stop(
             Err(err) => error_log::log_hook_error(root, "stop:circuit", &err),
         }
     }
-    if let Some(sub_block) = check_subrepo_stop_gates(root, config, input, lang) {
+    if let Some(sub_block) = check_subrepo_stop_gates(root, config, input, lang, agy_run) {
         return sub_block;
     }
     if !has_root_harness {
@@ -42,6 +44,10 @@ pub(super) fn handle_stop(
     let errs = collect_changed_gate_errors(root, &changed, config);
     if !errs.is_empty() {
         return HookOutcome::block_stop(texts::gate_failed(lang, None, &errs));
+    }
+    if agy_run {
+        // An `anvil agy run` executor: the orchestrator owns tasks, reviews, and advisories.
+        return HookOutcome::allow();
     }
     let executors_running = orchestrator_mode::is_enabled(root)
         && executors::any_running(input.transcript_path.as_deref(), input.session_id.as_deref());
@@ -134,6 +140,7 @@ pub(super) fn check_subrepo_stop_gates(
     config: &AnvilConfig,
     input: &NormalizedHookInput,
     lang: Lang,
+    agy_run: bool,
 ) -> Option<HookOutcome> {
     let sub_paths = collect_subrepo_stop_paths(root, config);
     if sub_paths.is_empty() {
@@ -165,6 +172,10 @@ pub(super) fn check_subrepo_stop_gates(
         let errs = collect_changed_gate_errors(&sub_dir, &sub_changed, &sub_cfg);
         if !errs.is_empty() {
             return Some(HookOutcome::block_stop(texts::gate_failed(lang, Some(&rel_sub), &errs)));
+        }
+        if agy_run {
+            // An `anvil agy run` executor: the orchestrator owns tasks.
+            continue;
         }
         if let Some(block) =
             task_auto::check_pending_task_summary(&sub_dir, &sub_changed, lang, false)

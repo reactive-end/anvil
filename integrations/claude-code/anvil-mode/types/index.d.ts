@@ -32,6 +32,7 @@ declare module 'claude-code' {
       mode: Shaped<Mode | null>
       lang: Lang | null
       catalog: Shaped<Catalog | null>
+      agy: Shaped<ModelInfo[] | null>
     }
   }
 }
