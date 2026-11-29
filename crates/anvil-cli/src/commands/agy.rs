@@ -13,16 +13,26 @@ use anyhow::Result;
 
 use crate::cli::subcmds::AgySubcmd;
 
-pub use models::available_models;
+pub use models::available_families;
 
 /// Executes `anvil agy <subcommand>`.
 pub fn execute(root: &Path, sub: AgySubcmd) -> Result<()> {
     match sub {
         AgySubcmd::Models { json, refresh } => models::print(json, refresh),
-        AgySubcmd::Run { model, brief, conversation, mode, timeout, detach, json, job } => {
+        AgySubcmd::Run { model, effort, brief, conversation, mode, timeout, detach, json, job } => {
             run::execute(
                 root,
-                &run::RunArgs { model, brief, conversation, mode, timeout, detach, json, job },
+                &run::RunArgs {
+                    model,
+                    effort,
+                    brief,
+                    conversation,
+                    mode,
+                    timeout,
+                    detach,
+                    json,
+                    job,
+                },
             )
         }
         AgySubcmd::Result { job, wait, json } => run::result(root, &job, wait, json),

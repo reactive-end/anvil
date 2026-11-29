@@ -17,7 +17,7 @@ const lang = atom({ plugin: 'anvil-mode', key: 'lang' } as const, null)
 const catalog = atom({ plugin: 'anvil-mode', key: 'catalog' } as const, null, {
   shape: 'catalog-1',
 })
-const agy = atom({ plugin: 'anvil-mode', key: 'agy' } as const, null, { shape: 'agy-1' })
+const agy = atom({ plugin: 'anvil-mode', key: 'agy' } as const, null, { shape: 'agy-2' })
 
 /** The language is detected detached; English until it lands. */
 const strings = async ($: EngineInterface) => STRINGS[(await read($, lang)) ?? 'en']

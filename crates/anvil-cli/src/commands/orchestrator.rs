@@ -14,7 +14,7 @@ use anyhow::Result;
 
 use crate::cli::subcmds::OrchestratorSubcmd;
 use crate::commands::ExitCodeError;
-use crate::commands::agy::available_models;
+use crate::commands::agy::available_families;
 use crate::ui;
 use crate::ui::prompt::{self, PromptOutcome, SelectOption};
 
@@ -143,14 +143,12 @@ fn resolve_role(
     if !allow_agy && agy_model(&model).is_some() {
         anyhow::bail!("the {label} runs in Claude Code: `{model}` can only be the executor");
     }
-    Ok(RoleModel {
-        model,
-        effort: match effort {
-            Some(raw) => EffortLevel::parse(raw)?,
-            None if interactive => pick_effort(label, current.effort)?,
-            None => current.effort,
-        },
-    })
+    let effort = match effort {
+        Some(raw) => EffortLevel::parse(raw)?,
+        None if interactive => choose_effort(label, &model, current.effort)?,
+        None => current.effort,
+    };
+    Ok(RoleModel { model, effort })
 }
 
 /// Claude Code models, then (for the executor, when `agy` is installed) the Antigravity ones.
@@ -159,9 +157,9 @@ fn pick_model(label: &str, current: &str, with_agy: bool) -> Result<String> {
         MODEL_CHOICES.iter().map(|(name, hint)| ((*name).to_owned(), (*hint).to_owned())).collect();
     if with_agy {
         choices.extend(
-            available_models()
+            available_families()
                 .into_iter()
-                .map(|m| (m.executor_value(), format!("Antigravity: {}", m.label))),
+                .map(|f| (f.executor_value(), format!("{} · agy", f.label))),
         );
     }
     if !choices.iter().any(|(name, _)| name == current) {
@@ -174,11 +172,30 @@ fn pick_model(label: &str, current: &str, with_agy: bool) -> Result<String> {
     Ok(choices[idx].0.clone())
 }
 
-fn pick_effort(label: &str, current: EffortLevel) -> Result<EffortLevel> {
+/// The levels the picked model takes: an Antigravity family's own, every level otherwise.
+fn allowed_efforts(model: &str) -> Vec<EffortLevel> {
+    let family =
+        agy_model(model).and_then(|id| available_families().into_iter().find(|f| f.id == id));
+    family.map_or_else(|| EffortLevel::ALL.to_vec(), |f| f.efforts)
+}
+
+/// Asks for an effort among the model's levels; a model with none keeps the current one.
+fn choose_effort(label: &str, model: &str, current: EffortLevel) -> Result<EffortLevel> {
+    let allowed = allowed_efforts(model);
+    if allowed.is_empty() {
+        return Ok(current);
+    }
+    pick_effort(label, current, &allowed)
+}
+
+fn pick_effort(label: &str, current: EffortLevel, allowed: &[EffortLevel]) -> Result<EffortLevel> {
     let options: Vec<SelectOption> =
-        EffortLevel::ALL.iter().map(|level| SelectOption::new(level.as_str(), "")).collect();
-    let default_idx = EffortLevel::ALL.iter().position(|l| *l == current).unwrap_or(0);
-    Ok(EffortLevel::ALL[pick(&format!("{label} effort"), &options, default_idx)?])
+        allowed.iter().map(|level| SelectOption::new(level.as_str(), "")).collect();
+    let default_idx = [current, EffortLevel::High]
+        .iter()
+        .find_map(|wanted| allowed.iter().position(|l| l == wanted))
+        .unwrap_or(0);
+    Ok(allowed[pick(&format!("{label} effort"), &options, default_idx)?])
 }
 
 fn pick(title: &str, options: &[SelectOption], default_idx: usize) -> Result<usize> {

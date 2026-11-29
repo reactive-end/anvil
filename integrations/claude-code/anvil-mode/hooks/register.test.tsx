@@ -182,7 +182,7 @@ test('an Antigravity executor keeps its agent frontmatter model (a Haiku relay)'
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.root', () => ({ value: '/repo' }))
   on('process.run', () =>
-    ran(JSON.stringify(status(true, true, { executor: 'agy:gemini-4-neon-high' }))),
+    ran(JSON.stringify(status(true, true, { executor: 'agy:gemini-4-neon' }))),
   )
   on('agent.spawn', (_, e) => {
     spawned.push(`${e.subagentType} ${e.model}`)

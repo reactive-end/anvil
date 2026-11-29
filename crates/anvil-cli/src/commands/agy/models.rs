@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use anvil_core::config::orchestrator::{AGY_PREFIX, is_agy_model_id};
+use anvil_core::config::orchestrator::{AGY_PREFIX, EffortLevel, is_agy_model_id};
 use anvil_core::fs_util::atomic_write;
 use anvil_core::proc_util::run_command_with_timeout;
 use anvil_core::user_config::anvil_dir;
@@ -24,8 +24,16 @@ pub struct AgyModel {
     pub label: String,
 }
 
-impl AgyModel {
-    /// The executor model value (`agy:<id>`) the orchestrator config stores.
+/// One model family: what the picker lists once, with the efforts `agy` offers for it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AgyFamily {
+    pub id: String,
+    pub label: String,
+    pub efforts: Vec<EffortLevel>,
+}
+
+impl AgyFamily {
+    /// The executor model value (`agy:<family id>`) the orchestrator config stores.
     pub fn executor_value(&self) -> String {
         format!("{AGY_PREFIX}{}", self.id)
     }
@@ -43,20 +51,70 @@ pub fn available_models() -> Vec<AgyModel> {
     load(false).unwrap_or_default()
 }
 
+/// The usable models grouped into families; empty when `agy` is not available.
+pub fn available_families() -> Vec<AgyFamily> {
+    group_families(&available_models())
+}
+
 /// `anvil agy models [--json] [--refresh]`.
 pub fn print(json: bool, refresh: bool) -> Result<()> {
-    let models = load(refresh)?;
+    let families = group_families(&load(refresh)?);
     if json {
-        println!("{}", serde_json::to_string_pretty(&models)?);
+        println!("{}", serde_json::to_string_pretty(&families)?);
         return Ok(());
     }
-    if models.is_empty() {
+    if families.is_empty() {
         println!("agy offers no usable models (Claude and GPT-OSS models are left out)");
     }
-    for model in &models {
-        println!("{:<34} {}", model.executor_value(), model.label);
+    for family in &families {
+        let efforts: Vec<&str> = family.efforts.iter().map(|level| level.as_str()).collect();
+        println!("{:<30} {:<28} {}", family.executor_value(), family.label, efforts.join(", "));
     }
     Ok(())
+}
+
+/// Splits `<family>-<effort>` ids; `None` when the id does not end in an effort level.
+fn split_effort(id: &str) -> Option<(&str, EffortLevel)> {
+    let (family, suffix) = id.rsplit_once('-')?;
+    let level = EffortLevel::parse(suffix).ok().filter(|level| level.as_str() == suffix)?;
+    (!family.is_empty()).then_some((family, level))
+}
+
+/// The label without its trailing ` (Effort)`.
+fn family_label(label: &str) -> &str {
+    match label.rsplit_once(" (") {
+        Some((name, rest)) if rest.ends_with(')') && !name.is_empty() => name,
+        _ => label,
+    }
+}
+
+/// One family per id without its effort suffix, in order of first appearance; a model with no
+/// effort suffix is its own family with no efforts.
+fn group_families(models: &[AgyModel]) -> Vec<AgyFamily> {
+    let mut families: Vec<AgyFamily> = Vec::new();
+    for model in models {
+        let (id, label, level) = match split_effort(&model.id) {
+            Some((family, level)) => (family, family_label(&model.label), Some(level)),
+            None => (model.id.as_str(), model.label.as_str(), None),
+        };
+        let index = families.iter().position(|f| f.id == id).unwrap_or_else(|| {
+            families.push(AgyFamily {
+                id: id.to_owned(),
+                label: label.to_owned(),
+                efforts: vec![],
+            });
+            families.len() - 1
+        });
+        if let Some(level) = level
+            && !families[index].efforts.contains(&level)
+        {
+            families[index].efforts.push(level);
+        }
+    }
+    for family in &mut families {
+        family.efforts.sort_by_key(|level| EffortLevel::ALL.iter().position(|l| l == level));
+    }
+    families
 }
 
 fn load(refresh: bool) -> Result<Vec<AgyModel>> {
@@ -133,6 +191,51 @@ mod tests {
         let ids: Vec<&str> = models.iter().map(|m| m.id.as_str()).collect();
         assert_eq!(ids, ["gemini-4-neon-high", "gemini-3.8-flash-low", "gemini-pro-orchestrator"]);
         assert_eq!(models[0].label, "Gemini 4 Neon (High)");
-        assert_eq!(models[0].executor_value(), "agy:gemini-4-neon-high");
+    }
+
+    fn model(id: &str, label: &str) -> AgyModel {
+        AgyModel { id: id.to_owned(), label: label.to_owned() }
+    }
+
+    #[test]
+    fn efforts_are_grouped_into_one_family_in_effort_order() {
+        let families = group_families(&[
+            model("gemini-4-neon-xhigh", "Gemini 4 Neon (XHigh)"),
+            model("gemini-4-neon-low", "Gemini 4 Neon (Low)"),
+            model("gemini-4-neon-high", "Gemini 4 Neon (High)"),
+            model("gemini-4-neon-low", "Gemini 4 Neon (Low)"),
+            model("gemini-3.8-flash-medium", "Gemini 3.8 Flash (Medium)"),
+        ]);
+        let ids: Vec<&str> = families.iter().map(|f| f.id.as_str()).collect();
+        assert_eq!(ids, ["gemini-4-neon", "gemini-3.8-flash"]);
+        assert_eq!(families[0].label, "Gemini 4 Neon");
+        assert_eq!(
+            families[0].efforts,
+            [EffortLevel::Low, EffortLevel::High, EffortLevel::Xhigh],
+            "ordered and deduped"
+        );
+        assert_eq!(families[0].executor_value(), "agy:gemini-4-neon");
+        assert_eq!(families[1].efforts, [EffortLevel::Medium]);
+    }
+
+    #[test]
+    fn a_model_without_an_effort_suffix_is_its_own_family() {
+        let families = group_families(&[
+            model("gemini-pro-orchestrator", "Orchestrator (Carbon)"),
+            model("-high", "Odd"),
+            model("flash-turbo", "Flash"),
+        ]);
+        let ids: Vec<&str> = families.iter().map(|f| f.id.as_str()).collect();
+        assert_eq!(ids, ["gemini-pro-orchestrator", "-high", "flash-turbo"]);
+        assert_eq!(families[0].label, "Orchestrator (Carbon)");
+        assert!(families.iter().all(|f| f.efforts.is_empty()));
+    }
+
+    #[test]
+    fn family_labels_lose_only_a_trailing_parenthesis() {
+        assert_eq!(family_label("Gemini 4 Neon (High)"), "Gemini 4 Neon");
+        assert_eq!(family_label("Gemini (Pro) 2 (Low)"), "Gemini (Pro) 2");
+        assert_eq!(family_label("Plain"), "Plain");
+        assert_eq!(family_label("(High)"), "(High)");
     }
 }

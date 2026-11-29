@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use anvil_core::config::orchestrator::{agy_model, is_agy_model_id};
+use anvil_core::config::orchestrator::{EffortLevel, agy_model, is_agy_model_id};
 use anvil_core::fs_util::atomic_write;
 use anvil_core::orchestrator_mode::{parse_scope, scope_allows};
 use anvil_core::proc_util::run_command_with_timeout;
@@ -18,6 +18,7 @@ use serde_json::Value;
 
 use super::changes::{changed_between, snapshot};
 use super::hooks;
+use super::models::available_models;
 use crate::commands::ExitCodeError;
 
 const MODES: &[&str] = &["auto", "accept-edits", "plan"];
@@ -37,6 +38,7 @@ BRIEF:
 
 pub struct RunArgs {
     pub model: String,
+    pub effort: Option<String>,
     pub brief: Option<String>,
     pub conversation: Option<String>,
     pub mode: String,
@@ -71,7 +73,7 @@ impl RunReport {
 
 /// `anvil agy run`.
 pub fn execute(root: &Path, args: &RunArgs) -> Result<()> {
-    let model = model_id(&args.model)?;
+    let model = with_effort(model_id(&args.model)?, args.effort.as_deref())?;
     if !MODES.contains(&args.mode.as_str()) {
         bail!("unsupported mode `{}` (use {})", args.mode, MODES.join(", "));
     }
@@ -129,6 +131,20 @@ fn model_id(raw: &str) -> Result<String> {
         None if is_agy_model_id(raw) => Ok(raw.to_owned()),
         None => bail!("`{raw}` is not an agy model id (see `anvil agy models`)"),
     }
+}
+
+/// The model to run: `<id>-<effort>` when `agy` lists it, else `id` as given (a full id, or a
+/// family without that effort).
+fn with_effort(model: String, effort: Option<&str>) -> Result<String> {
+    let Some(raw) = effort else { return Ok(model) };
+    let level = EffortLevel::parse(raw)?;
+    let available: Vec<String> = available_models().into_iter().map(|m| m.id).collect();
+    Ok(resolve_effort(&model, level, &available))
+}
+
+fn resolve_effort(model: &str, effort: EffortLevel, available: &[String]) -> String {
+    let variant = format!("{model}-{}", effort.as_str());
+    if available.contains(&variant) { variant } else { model.to_owned() }
 }
 
 /// The brief: `--brief`, the detached job's file, or standard input.
@@ -278,6 +294,9 @@ fn detach(root: &Path, args: &RunArgs, brief: &str) -> Result<()> {
     if let Some(id) = &args.conversation {
         command.args(["--conversation", id]);
     }
+    if let Some(effort) = &args.effort {
+        command.args(["--effort", effort]);
+    }
     detach_from_console(&mut command);
     command.spawn().context("failed to start the detached agy run")?;
     println!("agy job {job} started; read it with `anvil agy result {job} --wait 540`");
@@ -381,6 +400,21 @@ mod tests {
         remember_scope(dir.path(), "c-2", &[]);
         assert_eq!(conversation_scope(dir.path(), "c-1"), ["notes/hello.txt"]);
         assert!(conversation_scope(dir.path(), "c-2").is_empty());
+    }
+
+    #[test]
+    fn an_effort_picks_the_listed_variant_of_a_family() {
+        let available: Vec<String> =
+            ["gemini-4-neon-low", "gemini-4-neon-high", "gemini-pro-orchestrator"]
+                .map(str::to_owned)
+                .to_vec();
+        let pick = |model: &str, effort| resolve_effort(model, effort, &available);
+        assert_eq!(pick("gemini-4-neon", EffortLevel::High), "gemini-4-neon-high");
+        assert_eq!(pick("gemini-4-neon", EffortLevel::Max), "gemini-4-neon", "not offered");
+        assert_eq!(pick("gemini-4-neon-high", EffortLevel::Low), "gemini-4-neon-high");
+        assert_eq!(pick("gemini-pro-orchestrator", EffortLevel::High), "gemini-pro-orchestrator");
+        assert_eq!(with_effort("m".to_owned(), None).unwrap(), "m");
+        assert!(with_effort("m".to_owned(), Some("turbo")).is_err());
     }
 
     #[test]

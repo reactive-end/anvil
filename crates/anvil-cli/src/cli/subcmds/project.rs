@@ -284,7 +284,8 @@ pub enum DbSubcmd {
 
 #[derive(Debug, Subcommand)]
 pub enum AgySubcmd {
-    /// List the Antigravity (`agy`) models an executor can use; Claude and GPT-OSS models are left out.
+    /// List the Antigravity (`agy`) model families an executor can use, with their efforts; Claude
+    /// and GPT-OSS models are left out.
     Models {
         #[arg(long)]
         json: bool,
@@ -298,6 +299,10 @@ pub enum AgySubcmd {
         /// The model: `agy:<id>` or the bare id from `anvil agy models`.
         #[arg(long)]
         model: String,
+        /// Effort of a model family (low, medium, high, xhigh, max): runs `<id>-<effort>` when
+        /// `agy` lists it, else `<id>` as given.
+        #[arg(long)]
+        effort: Option<String>,
         #[arg(long)]
         brief: Option<String>,
         /// Continue an earlier run (its `conversation_id`), for follow-up instructions.

@@ -130,6 +130,8 @@ fn render(template: &str, config: &OrchestratorConfig) -> String {
 
 #[cfg(test)]
 mod tests {
+    use anvil_core::config::orchestrator::EffortLevel;
+
     use super::*;
 
     #[test]
@@ -153,13 +155,14 @@ mod tests {
     #[test]
     fn an_antigravity_executor_is_a_haiku_relay_to_agy() {
         let mut config = OrchestratorConfig::default();
-        config.executor.model = "agy:gemini-4-neon-high".to_owned();
+        config.executor.model = "agy:gemini-4-neon".to_owned();
+        config.executor.effort = EffortLevel::High;
         let relay = render(executor_template(&config), &config);
         assert!(
             relay.contains("model: haiku\n") && relay.contains("tools: Bash, Read\n"),
             "{relay}"
         );
-        assert!(relay.contains("anvil agy run --model agy:gemini-4-neon-high"), "{relay}");
+        assert!(relay.contains("anvil agy run --model agy:gemini-4-neon --effort high"), "{relay}");
         assert!(!relay.contains("{{"), "{relay}");
         let claude = render(
             executor_template(&OrchestratorConfig::default()),
