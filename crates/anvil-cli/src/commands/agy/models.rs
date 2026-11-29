@@ -12,8 +12,9 @@ use anvil_core::user_config::anvil_dir;
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
-/// Families left out: Claude models run in Claude Code itself, and GPT-OSS is not used.
-const EXCLUDED_PREFIXES: &[&str] = &["claude-", "gpt-oss-"];
+/// Families left out: Claude models run in Claude Code itself, GPT-OSS is not used, and
+/// `gemini-pro-orchestrator` is agy's own orchestrator model, not useful as an executor.
+const EXCLUDED_PREFIXES: &[&str] = &["claude-", "gpt-oss-", "gemini-pro-orchestrator"];
 const CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 const LIST_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -64,7 +65,7 @@ pub fn print(json: bool, refresh: bool) -> Result<()> {
         return Ok(());
     }
     if families.is_empty() {
-        println!("agy offers no usable models (Claude and GPT-OSS models are left out)");
+        println!("agy offers no usable models (Claude, GPT-OSS and the orchestrator model are left out)");
     }
     for family in &families {
         let efforts: Vec<&str> = family.efforts.iter().map(|level| level.as_str()).collect();
@@ -144,9 +145,14 @@ fn parse_models(stdout: &str) -> Vec<AgyModel> {
         .lines()
         .filter_map(|line| line.split_once('\t'))
         .map(|(id, label)| AgyModel { id: id.trim().to_owned(), label: label.trim().to_owned() })
-        .filter(|m| is_agy_model_id(&m.id))
-        .filter(|m| !EXCLUDED_PREFIXES.iter().any(|prefix| m.id.starts_with(prefix)))
+        .filter(is_usable)
         .collect()
+}
+
+/// A valid `agy` model id outside the excluded families.
+fn is_usable(model: &AgyModel) -> bool {
+    is_agy_model_id(&model.id)
+        && !EXCLUDED_PREFIXES.iter().any(|prefix| model.id.starts_with(prefix))
 }
 
 fn cache_path() -> Option<PathBuf> {
@@ -159,7 +165,14 @@ fn now_secs() -> u64 {
 
 fn read_cache() -> Option<Vec<AgyModel>> {
     let cache: Cache = serde_json::from_str(&fs::read_to_string(cache_path()?).ok()?).ok()?;
-    (now_secs().saturating_sub(cache.fetched_at) < CACHE_TTL.as_secs()).then_some(cache.models)
+    fresh_models(cache, now_secs())
+}
+
+/// The cache's usable models when it is under a day old; the filter also covers caches written
+/// before an exclusion was added.
+fn fresh_models(cache: Cache, now: u64) -> Option<Vec<AgyModel>> {
+    (now.saturating_sub(cache.fetched_at) < CACHE_TTL.as_secs())
+        .then(|| cache.models.into_iter().filter(is_usable).collect())
 }
 
 fn write_cache(models: &[AgyModel]) {
@@ -178,23 +191,37 @@ mod tests {
     use super::*;
 
     #[test]
-    fn claude_and_gpt_oss_models_are_left_out() {
+    fn claude_gpt_oss_and_orchestrator_models_are_left_out() {
         let stdout = "Fetching available models...\n\
             gemini-4-neon-high\tGemini 4 Neon (High)\n\
             gemini-3.8-flash-low\tGemini 3.8 Flash (Low)\n\
             gemini-pro-orchestrator\tOrchestrator (Carbon)\n\
+            gemini-pro-orchestrator-high\tOrchestrator (High)\n\
             claude-opus-5-5-high\tClaude Opus 5.5 (High)\n\
             claude-sonnet-5-5-low\tClaude Sonnet 5.5 (Low)\n\
             gpt-oss-120b-medium\tGPT-OSS 120B (Medium)\n\
             bad id\tBroken\n";
         let models = parse_models(stdout);
         let ids: Vec<&str> = models.iter().map(|m| m.id.as_str()).collect();
-        assert_eq!(ids, ["gemini-4-neon-high", "gemini-3.8-flash-low", "gemini-pro-orchestrator"]);
+        assert_eq!(ids, ["gemini-4-neon-high", "gemini-3.8-flash-low"]);
         assert_eq!(models[0].label, "Gemini 4 Neon (High)");
     }
 
     fn model(id: &str, label: &str) -> AgyModel {
         AgyModel { id: id.to_owned(), label: label.to_owned() }
+    }
+
+    #[test]
+    fn cached_models_go_through_the_same_filter() {
+        let models = vec![
+            model("gemini-4-neon-high", "Gemini 4 Neon (High)"),
+            model("gemini-pro-orchestrator", "Orchestrator (Carbon)"),
+            model("claude-opus-5-5-high", "Claude Opus 5.5 (High)"),
+        ];
+        let fresh = fresh_models(Cache { fetched_at: 1000, models: models.clone() }, 1500);
+        assert_eq!(fresh, Some(vec![models[0].clone()]));
+        let stale = fresh_models(Cache { fetched_at: 1000, models }, 1000 + 24 * 60 * 60);
+        assert_eq!(stale, None);
     }
 
     #[test]

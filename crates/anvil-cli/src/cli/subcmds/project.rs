@@ -284,8 +284,8 @@ pub enum DbSubcmd {
 
 #[derive(Debug, Subcommand)]
 pub enum AgySubcmd {
-    /// List the Antigravity (`agy`) model families an executor can use, with their efforts; Claude
-    /// and GPT-OSS models are left out.
+    /// List the Antigravity (`agy`) model families an executor can use, with their efforts; Claude,
+    /// GPT-OSS and agy's own `gemini-pro-orchestrator` models are left out.
     Models {
         #[arg(long)]
         json: bool,

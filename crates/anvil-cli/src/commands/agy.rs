@@ -1,6 +1,7 @@
 //! `anvil agy`: Antigravity (`agy` CLI) models as executors. `models` lists what `agy` offers
-//! (Claude and GPT-OSS models left out: Claude Code runs those itself), `run` hands a brief to one
-//! of them in this repository and reports what it changed against the brief's `SCOPE:`.
+//! (Claude, GPT-OSS and agy's own `gemini-pro-orchestrator` left out: Claude Code runs Claude),
+//! `run` hands a brief to one of them in this repository and reports what it changed against the
+//! brief's `SCOPE:`.
 
 mod changes;
 mod hooks;
