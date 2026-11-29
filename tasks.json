@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 69,
-  "updated_at": "2026-11-29T01:24:04.302276500Z",
+  "task_count": 70,
+  "updated_at": "2026-11-29T01:29:54.664534500Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1290,6 +1290,24 @@
       "progress_file": ".harness/tasks/T-069/progress.md",
       "created_at": "2026-11-29T01:21:47.757173200Z",
       "updated_at": "2026-11-29T01:24:04.302276500Z"
+    },
+    {
+      "task_id": "T-070",
+      "request": "One anvil-allow grammar in anvil-core: [ref] optional everywhere",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "anvil_core::allow_marker holds the one marker grammar (reason required, [ref] optional), the rule aliases and groups, and a comment-line check. Tier 0 (still AST-anchored), Godot, Sonar complexity, duplication and test tampering all use it, and every suggestion spells `anvil-allow(<rule>): <reason> [<ref>]`. Line-based checks now also accept `all` and the other aliases.",
+      "entry_count": 2,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-070/progress.md",
+      "created_at": "2026-11-29T01:24:17.997596600Z",
+      "updated_at": "2026-11-29T01:29:54.664534500Z"
     }
   ]
 }
