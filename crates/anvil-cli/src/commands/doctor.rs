@@ -7,7 +7,7 @@ mod stack_tools;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anvil_adapters::{antigravity, claude_code};
+use anvil_adapters::{antigravity, claude_code, sync};
 use anvil_core::circuit_breaker::CircuitBreaker;
 use anvil_core::config::{AnvilConfig, StackKind};
 use anvil_core::fs_util::{resolve_godot_bin, resolve_sonar_bin, strip_jsonc};
@@ -106,19 +106,46 @@ fn check_adapters(root: &Path, config: &AnvilConfig, failures: &mut usize) {
         required.extend([root.join(".codex/config.toml"), root.join("AGENTS.md")]);
     }
     let missing: Vec<_> = required.into_iter().filter(|p| !p.exists()).collect();
-    if missing.is_empty() {
-        ui::print_status_row(
-            &ui::ok_badge(),
-            "adapters",
-            &format!("{:?} files present", config.adapters),
-        );
-    } else {
+    if !missing.is_empty() {
         *failures += 1;
         ui::print_status_row(
             &ui::fail_badge(),
             "adapters",
             &format!("missing {} file(s); run `anvil sync`", missing.len()),
         );
+        return;
+    }
+    check_adapter_drift(root, config, failures);
+}
+
+/// Present is not enough: stale instructions steer agents with rules this anvil replaced.
+fn check_adapter_drift(root: &Path, config: &AnvilConfig, failures: &mut usize) {
+    match sync::outdated_files(root) {
+        Ok(outdated) if outdated.is_empty() => ui::print_status_row(
+            &ui::ok_badge(),
+            "adapters",
+            &format!("{:?} files present and up to date", config.adapters),
+        ),
+        Ok(outdated) => {
+            *failures += 1;
+            ui::print_status_row(
+                &ui::fail_badge(),
+                "adapters",
+                &format!(
+                    "{} file(s) differ from what this anvil ships ({}); run `anvil sync`",
+                    outdated.len(),
+                    sync::summarize_paths(&outdated)
+                ),
+            );
+        }
+        Err(err) => {
+            *failures += 1;
+            ui::print_status_row(
+                &ui::fail_badge(),
+                "adapters",
+                &format!("cannot compare with the templates: {err:#}"),
+            );
+        }
     }
 }
 

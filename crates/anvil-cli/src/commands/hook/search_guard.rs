@@ -1,9 +1,12 @@
 //! Enforces the lookup order code graph -> docs -> code: the first code search of a turn (per agent)
 //! is answered with the graph and docs results for the pattern; repeating it goes through.
 //!
-//! A turn counts as consulted once the agent used `search`, a `graph_*` tool, `context_pack`,
-//! `code_exec`, read a concept under `.harness/docs/`, or ran `anvil search|graph|docs search|context`.
-//! The flags live in `.harness/.state/search-cascade.json` and are cleared on `UserPromptSubmit`.
+//! A turn counts as consulted once the agent used `search`, a `graph_*` tool, `context_pack`, a
+//! `code_exec` script that calls one of them, read a concept under `.harness/docs/`, or ran
+//! `anvil search|graph|docs search|context`. Searchers fed a file list (`find | xargs grep`,
+//! `find -exec grep`, `gci | sls`) and `code_exec` scripts that only grep are code searches too.
+//! The flags live in `.harness/.state/search-cascade.json` and are cleared when the user sends a
+//! prompt (`UserPromptSubmit`), not when the harness injects a notification.
 
 mod detect;
 mod state;

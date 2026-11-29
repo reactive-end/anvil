@@ -68,12 +68,17 @@ pub enum Skip {
     TooShort,
 }
 
+/// Text the harness injects as a prompt (`<task-notification>`), not something the user typed.
+pub fn is_injected(text: &str) -> bool {
+    text.trim_start().starts_with('<')
+}
+
 /// Decides whether `text` is a prompt worth assisting.
 pub fn skip_reason(text: &str, min_words: usize) -> Option<Skip> {
     let trimmed = text.trim_start();
     if trimmed.starts_with('/') {
         Some(Skip::SlashCommand)
-    } else if trimmed.starts_with('<') {
+    } else if is_injected(trimmed) {
         Some(Skip::Injected)
     } else if text.split_whitespace().count() < min_words {
         Some(Skip::TooShort)

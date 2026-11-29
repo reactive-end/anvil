@@ -6,7 +6,7 @@ use anyhow::Result;
 use chrono::Utc;
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::model::{MemoryKind, Observation, SearchHit, TimelineEntry};
+use crate::model::{MemoryKind, Observation, SearchHit, TimelineEntry, normalize_rel_path};
 use crate::store::sql::{OBS_COLUMNS, row_to_observation};
 use map::{collect_rows, estimate_hit_tokens, row_to_search_hit, row_to_timeline_entry};
 
@@ -157,6 +157,29 @@ pub fn session_context(
         }
     }
     Ok(out)
+}
+
+/// The non-expired records whose `related_files` name `file`, at most `limit`: decisions, gotchas,
+/// and domain rules first, then session notes such as task work records, newest first in each.
+pub fn linked_to_file(
+    conn: &Connection,
+    file: &str,
+    limit: usize,
+    now_ms: i64,
+) -> Result<Vec<SearchHit>> {
+    let norm = normalize_rel_path(file);
+    if norm.is_empty() || limit == 0 {
+        return Ok(Vec::new());
+    }
+    let mut stmt = conn.prepare_cached(
+        "SELECT id, topic_key, kind, title, updated_at, freshness, what
+         FROM observations
+         WHERE id IN (SELECT observation_id FROM observation_files WHERE file_path = ?1)
+           AND (expires_at IS NULL OR expires_at > ?2)
+         ORDER BY kind = 'session', updated_at DESC LIMIT ?3",
+    )?;
+    let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+    collect_rows(stmt.query_map(params![norm, now_ms, limit], row_to_search_hit)?)
 }
 
 fn recent_hits(

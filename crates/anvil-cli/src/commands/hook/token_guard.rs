@@ -257,7 +257,7 @@ fn format_outline_lines(outline: &anvil_graph::query::RepoOutline) -> String {
     lines.join("\n")
 }
 
-fn is_file_read_tool(tool_name: Option<&str>) -> bool {
+pub(super) fn is_file_read_tool(tool_name: Option<&str>) -> bool {
     let Some(bare) = strip_tool_namespace(tool_name) else {
         return false;
     };

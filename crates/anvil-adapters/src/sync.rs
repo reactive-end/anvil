@@ -15,9 +15,11 @@ use crate::{
     antigravity, architecture, claude_code, codex, cursor, db_mcp, templates, web_qa, windsurf,
 };
 
+mod drift;
 mod managed;
 mod umbrella;
 
+pub use drift::{outdated_files, summarize_paths};
 pub(crate) use managed::*;
 pub use umbrella::*;
 
@@ -161,12 +163,39 @@ fn sync_claude(repo_root: &Path, report: &mut SyncReport) -> Result<()> {
         report,
     );
     let config = AnvilConfig::load_or_default(repo_root)?;
-    let doc = architecture::with_architecture(templates::CLAUDE_MD, &config);
-    sync_managed_doc(&repo_root.join("CLAUDE.md"), &doc, report)?;
     if let Some(pair) = config.orchestrator {
         report.written_files.extend(claude_code::agents::sync_agents(repo_root, &pair)?);
     }
     Ok(())
+}
+
+/// The agent docs that carry a managed block for `target`, with the template each one gets.
+fn managed_docs(repo_root: &Path, target: AdapterTarget) -> Vec<(PathBuf, &'static str)> {
+    let mut docs = Vec::new();
+    if target.includes_claude() {
+        docs.push((repo_root.join("CLAUDE.md"), templates::CLAUDE_MD));
+    }
+    if target.includes_antigravity() {
+        docs.push((repo_root.join("AGENTS.md"), templates::AGENTS_MD));
+    } else if should_sync_codex(repo_root, target) {
+        docs.push((repo_root.join("AGENTS.md"), templates::CODEX_AGENTS_MD));
+    }
+    docs
+}
+
+/// The skills directories that get the built-in skills for `target`.
+fn skill_dirs(repo_root: &Path, target: AdapterTarget) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if target.includes_antigravity() {
+        dirs.push(repo_root.join(".agents").join("skills"));
+    }
+    if target.includes_claude() {
+        dirs.push(repo_root.join(".claude").join("skills"));
+    }
+    if should_sync_cursor(repo_root, target) {
+        dirs.push(repo_root.join(".cursor").join("skills"));
+    }
+    dirs
 }
 
 fn sync_into(repo_root: &Path, target: AdapterTarget, report: &mut SyncReport) -> Result<()> {
@@ -174,7 +203,7 @@ fn sync_into(repo_root: &Path, target: AdapterTarget, report: &mut SyncReport) -
     let sync_windsurf = should_sync_windsurf(repo_root, target);
     let sync_codex = should_sync_codex(repo_root, target);
 
-    sync_skills_targets(repo_root, target, sync_cursor, report)?;
+    sync_skills_targets(repo_root, target, report)?;
 
     if target.includes_antigravity() {
         record_write(
@@ -210,15 +239,10 @@ fn sync_into(repo_root: &Path, target: AdapterTarget, report: &mut SyncReport) -
     if sync_codex {
         record_write(codex::config_path(repo_root), codex::merge_config_toml(repo_root)?, report);
     }
-    if target.includes_antigravity() || sync_codex {
-        let template = if target.includes_antigravity() {
-            templates::AGENTS_MD
-        } else {
-            templates::CODEX_AGENTS_MD
-        };
-        let config = AnvilConfig::load_or_default(repo_root)?;
+    let config = AnvilConfig::load_or_default(repo_root)?;
+    for (path, template) in managed_docs(repo_root, target) {
         let doc = architecture::with_architecture(template, &config);
-        sync_managed_doc(&repo_root.join("AGENTS.md"), &doc, report)?;
+        sync_managed_doc(&path, &doc, report)?;
     }
 
     for path in web_qa::apply(repo_root, target)? {
@@ -264,24 +288,13 @@ fn ensure_harness_skeleton(repo_root: &Path, report: &mut SyncReport) -> Result<
 fn sync_skills_targets(
     repo_root: &Path,
     target: AdapterTarget,
-    sync_cursor: bool,
     report: &mut SyncReport,
 ) -> Result<()> {
     let custom_root = repo_root.join(".harness").join("skills");
     let custom_names = list_subdir_names(&custom_root)?;
     let builtin_names: BTreeSet<String> =
         templates::EMBEDDED_SKILLS.iter().map(|s| s.name.to_owned()).collect();
-
-    let mut targets = Vec::new();
-    if target.includes_antigravity() {
-        targets.push(repo_root.join(".agents").join("skills"));
-    }
-    if target.includes_claude() {
-        targets.push(repo_root.join(".claude").join("skills"));
-    }
-    if sync_cursor {
-        targets.push(repo_root.join(".cursor").join("skills"));
-    }
+    let targets = skill_dirs(repo_root, target);
 
     let mut preserved = BTreeSet::new();
     for target_root in &targets {

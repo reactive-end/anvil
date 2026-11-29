@@ -232,10 +232,11 @@ pub enum PromptSubcmd {
         json: bool,
     },
     /// Show or set, for every project of this user, what the prompt hook adds to each prompt:
-    /// `off` (default), `context`, or `coach`. Stored in `~/.anvil/config.json`.
+    /// `off`, `memory` (default: matching memories), `context`, or `coach`. Stored in
+    /// `~/.anvil/config.json`.
     Assist {
         /// New mode; shows the current one when omitted.
-        #[arg(value_parser = ["off", "context", "coach"])]
+        #[arg(value_parser = ["off", "memory", "context", "coach"])]
         mode: Option<String>,
         /// Cap for the whole injected block, in tokens (about four characters each).
         #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]

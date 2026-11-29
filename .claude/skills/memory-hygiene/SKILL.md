@@ -7,6 +7,16 @@ description: Progressive disclosure memory workflow (mem_search -> mem_timeline 
 
 `anvil-memory` provides local SQLite FTS5 + conflict-free Git chunks (`.harness/memory/chunks/`). Use it with strict discipline to minimize token usage and prevent stale prose.
 
+## 0. The Protocol: Read Before You Work, Save After
+
+Anvil hands you memory without being asked; act on it:
+- **Session start** lists recent records as `[kind] title (key)`. Open the ones that touch your task with `mem_get <key>` before you plan.
+- **Before a task** (the `Analyze` step), `mem_search` the area you are about to change for decisions and gotchas.
+- **Opening a file** adds the records linked to it (`Memory linked to <file>: ...`), once per session. Read them before you edit that file.
+- **Each prompt** gets the memories that match it (prompt assist `memory` mode).
+- **Closing a task** (`task_done`) saves a `session` work record, `session:task:<id>`: what was done, the evidence, and the files touched. It is automatic, so never duplicate it with `mem_save`.
+- **Lessons are yours to save**, and selectively: a decision and its reason, a non-obvious root cause, a constraint, or a domain rule that would be costly to rediscover. Never save routine progress, speculation, or secrets. Search the `topic_key` first and update that record rather than creating a near-duplicate.
+
 ## 1. Progressive Disclosure (Read Path)
 
 Always load memory in three cheap steps — **never** bulk-dump memories into context:

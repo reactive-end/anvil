@@ -4,6 +4,7 @@ mod backend_db;
 mod docs_watch;
 mod gates;
 pub mod git_install;
+mod memory_recall;
 mod search_guard;
 mod task_auto;
 mod texts;
@@ -180,7 +181,10 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
     let (config, config_warning) = load_hook_config(&effective_root, event);
 
     capture_session_baselines(&effective_root, &config, &input);
-    if event == HookEvent::UserPromptSubmit {
+    // A notification the harness injects (`<task-notification>`) continues the user's turn.
+    if event == HookEvent::UserPromptSubmit
+        && !input.user_prompt.as_deref().is_some_and(assist::is_injected)
+    {
         docs_watch::clear_turn(&effective_root);
         search_guard::clear_turn(&effective_root);
     }

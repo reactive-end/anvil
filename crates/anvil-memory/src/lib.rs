@@ -198,6 +198,11 @@ impl MemoryEngine {
         query::session_context(self.store.conn(), max_tokens, now_ms)
     }
 
+    /// The newest records linked to `file` through `related_files`, at most `limit`.
+    pub fn linked_to_file(&self, file: &str, limit: usize) -> Result<Vec<SearchHit>> {
+        query::linked_to_file(self.store.conn(), file, limit, Utc::now().timestamp_millis())
+    }
+
     /// Deletes the observation with this id or topic key from SQLite and from every chunk file.
     /// Git history still holds the old chunks; rewrite history to remove a leaked secret there.
     pub fn forget(&mut self, id_or_topic: &str) -> Result<usize> {

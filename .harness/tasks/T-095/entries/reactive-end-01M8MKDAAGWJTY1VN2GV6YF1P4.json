@@ -1,0 +1,19 @@
+{
+  "entry_id": "01M8MKDAAGWJTY1VN2GV6YF1P4",
+  "task_id": "T-095",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "anvil doctor now fails when a synced agent instruction (managed block of CLAUDE.md/AGENTS.md or a built-in skill) is missing or differs from what this build ships, listing the files and pointing to `anvil sync`; SessionStart warns the agent the same way. The check shares the doc and skill target lists with sync and ignores line endings, user text outside the block, and custom skills.",
+  "evidence": "cargo test -p anvil-adapters --test sync_drift: 4 passed; drift unit tests 2 passed; agent_guidelines_e2e 18/19 (only the repo-sync test, fixed by T-096); cli_lifecycle 9 and runner_circuit_and_adapters 11 passed; previous full workspace run green apart from these; clippy -D warnings clean (doctor split under the 60-line limit); fmt clean; Tier 0 PASS",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-adapters/src/sync.rs",
+    "crates/anvil-adapters/src/sync/drift.rs",
+    "crates/anvil-adapters/tests/sync_drift.rs",
+    "crates/anvil-cli/src/commands/doctor.rs",
+    "crates/anvil-cli/src/commands/hook/session.rs",
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs"
+  ],
+  "timestamp": "2026-11-29T21:29:37.919117100Z"
+}

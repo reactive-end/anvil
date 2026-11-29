@@ -10,6 +10,7 @@ pub(super) fn handle_session_start(root: &Path, config: &AnvilConfig) -> HookOut
     let mut messages = Vec::new();
     let author = resolve_author_fast(root).unwrap_or_else(|_| "hook".to_owned());
     append_session_memory(root, &author, &mut messages);
+    append_session_sync_drift(root, &mut messages);
     append_session_graph(root, &mut messages);
     append_session_architecture(config, &mut messages);
     append_session_task_context(root, &mut messages);
@@ -25,16 +26,36 @@ pub(super) fn handle_session_start(root: &Path, config: &AnvilConfig) -> HookOut
     HookOutcome::with_messages(messages)
 }
 
+/// Warns when the instructions this session reads (CLAUDE.md, AGENTS.md, skills) are older than
+/// this anvil. A repository that was never synced is `anvil doctor`'s report, not this one.
+pub(super) fn append_session_sync_drift(root: &Path, messages: &mut Vec<InboxMessage>) {
+    if !["CLAUDE.md", "AGENTS.md"].iter().any(|doc| root.join(doc).is_file()) {
+        return;
+    }
+    match anvil_adapters::sync::outdated_files(root) {
+        Ok(outdated) if outdated.is_empty() => {}
+        Ok(outdated) => messages.push(InboxMessage::new(
+            "anvil-sync",
+            MessageLevel::Warning,
+            format!(
+                "Agent instructions differ from what this anvil ships: {}. Their guidance may be outdated; ask the user to run `anvil sync` (it rewrites only Anvil's managed blocks and built-in skills).",
+                anvil_adapters::sync::summarize_paths(&outdated)
+            ),
+            None,
+        )),
+        Err(err) => error_log::log_hook_error(root, "session-start:sync-drift", &err),
+    }
+}
+
 pub(super) fn append_session_memory(root: &Path, author: &str, messages: &mut Vec<InboxMessage>) {
+    memory_recall::reset(root);
     match MemoryEngine::open(root, author) {
         Ok(mem) => match mem.session_context(450) {
             Ok(hits) if !hits.is_empty() => {
-                let summary: Vec<String> =
-                    hits.into_iter().map(|h| format!("[{}] {}", h.kind, h.title)).collect();
                 messages.push(InboxMessage::new(
                     "anvil-memory",
                     MessageLevel::Info,
-                    summary.join("; "),
+                    memory_recall::digest(&hits),
                     None,
                 ));
             }

@@ -4,6 +4,7 @@ pub mod proxy;
 pub mod router;
 mod schemas;
 pub mod search_cascade;
+pub mod task_memory;
 pub mod tools_codemode;
 pub mod tools_graph;
 pub mod tools_memory;
