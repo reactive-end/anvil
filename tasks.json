@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 76,
-  "updated_at": "2026-11-29T03:04:28.512348700Z",
+  "task_count": 77,
+  "updated_at": "2026-11-29T03:24:15.120737300Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1417,6 +1417,24 @@
       "progress_file": ".harness/tasks/T-076/progress.md",
       "created_at": "2026-11-29T02:47:49.345763600Z",
       "updated_at": "2026-11-29T03:04:28.512348700Z"
+    },
+    {
+      "task_id": "T-077",
+      "request": "agy executors obey Anvil hooks: scope enforced inside agy, no orchestrator gates; reinstall anvil and the Claude Code mod",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/agy-executor"
+      ],
+      "summary": "agy executors obey Anvil hooks: ANVIL_AGY_SCOPE drives antigravity PreToolUse scope checks (no commit/push/tasks), Stop keeps circuit breaker and Tier 0 but skips task gates, run report prints hooks active/inactive. Reinstall of anvil and the mod left to the user (cargo install denied by the permission classifier).",
+      "entry_count": 2,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-077/progress.md",
+      "created_at": "2026-11-29T03:11:56.611698200Z",
+      "updated_at": "2026-11-29T03:24:15.120737300Z"
     }
   ]
 }

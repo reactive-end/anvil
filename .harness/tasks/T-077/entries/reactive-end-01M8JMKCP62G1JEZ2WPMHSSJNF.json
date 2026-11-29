@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JMKCP62G1JEZ2WPMHSSJNF",
+  "task_id": "T-077",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/agy-executor",
+  "summary": "Started task: agy executors obey Anvil hooks: scope enforced inside agy, no orchestrator gates; reinstall anvil and the Claude Code mo...",
+  "files_touched": [],
+  "timestamp": "2026-11-29T03:11:56.657566300Z"
+}
