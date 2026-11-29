@@ -187,6 +187,29 @@ pub fn all_diff(repo_root: &Path, staged: bool) -> Result<String> {
     }
 }
 
+/// Staged files larger than this are not read by [`staged_content`].
+const MAX_STAGED_CONTENT_BYTES: usize = 2 * 1024 * 1024;
+
+/// The text of `rel` as staged in the index (what a commit would record). `None` when the index
+/// has no such entry (a staged deletion) or the blob is binary, not UTF-8, or too large.
+pub fn staged_content(repo_root: &Path, rel: &str) -> Result<Option<String>> {
+    let out = Command::new("git")
+        .args(["show", &format!(":{}", rel.replace('\\', "/"))])
+        .current_dir(repo_root)
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .output()
+        .context("failed to run git show for a staged file")?;
+    if !out.status.success() {
+        return Ok(None);
+    }
+    let bytes = out.stdout;
+    if bytes.len() > MAX_STAGED_CONTENT_BYTES || bytes.contains(&0) {
+        return Ok(None);
+    }
+    Ok(String::from_utf8(bytes).ok())
+}
+
 /// Untracked files larger than this are left out of [`pending_diffs`].
 const MAX_UNTRACKED_DIFF_BYTES: u64 = 1024 * 1024;
 

@@ -69,13 +69,17 @@ pub(super) fn run_tier1(
     }
 
     let mut failed = boundaries_failed;
+    let mut verified = false;
     if has_installed_typechecker(root, config) {
         failed |= report_compressed("typecheck", &engine.run_impacted_typecheck(&tc_scope)?);
+        verified = true;
     }
     if !opts.no_tests && !blast.related_tests.is_empty() {
         failed |= report_compressed("test", &engine.run_impacted_tests(&blast.related_tests)?);
+        verified = true;
     }
-    if !failed && opts.tier0_passed {
+    // A pass where nothing ran proves nothing, so it is never cached.
+    if !failed && verified && opts.tier0_passed {
         store_tier1_cache(root, cache_key.as_deref());
     }
     Ok(failed)
