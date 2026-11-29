@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 97,
-  "updated_at": "2026-11-29T22:54:45.366582500Z",
+  "task_count": 98,
+  "updated_at": "2026-11-29T23:00:34.805746200Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1801,6 +1801,25 @@
       "progress_file": ".harness/tasks/T-097/progress.md",
       "created_at": "2026-11-29T22:53:38.767485900Z",
       "updated_at": "2026-11-29T22:54:45.366582500Z"
+    },
+    {
+      "task_id": "T-098",
+      "request": "Give the inbox lock enough time under contention",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/flaky-timeout-test"
+      ],
+      "summary": "The inbox lock waits up to 10 s (was 2 s), so concurrent hook pushes on a slow disk no longer give up and drop their messages; this was the Ubuntu CI flake in locked_inbox_preserves_all_concurrent_pushes_and_drains_cleanly.",
+      "evidence": "cargo fmt --check ok; cargo test -p anvil-adapters: pass; cargo clippy -p anvil-adapters --all-targets -D warnings: ok",
+      "entry_count": 3,
+      "files_count": 1,
+      "progress_file": ".harness/tasks/T-098/progress.md",
+      "created_at": "2026-11-29T22:59:54.939482100Z",
+      "updated_at": "2026-11-29T23:00:34.805746200Z"
     }
   ]
 }
