@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 72,
-  "updated_at": "2026-11-29T01:35:01.877278200Z",
+  "task_count": 74,
+  "updated_at": "2026-11-29T01:36:15.008357Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1344,6 +1344,42 @@
       "progress_file": ".harness/tasks/T-072/progress.md",
       "created_at": "2026-11-29T01:33:26.523232700Z",
       "updated_at": "2026-11-29T01:35:01.877278200Z"
+    },
+    {
+      "task_id": "T-073",
+      "request": "MCP proxy: honor readOnlyHint/destructiveHint before the name heuristic",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "The MCP proxy reads readOnlyHint/destructiveHint from each upstream tools/list entry: readOnlyHint decides when present, destructiveHint true marks a mutation, and only tools without annotations fall back to the name heuristic. proxy_search shows the verdict as `mutating`. Unit test covers hints overriding names both ways and the fallback.",
+      "entry_count": 2,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-073/progress.md",
+      "created_at": "2026-11-29T01:35:08.351796500Z",
+      "updated_at": "2026-11-29T01:36:14.571624300Z"
+    },
+    {
+      "task_id": "T-074",
+      "request": "README crate list and harness config: subrepos and root allowlist match the repo",
+      "status": "in_progress",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "Started task: README crate list and harness config: subrepos and root allowlist match the repo",
+      "entry_count": 1,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-074/progress.md",
+      "created_at": "2026-11-29T01:36:14.962037500Z",
+      "updated_at": "2026-11-29T01:36:15.008357Z"
     }
   ]
 }
