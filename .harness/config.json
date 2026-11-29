@@ -107,6 +107,17 @@
       "sonar_enabled": false
     },
     {
+      "name": "anvil-hooks",
+      "path": "crates/anvil-hooks",
+      "stacks": [
+        "rust"
+      ],
+      "tools": [
+        "cargo"
+      ],
+      "sonar_enabled": false
+    },
+    {
       "name": "anvil-mcp",
       "path": "crates/anvil-mcp",
       "stacks": [
