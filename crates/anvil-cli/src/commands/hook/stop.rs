@@ -1,0 +1,187 @@
+//! Stop: circuit breaker, subrepo, Tier 0, task, and backend database gates before a turn ends.
+
+use super::*;
+
+pub(super) fn handle_stop(
+    root: &Path,
+    config: &AnvilConfig,
+    input: &NormalizedHookInput,
+    bypass_stop: bool,
+) -> HookOutcome {
+    if bypass_stop {
+        return HookOutcome::allow();
+    }
+    let lang = Lang::detect(config);
+    let has_root_harness = root.join(".harness").is_dir();
+    if has_root_harness {
+        task_auto::refresh_tasks_json_if_changed(root);
+        match CircuitBreaker::new(root, config.circuit_breaker_limit).status() {
+            Ok(st) if st.is_open() => {
+                let msg = texts::circuit_open(lang, None);
+                return HookOutcome::with_messages(vec![InboxMessage::new(
+                    "circuit-breaker",
+                    MessageLevel::Error,
+                    msg,
+                    None,
+                )]);
+            }
+            Ok(_) => {}
+            Err(err) => error_log::log_hook_error(root, "stop:circuit", &err),
+        }
+    }
+    if let Some(sub_block) = check_subrepo_stop_gates(root, config, input, lang) {
+        return sub_block;
+    }
+    if !has_root_harness {
+        return HookOutcome::allow();
+    }
+    let changed = files_to_gate(root, input);
+    if changed.is_empty() {
+        return HookOutcome::allow();
+    }
+    let errs = collect_changed_gate_errors(root, &changed, config);
+    if !errs.is_empty() {
+        return HookOutcome::block_stop(texts::gate_failed(lang, None, &errs));
+    }
+    let executors_running = orchestrator_mode::is_enabled(root)
+        && executors::any_running(input.transcript_path.as_deref(), input.session_id.as_deref());
+    if let Some(block) =
+        task_auto::check_pending_task_summary(root, &changed, lang, executors_running)
+    {
+        return block;
+    }
+    if let Some(block) = backend_db::stop_block(root, config, &changed, lang) {
+        return block;
+    }
+    let mut messages = Vec::new();
+    if executors_running {
+        messages.extend(task_auto::executor_running_advisory(root));
+    }
+    append_stop_advisories(root, config, &changed, lang, &mut messages);
+    task_auto::mark_stop_completed(root);
+    HookOutcome::with_messages(messages)
+}
+
+pub(super) fn append_stop_advisories(
+    root: &Path,
+    config: &AnvilConfig,
+    changed: &[String],
+    lang: Lang,
+    messages: &mut Vec<InboxMessage>,
+) {
+    if let Some(blast) = resolve_stop_blast(root, config, changed)
+        && !blast.impacted_files.is_empty()
+    {
+        let msg = texts::impact(lang, blast.impacted_files.len(), blast.related_tests.len());
+        messages.push(InboxMessage::new("tier1:impact", MessageLevel::Info, msg, None));
+    }
+    messages.extend(docs_watch::stop_advisory(root, config));
+    let classified =
+        classify_files(&changed.iter().map(ChangedFile::from_path).collect::<Vec<_>>());
+    if classified.needs_visual_qa && !is_visual_qa_skipped(root, config) {
+        messages.push(InboxMessage::new(
+            "tier2:qa",
+            MessageLevel::Warning,
+            texts::ui_changed(lang),
+            None,
+        ));
+    }
+}
+
+pub(super) fn is_visual_qa_skipped(root: &Path, config: &AnvilConfig) -> bool {
+    match anvil_qa::QaEngine::new(root).detect_platform(config) {
+        anvil_qa::model::UiPlatform::Web => config.qa_driver.web == WebQaDriver::Skip,
+        anvil_qa::model::UiPlatform::Mobile => config.qa_driver.mobile == MobileQaDriver::Skip,
+        anvil_qa::model::UiPlatform::Both => {
+            config.qa_driver.web == WebQaDriver::Skip
+                && config.qa_driver.mobile == MobileQaDriver::Skip
+        }
+        anvil_qa::model::UiPlatform::None => false,
+    }
+}
+
+pub(super) fn resolve_stop_blast(
+    root: &Path,
+    config: &AnvilConfig,
+    changed: &[String],
+) -> Option<anvil_graph::impact::BlastRadiusReport> {
+    if let Some(DaemonResponse::BlastResult { report }) =
+        try_request(root, DaemonRequest::BlastRadius { files: changed.to_vec(), depth: 2 })
+    {
+        return Some(report);
+    }
+    match CodeGraphEngine::load_cached(root, config.clone()) {
+        Ok(engine) => Some(engine.blast_radius(changed, 2)),
+        Err(err) => {
+            error_log::log_hook_error(root, "stop:graph-load", &err);
+            None
+        }
+    }
+}
+
+pub(super) fn collect_umbrella_inbox_outcome(root: &Path) -> HookOutcome {
+    let mut messages = Vec::new();
+    for sub in discover_umbrella_subrepos(root) {
+        if let Ok(drained) = anvil_adapters::inbox::drain_inbox(&sub.abs_path) {
+            messages.extend(drained);
+        }
+    }
+    HookOutcome::with_messages(messages)
+}
+
+pub(super) fn check_subrepo_stop_gates(
+    root: &Path,
+    config: &AnvilConfig,
+    input: &NormalizedHookInput,
+    lang: Lang,
+) -> Option<HookOutcome> {
+    let sub_paths = collect_subrepo_stop_paths(root, config);
+    if sub_paths.is_empty() {
+        return None;
+    }
+    let root_has_git = root.join(".git").exists();
+    for rel_sub in sub_paths {
+        let sub_dir = root.join(&rel_sub);
+        if !sub_dir.join(".harness").is_dir() || (root_has_git && !sub_dir.join(".git").exists()) {
+            continue;
+        }
+        task_auto::refresh_tasks_json_if_changed(&sub_dir);
+        let sub_cfg = AnvilConfig::load_or_default(&sub_dir).unwrap_or_else(|_| config.clone());
+        if let Ok(st) = CircuitBreaker::new(&sub_dir, sub_cfg.circuit_breaker_limit).status()
+            && st.is_open()
+        {
+            let msg = texts::circuit_open(lang, Some(&rel_sub));
+            return Some(HookOutcome::with_messages(vec![InboxMessage::new(
+                "circuit-breaker",
+                MessageLevel::Error,
+                msg,
+                None,
+            )]));
+        }
+        let sub_changed = files_to_gate(&sub_dir, input);
+        if sub_changed.is_empty() {
+            continue;
+        }
+        let errs = collect_changed_gate_errors(&sub_dir, &sub_changed, &sub_cfg);
+        if !errs.is_empty() {
+            return Some(HookOutcome::block_stop(texts::gate_failed(lang, Some(&rel_sub), &errs)));
+        }
+        if let Some(block) =
+            task_auto::check_pending_task_summary(&sub_dir, &sub_changed, lang, false)
+        {
+            return Some(block);
+        }
+        task_auto::mark_stop_completed(&sub_dir);
+    }
+    None
+}
+
+pub(super) fn collect_subrepo_stop_paths(root: &Path, config: &AnvilConfig) -> Vec<String> {
+    if !config.subrepos.is_empty() {
+        return config.subrepos.iter().filter(|s| s.path != ".").map(|s| s.path.clone()).collect();
+    }
+    if root.join(".harness").is_dir() {
+        return Vec::new();
+    }
+    discover_umbrella_subrepos(root).into_iter().map(|s| s.rel_path).collect()
+}

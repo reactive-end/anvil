@@ -1,0 +1,134 @@
+//! SessionStart: readiness, memory, graph, architecture, and task context for a new session.
+
+use super::*;
+
+pub(super) fn handle_session_start(root: &Path, config: &AnvilConfig) -> HookOutcome {
+    if !root.join(".harness").is_dir() {
+        return HookOutcome::allow();
+    }
+    crate::commands::daemon::ensure_daemon_running_async(root);
+    let mut messages = Vec::new();
+    let author = resolve_author_fast(root).unwrap_or_else(|_| "hook".to_owned());
+    append_session_memory(root, &author, &mut messages);
+    append_session_graph(root, &mut messages);
+    append_session_architecture(config, &mut messages);
+    append_session_task_context(root, &mut messages);
+    messages.extend(crate::commands::readiness::session_message(root, config));
+    match CircuitBreaker::new(root, config.circuit_breaker_limit).status() {
+        Ok(st) if st.is_open() => {
+            let msg = "Circuit Breaker is OPEN; run `anvil circuit reset` after fixing.".to_owned();
+            messages.push(InboxMessage::new("circuit-breaker", MessageLevel::Error, msg, None));
+        }
+        Ok(_) => {}
+        Err(err) => error_log::log_hook_error(root, "session-start:circuit", &err),
+    }
+    HookOutcome::with_messages(messages)
+}
+
+pub(super) fn append_session_memory(root: &Path, author: &str, messages: &mut Vec<InboxMessage>) {
+    match MemoryEngine::open(root, author) {
+        Ok(mem) => match mem.session_context(450) {
+            Ok(hits) if !hits.is_empty() => {
+                let summary: Vec<String> =
+                    hits.into_iter().map(|h| format!("[{}] {}", h.kind, h.title)).collect();
+                messages.push(InboxMessage::new(
+                    "anvil-memory",
+                    MessageLevel::Info,
+                    summary.join("; "),
+                    None,
+                ));
+            }
+            Ok(_) => {}
+            Err(err) => error_log::log_hook_error(root, "session-start:mem-context", &err),
+        },
+        Err(err) => error_log::log_hook_error(root, "session-start:mem-open", &err),
+    }
+}
+
+pub(super) fn append_session_graph(root: &Path, messages: &mut Vec<InboxMessage>) {
+    let bin_path = store::default_bin_path(root);
+    if !bin_path.is_file() {
+        return;
+    }
+    match store::read_header(&bin_path) {
+        Ok(header) => {
+            let msg =
+                format!("Graph ready ({} nodes, {} edges)", header.live_nodes, header.live_edges);
+            messages.push(InboxMessage::new("anvil-graph", MessageLevel::Info, msg, None));
+        }
+        Err(err) => error_log::log_hook_error(root, "session-start:graph-header", &err),
+    }
+}
+
+/// States the configured architecture to the agent, one line per style.
+pub(super) fn append_session_architecture(config: &AnvilConfig, messages: &mut Vec<InboxMessage>) {
+    for line in anvil_core::config::architecture::guidance::architecture_lines(config) {
+        messages.push(InboxMessage::new("anvil-architecture", MessageLevel::Info, line, None));
+    }
+}
+
+pub(super) fn append_session_task_context(root: &Path, messages: &mut Vec<InboxMessage>) {
+    match anvil_tasks::build_resume_brief(root, None) {
+        Ok(Some(brief)) => {
+            messages.push(InboxMessage::new(
+                "anvil-tasks",
+                MessageLevel::Warning,
+                format_resume_inbox_msg(&brief),
+                None,
+            ));
+            return;
+        }
+        Ok(None) => {}
+        Err(err) => error_log::log_hook_error(root, "session-start:resume-brief", &err),
+    }
+    match anvil_tasks::consolidate_repo_tasks(root) {
+        Ok(consolidated) => {
+            let queued: Vec<_> = consolidated
+                .tasks
+                .iter()
+                .filter(|t| t.status == anvil_tasks::TaskStatus::NotStarted)
+                .collect();
+            if let Some(next) = queued.first() {
+                let msg = format!(
+                    "Queued tasks: {} not_started (next: {} {}). Work STRICTLY one task at a time (complete start -> code -> checkpoint update -> verify -> done on one task before starting the next).",
+                    queued.len(),
+                    next.task_id,
+                    next.request
+                );
+                messages.push(InboxMessage::new("anvil-tasks", MessageLevel::Info, msg, None));
+            } else if let Some(latest) = consolidated.tasks.last() {
+                let msg = format!("Latest task {}: {}", latest.task_id, latest.request);
+                messages.push(InboxMessage::new("anvil-tasks", MessageLevel::Info, msg, None));
+            }
+        }
+        Err(err) => error_log::log_hook_error(root, "session-start:tasks", &err),
+    }
+}
+
+pub(super) fn format_resume_inbox_msg(brief: &anvil_tasks::TaskResumeBrief) -> String {
+    let mut parts = vec![format!(
+        "RESUME interrupted task {} [{}] \"{}\" ({})",
+        brief.task_id, brief.status, brief.title, brief.progress_file
+    )];
+    if !brief.summary.is_empty() {
+        parts.push(format!("Last: {}", brief.summary));
+    }
+    if !brief.next_steps.is_empty() {
+        parts.push(format!("Next: {}", brief.next_steps.join("; ")));
+    }
+    if !brief.touched_files.is_empty() {
+        parts.push(format!("Touched: {}", brief.touched_files.join(", ")));
+    }
+    if let Some(cmd) = brief.last_command.as_deref() {
+        let status = match brief.last_command_passed {
+            Some(true) => "PASS",
+            Some(false) => "FAIL",
+            None => "UNKNOWN",
+        };
+        parts.push(format!("LastCmd: [{status}] {cmd}"));
+    }
+    parts.push(
+        "Run `task_resume` / `anvil tasks resume` before restarting from scratch.".to_owned(),
+    );
+    parts.join(" | ")
+}
