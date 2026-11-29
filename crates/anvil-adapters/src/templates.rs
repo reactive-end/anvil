@@ -22,6 +22,10 @@ pub const ORCHESTRATOR_AGENT_MD: &str =
 /// Embedded Claude Code agent that executes delegated steps.
 pub const EXECUTOR_AGENT_MD: &str = include_str!("../../../templates/agents/anvil-executor.md");
 
+/// Embedded executor that relays its brief to an Antigravity (`agy`) model.
+pub const EXECUTOR_AGY_AGENT_MD: &str =
+    include_str!("../../../templates/agents/anvil-executor-agy.md");
+
 /// Embedded `/orchestrate` skill for running the pair inside an existing session.
 pub const ORCHESTRATE_SKILL_MD: &str =
     include_str!("../../../templates/agents/orchestrate-skill.md");

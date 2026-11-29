@@ -7,13 +7,14 @@ use std::path::Path;
 use anvil_adapters::claude_code::agents;
 use anvil_core::config::AnvilConfig;
 use anvil_core::config::orchestrator::{
-    EffortLevel, OrchestratorConfig, RoleModel, validate_model,
+    EffortLevel, OrchestratorConfig, RoleModel, agy_model, validate_model,
 };
 use anvil_core::orchestrator_mode;
 use anyhow::Result;
 
 use crate::cli::subcmds::OrchestratorSubcmd;
 use crate::commands::ExitCodeError;
+use crate::commands::agy::available_models;
 use crate::ui;
 use crate::ui::prompt::{self, PromptOutcome, SelectOption};
 
@@ -49,8 +50,8 @@ fn cmd_setup(
     let mut config = AnvilConfig::load(root)?;
     let current = config.orchestrator.clone().unwrap_or_default();
     let next = OrchestratorConfig {
-        orchestrator: resolve_role("Orchestrator", orchestrator, &current.orchestrator)?,
-        executor: resolve_role("Executor", executor, &current.executor)?,
+        orchestrator: resolve_role("Orchestrator", orchestrator, &current.orchestrator, false)?,
+        executor: resolve_role("Executor", executor, &current.executor, true)?,
         executor_tools: current.executor_tools.clone(),
     };
     config.orchestrator = Some(next.clone());
@@ -124,15 +125,26 @@ fn print_pair(pair: &OrchestratorConfig) {
     }
 }
 
-fn resolve_role(label: &str, flags: [Option<&str>; 2], current: &RoleModel) -> Result<RoleModel> {
+/// The executor may run on an Antigravity model (`agy:<id>`); the orchestrator is the Claude
+/// session itself, so it may not.
+fn resolve_role(
+    label: &str,
+    flags: [Option<&str>; 2],
+    current: &RoleModel,
+    allow_agy: bool,
+) -> Result<RoleModel> {
     let [model, effort] = flags;
     let interactive = model.is_none() && effort.is_none() && prompt::is_interactive_tui();
+    let model = match model {
+        Some(raw) => validate_model(raw)?,
+        None if interactive => pick_model(label, &current.model, allow_agy)?,
+        None => current.model.clone(),
+    };
+    if !allow_agy && agy_model(&model).is_some() {
+        anyhow::bail!("the {label} runs in Claude Code: `{model}` can only be the executor");
+    }
     Ok(RoleModel {
-        model: match model {
-            Some(raw) => validate_model(raw)?,
-            None if interactive => pick_model(label, &current.model)?,
-            None => current.model.clone(),
-        },
+        model,
         effort: match effort {
             Some(raw) => EffortLevel::parse(raw)?,
             None if interactive => pick_effort(label, current.effort)?,
@@ -141,17 +153,25 @@ fn resolve_role(label: &str, flags: [Option<&str>; 2], current: &RoleModel) -> R
     })
 }
 
-fn pick_model(label: &str, current: &str) -> Result<String> {
-    let mut names: Vec<&str> = MODEL_CHOICES.iter().map(|(name, _)| *name).collect();
-    let mut options: Vec<SelectOption> =
-        MODEL_CHOICES.iter().map(|(name, hint)| SelectOption::new(*name, *hint)).collect();
-    if !names.contains(&current) {
-        names.push(current);
-        options.push(SelectOption::new(current, "current"));
+/// Claude Code models, then (for the executor, when `agy` is installed) the Antigravity ones.
+fn pick_model(label: &str, current: &str, with_agy: bool) -> Result<String> {
+    let mut choices: Vec<(String, String)> =
+        MODEL_CHOICES.iter().map(|(name, hint)| ((*name).to_owned(), (*hint).to_owned())).collect();
+    if with_agy {
+        choices.extend(
+            available_models()
+                .into_iter()
+                .map(|m| (m.executor_value(), format!("Antigravity: {}", m.label))),
+        );
     }
-    let default_idx = names.iter().position(|name| *name == current).unwrap_or(0);
+    if !choices.iter().any(|(name, _)| name == current) {
+        choices.push((current.to_owned(), "current".to_owned()));
+    }
+    let options: Vec<SelectOption> =
+        choices.iter().map(|(name, hint)| SelectOption::new(name, hint)).collect();
+    let default_idx = choices.iter().position(|(name, _)| name == current).unwrap_or(0);
     let idx = pick(&format!("{label} model"), &options, default_idx)?;
-    Ok(names[idx].to_owned())
+    Ok(choices[idx].0.clone())
 }
 
 fn pick_effort(label: &str, current: EffortLevel) -> Result<EffortLevel> {
