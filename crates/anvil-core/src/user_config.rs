@@ -114,10 +114,10 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_file_means_prompt_assist_is_off() {
+    fn a_missing_file_means_prompt_assist_recalls_memories_only() {
         let tmp = tempfile::TempDir::new().unwrap();
         let cfg = UserConfig::load_from(&tmp.path().join(".anvil/config.json")).unwrap();
-        assert_eq!(cfg.prompt_assist.mode, PromptAssistMode::Off);
+        assert_eq!(cfg.prompt_assist.mode, PromptAssistMode::Memory);
         assert!(!tmp.path().join(".anvil").exists(), "loading never creates the directory");
     }
 

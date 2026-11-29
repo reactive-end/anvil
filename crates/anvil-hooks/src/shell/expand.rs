@@ -79,6 +79,10 @@ pub struct Invocation {
     /// How many nested scripts (`bash -c`, substitutions) deep the invocation sits; `0` is the
     /// command line itself.
     pub depth: usize,
+    /// The program, with its arguments, whose output this invocation reads through a pipe.
+    pub piped_from: Option<(String, Vec<String>)>,
+    /// Operands are file names read from stdin, as `xargs` passes them.
+    pub file_names_from_stdin: bool,
 }
 
 /// Everything discovered while expanding a command.
@@ -230,11 +234,17 @@ fn behind_prefix_wrappers(inv: &Invocation) -> Vec<Invocation> {
 }
 
 fn producer_downloads(producer: &Segment) -> bool {
-    let Some((head, args)) = strip_prelude(&producer.args).split_first() else {
+    let Some((name, args)) = program_of(producer) else {
         return false;
     };
-    let inv = Invocation { name: command_name(head), args: args.to_vec(), ..Invocation::default() };
+    let inv = Invocation { name, args, ..Invocation::default() };
     behind_prefix_wrappers(&inv).iter().any(|i| DOWNLOADERS.contains(&i.name.as_str()))
+}
+
+/// The program a segment runs, past variable assignments and shell keywords, with its arguments.
+fn program_of(seg: &Segment) -> Option<(String, Vec<String>)> {
+    let (head, args) = strip_prelude(&seg.args).split_first()?;
+    Some((command_name(head), args.to_vec()))
 }
 
 fn expand_segment(
@@ -251,6 +261,7 @@ fn expand_segment(
         fed_by_pipe: seg.piped_in,
         captured_out: seg.captured_out || depth > 0,
         depth,
+        piped_from: producer.and_then(program_of),
         ..Invocation::default()
     };
     if let Some(text) = producer.and_then(printed_text) {
@@ -336,6 +347,9 @@ fn expand_wrapped(wrapper: &Invocation, depth: usize, out: &mut Expansion) {
             fed_by_pipe: wrapper.fed_by_pipe || wrapper.name == "xargs",
             captured_out: wrapper.captured_out || wrapper.name == "anvil",
             depth: wrapper.depth,
+            piped_from: wrapper.piped_from.clone(),
+            file_names_from_stdin: wrapper.file_names_from_stdin
+                || matches!(wrapper.name.as_str(), "xargs" | "parallel"),
         };
         if is_wrapper(&inner) {
             continue;

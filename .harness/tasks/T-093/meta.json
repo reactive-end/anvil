@@ -1,0 +1,6 @@
+{
+  "task_id": "T-093",
+  "created_by": "reactive-end",
+  "request": "Close search cascade bypasses: file-list-fed searches, code_exec, variable paths",
+  "created_at": "2026-11-29T20:57:04.686734400Z"
+}

@@ -1,0 +1,20 @@
+{
+  "entry_id": "01M8MH329139RJ9CW64EC85127",
+  "task_id": "T-092",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Wrote the conformance suite crates/anvil-cli/tests/agent_guidelines_e2e.rs (17 tests: wiring, memory recall, lookup order, guards).",
+  "files_touched": [
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs"
+  ],
+  "done_steps": [
+    "Mapped the mechanisms: SessionStart memory/graph lines, search_guard cascade, prompt assist (off by default), token/no-verify/anvil-run guards, doctor adapters check",
+    "Wrote agent_guidelines_e2e.rs"
+  ],
+  "next_steps": [
+    "Format and run the suite",
+    "Write the review report with PASS/FAIL per guideline"
+  ],
+  "timestamp": "2026-11-29T20:49:04.841778200Z"
+}

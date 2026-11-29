@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8MK29W3K1GZ7C78ZVRNR2SA",
+  "task_id": "T-095",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Detect drifted agent instructions in doctor and at session start",
+  "files_touched": [],
+  "timestamp": "2026-11-29T21:23:37.002354200Z"
+}

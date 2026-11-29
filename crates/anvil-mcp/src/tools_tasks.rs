@@ -11,7 +11,7 @@ use anvil_tasks::{
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
 
-use crate::McpServer;
+use crate::{McpServer, task_memory};
 
 /// Dispatches `task_*` MCP tools against the repository's `.harness/tasks/` ledger.
 pub fn call_task_tool(server: &McpServer, name: &str, args: &Value) -> Result<Value> {
@@ -171,12 +171,17 @@ fn handle_task_done(root: &Path, args: &Value) -> Result<Value> {
         },
     )?;
     clear_untracked_edits(root);
+    let memory = match task_memory::record_closed_task(root, &author, &task, summary, evidence) {
+        Ok(topic_key) => json!({ "recorded": topic_key, "hint": task_memory::SAVE_LESSONS_HINT }),
+        Err(err) => json!({ "error": format!("{err:#}"), "hint": task_memory::SAVE_LESSONS_HINT }),
+    };
     Ok(json!({
         "task_id": task.task_id,
         "status": "done",
         "entry_id": entry.entry_id,
         "progress_file": task_progress_rel_path(&task.task_id),
         "files_touched": task.files_touched,
+        "memory": memory,
     }))
 }
 

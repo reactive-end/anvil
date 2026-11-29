@@ -274,6 +274,33 @@ fn staleness_provider_and_changed_files_mark_linked_observations() {
 }
 
 #[test]
+fn linked_to_file_lists_lessons_before_session_notes_newest_first() {
+    let tmp = TempDir::new().expect("tempdir");
+    let mut engine = MemoryEngine::open(tmp.path(), "alice").expect("open");
+    let mut work = sample_input(MemoryKind::Session, "session:task:T-1", "T-1 done", "Retries");
+    work.related_files = vec!["src/api/client.ts".to_owned()];
+    let mut older = sample_input(MemoryKind::Gotcha, "api/retry", "Client Retry", "Keep the key");
+    older.related_files = vec!["./src/api/client.ts".to_owned()];
+    let mut newer = sample_input(MemoryKind::Decision, "api/timeout", "Client Timeout", "Use 5s");
+    newer.related_files = vec!["src/api/client.ts".to_owned(), "src/api/server.ts".to_owned()];
+    let mut other = sample_input(MemoryKind::Domain, "ui/button", "Button", "Two variants");
+    other.related_files = vec!["src/ui/button.tsx".to_owned()];
+    let older = engine.save(older).expect("save older");
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let newer = engine.save(newer).expect("save newer");
+    engine.save(other).expect("save other");
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let work = engine.save(work).expect("save work record");
+
+    let hits = engine.linked_to_file("src\\api\\client.ts", 10).expect("linked");
+    let ids: Vec<&str> = hits.iter().map(|h| h.id.as_str()).collect();
+    assert_eq!(ids, [newer.id.as_str(), older.id.as_str(), work.id.as_str()]);
+    assert_eq!(engine.linked_to_file("src/api/client.ts", 1).expect("linked").len(), 1);
+    assert!(engine.linked_to_file("src/none.ts", 10).expect("linked").is_empty());
+    assert!(engine.linked_to_file("", 10).expect("linked").is_empty());
+}
+
+#[test]
 fn session_ttl_cleanup_removes_only_expired_sessions() {
     let tmp = TempDir::new().expect("tempdir");
     let mut engine = MemoryEngine::open(tmp.path(), "alice").expect("open");

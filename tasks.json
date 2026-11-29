@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 91,
-  "updated_at": "2026-11-29T06:26:10.278373Z",
+  "task_count": 96,
+  "updated_at": "2026-11-29T21:43:54.484887300Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1687,6 +1687,101 @@
       "progress_file": ".harness/tasks/T-091/progress.md",
       "created_at": "2026-11-29T06:23:57.341262100Z",
       "updated_at": "2026-11-29T06:26:10.278373Z"
+    },
+    {
+      "task_id": "T-092",
+      "request": "Guidelines conformance review: memory recall, graph-first search, tool guards",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Review delivered: 16-test conformance suite (9 pass, 7 red gaps) and report .harness/tasks/T-092/review.md with 11 findings; open-followups memory refreshed.",
+      "evidence": "cargo test -p anvil-cli --test agent_guidelines_e2e --no-fail-fast: 9 passed, 7 failed (expected gaps H1-H5, H7, H8); clippy -D warnings clean; rustfmt --check clean; anvil check --tier 0 PASS",
+      "entry_count": 5,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-092/progress.md",
+      "created_at": "2026-11-29T20:34:33.674744100Z",
+      "updated_at": "2026-11-29T20:52:44.008353700Z"
+    },
+    {
+      "task_id": "T-093",
+      "request": "Close search cascade bypasses: file-list-fed searches, code_exec, variable paths",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Search cascade bypasses closed: xargs/find -exec/fd -x/Get-ChildItem|Select-String/< file searches are guarded, code_exec unlocks the turn only when it reads the graph (grep-only scripts are searches), $var/%VAR% paths are not taken for the repo, and harness notifications no longer reset the turn.",
+      "evidence": "cargo test -p anvil-hooks: 80 passed; cargo test -p anvil-cli search_guard: 16 passed; search_cascade_e2e 6, prompt_assist_e2e 15, security e2e 6+7 passed; agent_guidelines_e2e: searches_fed_by_a_file_list and a_harness_notification now pass; clippy -D warnings clean; anvil check --tier 0 PASS",
+      "entry_count": 4,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-093/progress.md",
+      "created_at": "2026-11-29T20:57:04.686734400Z",
+      "updated_at": "2026-11-29T21:08:17.625816400Z"
+    },
+    {
+      "task_id": "T-094",
+      "request": "Proactive memory: recall on session start, prompt and file open; record each closed task",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Memory now reaches the agent unasked: SessionStart lists [kind] title (key) with how to open it, Read/Edit shows the records linked to the file (lessons before work records, once per session), prompt assist defaults to a new memory mode, the task loop in every template starts with mem_search, and task_done (MCP and CLI) saves a session:task:<id> work record and reminds to mem_save lessons (Engram-style).",
+      "evidence": "cargo test --workspace: all green except the two T-095/T-096 drift tests (and one stale Read assertion, updated to the new contract); anvil-memory 10, prompt_assist_e2e 15, prompt unit 64, mcp_stdio 14, hooks_ratchet 11 passed; agent_guidelines_e2e 16/18; clippy --workspace --all-targets -D warnings clean; cargo fmt --check clean; anvil check --tier 0 PASS",
+      "entry_count": 4,
+      "files_count": 29,
+      "progress_file": ".harness/tasks/T-094/progress.md",
+      "created_at": "2026-11-29T21:09:07.976455300Z",
+      "updated_at": "2026-11-29T21:22:48.600137100Z"
+    },
+    {
+      "task_id": "T-095",
+      "request": "Detect drifted agent instructions in doctor and at session start",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "anvil doctor now fails when a synced agent instruction (managed block of CLAUDE.md/AGENTS.md or a built-in skill) is missing or differs from what this build ships, listing the files and pointing to `anvil sync`; SessionStart warns the agent the same way. The check shares the doc and skill target lists with sync and ignores line endings, user text outside the block, and custom skills.",
+      "evidence": "cargo test -p anvil-adapters --test sync_drift: 4 passed; drift unit tests 2 passed; agent_guidelines_e2e 18/19 (only the repo-sync test, fixed by T-096); cli_lifecycle 9 and runner_circuit_and_adapters 11 passed; previous full workspace run green apart from these; clippy -D warnings clean (doctor split under the 60-line limit); fmt clean; Tier 0 PASS",
+      "entry_count": 4,
+      "files_count": 7,
+      "progress_file": ".harness/tasks/T-095/progress.md",
+      "created_at": "2026-11-29T21:23:36.961425100Z",
+      "updated_at": "2026-11-29T21:29:37.919117100Z"
+    },
+    {
+      "task_id": "T-096",
+      "request": "Reinstall the anvil binary and sync this repository's agent instructions",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "anvil 0.5.0 installed and this repository synced: CLAUDE.md, AGENTS.md and every skill in .claude/.agents match templates/; stale .harness/skills overrides removed (H13)",
+      "evidence": "anvil doctor: all critical checks passed (adapters up to date); agent_guidelines_e2e: 19 passed, 0 failed",
+      "entry_count": 4,
+      "files_count": 17,
+      "progress_file": ".harness/tasks/T-096/progress.md",
+      "created_at": "2026-11-29T21:29:54.720826500Z",
+      "updated_at": "2026-11-29T21:43:54.484887300Z"
     }
   ]
 }

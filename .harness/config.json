@@ -202,7 +202,8 @@
     "templates",
     "test",
     "docs",
-    "integrations"
+    "integrations",
+    "src"
   ],
   "circuit_breaker_limit": 3,
   "deps_max_age_months": 24,
@@ -229,6 +230,29 @@
     "max_binary_bytes": 5242880,
     "max_pdf_bytes": 10485760,
     "max_pdf_pages": 20
+  },
+  "security_guard": {
+    "categories": {
+      "git": "ask",
+      "filesystem": "ask",
+      "disk": "deny",
+      "database": "ask",
+      "cloud": "deny",
+      "infra": "deny",
+      "containers": "ask",
+      "secrets": "ask",
+      "opaque": "ask"
+    },
+    "deny_patterns": [],
+    "ask_patterns": [],
+    "allow_patterns": []
+  },
+  "search": {
+    "backend": "auto",
+    "cascade": "enforce"
+  },
+  "docs": {
+    "remind_on_edit": true
   },
   "orchestrator": {
     "orchestrator": {

@@ -21,6 +21,6 @@
 3. **Clean Code**:
    - Never add `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `!important`, `# noqa`, `@Suppress`, `@phpstan-ignore`, `@psalm-suppress`, or `TODO`/`FIXME`/`HACK` without `anvil-allow(<rule>): <reason> [<ref>]`.
    - Avoid pure barrel re-exports (`index.ts`) and unrequested root files outside `root_allowlist`.
-4. **Task Lifecycle & Memory (1 Task at a Time)**: Finish one task cleanly before starting the next: **Analyze -> `task_start` -> Implement -> `task_update` (checkpoint before tests) -> Verify (`anvil check`) -> `task_done` -> `mem_save` for non-obvious fixes**. On restart, run `task_resume` first.
+4. **Task Lifecycle & Memory (1 Task at a Time)**: Finish one task cleanly before starting the next: **Analyze (`mem_search` related decisions and gotchas) -> `task_start` -> Implement -> `task_update` (checkpoint before tests) -> Verify (`anvil check`) -> `task_done` (records the work in memory) -> `mem_save` for non-obvious fixes**. On restart, run `task_resume` first.
 5. **Zero Unverified Assumptions (Evidence First)**: Verify runtime permissions, auth/session state, DOM/Shadow DOM structure, and config facts before acting.
 <!-- anvil:managed:end -->

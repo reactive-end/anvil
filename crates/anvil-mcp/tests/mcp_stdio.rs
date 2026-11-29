@@ -436,6 +436,7 @@ fn mcp_task_lifecycle_start_update_resume_and_done() {
                 }),
             ),
             call_req(5, "task_list", json!({ "group": "core", "limit": 5 })),
+            call_req(6, "mem_get", json!({ "id": "session:task:core/F010" })),
         ],
     );
 
@@ -454,6 +455,15 @@ fn mcp_task_lifecycle_start_update_resume_and_done() {
 
     assert_eq!(parse_tool_json(&resps[3])["status"], json!("done"));
     assert_eq!(parse_tool_json(&resps[4])["tasks"][0]["status"], json!("done"));
+
+    let memory = &parse_tool_json(&resps[3])["memory"];
+    assert_eq!(memory["recorded"], json!("session:task:core/F010"), "{memory}");
+    assert!(memory["hint"].as_str().unwrap().contains("mem_save"), "{memory}");
+    let record = &parse_tool_json(&resps[5])["observation"];
+    assert_eq!(record["kind"], json!("session"), "{record}");
+    assert_eq!(record["what"], json!("Módulo y filtros verificados"), "{record}");
+    assert!(record["learned"].as_str().unwrap().contains("Tests verdes"), "{record}");
+    assert_eq!(record["related_files"], json!(["src/app.ts"]), "{record}");
 }
 
 #[test]

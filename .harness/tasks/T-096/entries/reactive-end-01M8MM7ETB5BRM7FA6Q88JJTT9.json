@@ -1,0 +1,27 @@
+{
+  "entry_id": "01M8MM7ETB5BRM7FA6Q88JJTT9",
+  "task_id": "T-096",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "anvil 0.5.0 installed and this repository synced: CLAUDE.md, AGENTS.md and every skill in .claude/.agents match templates/; stale .harness/skills overrides removed (H13)",
+  "evidence": "anvil doctor: all critical checks passed (adapters up to date); agent_guidelines_e2e: 19 passed, 0 failed",
+  "files_touched": [
+    ".agents/skills",
+    ".agents/skills/improve-prompt/SKILL.md",
+    ".agents/skills/living-docs/SKILL.md",
+    ".agents/skills/memory-hygiene/SKILL.md",
+    ".agents/skills/visual-qa/SKILL.md",
+    ".claude/agents/anvil-orchestrator.md",
+    ".claude/settings.json",
+    ".claude/skills",
+    ".claude/skills/improve-prompt/SKILL.md",
+    ".claude/skills/living-docs/SKILL.md",
+    ".claude/skills/memory-hygiene/SKILL.md",
+    ".claude/skills/visual-qa/SKILL.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs"
+  ],
+  "timestamp": "2026-11-29T21:43:54.484887300Z"
+}

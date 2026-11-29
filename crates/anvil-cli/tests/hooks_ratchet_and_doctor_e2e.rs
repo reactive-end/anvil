@@ -109,7 +109,7 @@ fn post_tool_use_read_skips_ast_and_memory_invalidation() {
     let obs_id =
         save_out.split_whitespace().find_map(|t| t.strip_prefix("id=")).unwrap().to_owned();
 
-    // Fire PostToolUse for Read -> must emit {} and keep memory Fresh.
+    // Fire PostToolUse for Read -> no AST findings, only the linked memory, which stays Fresh.
     let read_post = json!({
         "hook_event_name": "PostToolUse",
         "cwd": root.to_string_lossy(),
@@ -124,7 +124,15 @@ fn post_tool_use_read_skips_ast_and_memory_invalidation() {
         ),
         "claude post-tool-use Read",
     );
-    assert_eq!(serde_json::from_str::<Value>(&post_out).unwrap(), json!({}));
+    let post: Value = serde_json::from_str(&post_out).unwrap();
+    let context = post["hookSpecificOutput"]["additionalContext"].as_str().unwrap_or_default();
+    assert_eq!(context.lines().count(), 1, "a read runs no AST checks: {context}");
+    assert!(
+        context.starts_with(
+            "[info][anvil-memory]: Memory linked to src/bad.ts: [decision] Bad file note"
+        ),
+        "{context}"
+    );
 
     let get_out = assert_ok(&run_anvil(root, &["mem", "get", &obs_id]), "mem get after Read");
     let obs_json: Value = serde_json::from_str(&get_out).unwrap();

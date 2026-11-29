@@ -90,7 +90,11 @@ fn consulting_the_graph_or_docs_first_lets_the_search_through() {
         call(None, "mcp__anvil__graph_read_symbol", json!({ "symbol": "formatDate" })),
         call(None, "mcp__anvil__search", json!({ "query": "format" })),
         call(None, "mcp__anvil__context_pack", json!({ "targets": ["src/format.ts"] })),
-        call(None, "mcp__anvil__code_exec", json!({ "script": "return 1" })),
+        call(
+            None,
+            "mcp__anvil__code_exec",
+            json!({ "script": "return anvil.graph_query({ term: 'format' })" }),
+        ),
         call(None, "mcp__plugin_anvil_anvil__graph_outline", json!({})),
         call(None, "Read", json!({ "file_path": dir.path().join(CONCEPT_PATH) })),
         shell("anvil search \"format\""),
@@ -162,6 +166,82 @@ fn every_search_program_is_recognised() {
         clear_turn(dir.path());
         let reason = denied_reason(guard(&dir, &shell(cmd)));
         assert!(reason.contains("formatDate"), "{cmd}: {reason}");
+    }
+}
+
+#[test]
+fn searches_fed_by_a_file_list_are_guarded() {
+    let dir = repo();
+    for cmd in [
+        "find src -name '*.ts' | xargs grep -n formatDate",
+        "find . -type f -print0 | xargs -0 rg formatDate",
+        "git ls-files | xargs rg formatDate",
+        "echo src/format.ts | xargs grep formatDate",
+        "find src -name '*.ts' -exec grep -n formatDate {} +",
+        "find src -exec grep -l formatDate {} \\;",
+        "fd -e ts -x rg formatDate",
+        "Get-ChildItem -Recurse -Filter *.ts | Select-String -Pattern formatDate",
+        "gci src -r | sls formatDate",
+        "dir -Path src -Recurse | Select-String formatDate",
+        "grep formatDate < src/format.ts",
+    ] {
+        clear_turn(dir.path());
+        let reason = denied_reason(guard(&dir, &shell(cmd)));
+        assert!(reason.contains("formatDate"), "{cmd}: {reason}");
+    }
+}
+
+#[test]
+fn name_filters_and_file_lists_outside_the_repo_are_not_searches() {
+    let dir = repo();
+    for cmd in [
+        "find /tmp/elsewhere -name '*.log' | xargs grep formatDate",
+        "find /tmp/elsewhere -exec grep formatDate {} +",
+        "Get-ChildItem -Path /tmp/elsewhere -Recurse | Select-String formatDate",
+        "ls src | grep format",
+        "find src -name '*.ts'",
+        "find src -exec chmod 644 {} +",
+        "Get-ChildItem src | Out-String | Select-String formatDate",
+    ] {
+        clear_turn(dir.path());
+        assert!(guard(&dir, &shell(cmd)).is_none(), "{cmd}");
+        denied_reason(guard(&dir, &grep("formatDate")));
+    }
+}
+
+#[test]
+fn code_exec_consults_only_when_its_script_reads_the_graph() {
+    let dir = repo();
+    let exec = |script: &str| call(None, "mcp__anvil__code_exec", json!({ "script": script }));
+    assert!(guard(&dir, &exec("return anvil.search({ query: 'format' })")).is_none());
+    assert!(guard(&dir, &grep("formatDate")).is_none(), "the script read the graph");
+
+    clear_turn(dir.path());
+    let reason = denied_reason(guard(&dir, &exec("return anvil.grep({ pattern: 'formatDate' })")));
+    assert!(reason.contains("symbol formatDate  src/format.ts:1"), "{reason}");
+
+    for script in ["return 1", "return anvil.mem_search({ query: 'format' })"] {
+        clear_turn(dir.path());
+        assert!(guard(&dir, &exec(script)).is_none(), "{script}");
+        denied_reason(guard(&dir, &grep("formatDate")));
+    }
+}
+
+#[test]
+fn paths_held_in_variables_are_not_taken_for_the_repository() {
+    let dir = repo();
+    for cmd in [
+        "Select-String -Path $f -Pattern formatDate",
+        "rg formatDate \"$LOG_DIR/run.txt\"",
+        "grep formatDate ${OUT}",
+        "findstr formatDate %TEMP%/run.txt",
+    ] {
+        clear_turn(dir.path());
+        assert!(guard(&dir, &shell(cmd)).is_none(), "{cmd}");
+    }
+    for cmd in ["rg formatDate $PWD/src", "Select-String -Path ${PWD}/src/format.ts formatDate"] {
+        clear_turn(dir.path());
+        denied_reason(guard(&dir, &shell(cmd)));
     }
 }
 

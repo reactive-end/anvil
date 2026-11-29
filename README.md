@@ -30,6 +30,8 @@ Maintains a parallel, incremental binary code graph (`postcard`) with native res
 ### 4. Persistent Memory (`anvil-memory`)
 Combines local SQLite FTS5 indexing with Git-friendly JSONL chunks (`.harness/memory/chunks/`) using progressive disclosure (*search → timeline → get*), automatic secret redaction, and staleness detection tied to the live code graph.
 
+Memory reaches the agent without being asked for. `SessionStart` lists recent records as `[kind] title (key)` with how to open one (`mem_get <key>`). Reading or editing a file adds the records linked to it, once per session. Each prompt gets the memories that match it (prompt assist `memory` mode, the default). Closing a task (`task_done` / `anvil tasks done`) saves a `session` work record, `session:task:<id>`, with the summary, the evidence, and the files it touched. Lessons stay a deliberate act: the agent is reminded to `mem_save` the decisions, root causes, and constraints worth keeping.
+
 ### 5. Sandboxed Code Mode (`anvil-codemode`)
 Embeds a pure-Rust JavaScript engine (`boa_engine`) enabling agents and CLI users to batch, filter, and transform multiple read-only Anvil MCP calls in a single round-trip (`code_exec`, `anvil code exec`), or compress external stdio MCP servers via `anvil mcp --proxy` (`proxy_search` + `proxy_exec` with mutation guards and secret redaction). A tool counts as mutating from its MCP annotations when the upstream server sends them (`readOnlyHint`, `destructiveHint`), else from its name; mutating tools need `allow_mutations` for that server in `.harness/mcp-proxy.json`. Scripts stop at `timeout_ms` even in pure computation, and the `anvil` bridge globals are read-only.
 
@@ -127,6 +129,8 @@ anvil review list --since 7
 anvil sonar status
 anvil doctor
 ```
+
+`anvil doctor` fails when a synced agent instruction (the managed block of `CLAUDE.md` or `AGENTS.md`, or a built-in skill) is missing or differs from what the installed anvil ships, and `SessionStart` tells the agent the same, so nobody works from rules a newer version replaced. `anvil sync` fixes both.
 
 ## Prerequisites
 
@@ -269,13 +273,14 @@ Rough requests get worse results. Anvil helps without calling a model or the net
 
 Code symbols come from identifiers in the prompt (`camelCase`, `snake_case`, `kebab-case`, `a.b.c`, paths like `src/x.ts`, backticked or quoted names) that resolve in the graph, plus symbols whose own name shares two words with the prompt; docs concepts and memories need two words in common as well. English and Spanish filler words are ignored. Nothing relevant means no line at all. The whole block is capped at `max_tokens` (default 450, estimated at 4 characters per token); an item shown in the last 3 prompts of the same session is not repeated. Slash commands, injected text starting with `<`, prompts shorter than `min_words` (default 4), and repositories without `.harness/` are skipped. Gathering has a 250 ms budget and never runs a text search; the code graph is read from disk, never built.
 
-**Off by default, and global.** Prompt assist does nothing until you turn it on. It is a setting of the person, not of a repository: it lives in `~/.anvil/config.json` (`%USERPROFILE%\.anvil\config.json` on Windows, next to `.cargo`), is shared by every project, and is never written to `.harness/config.json`. `ANVIL_HOME` replaces the whole `.anvil` directory. Turn it on with `anvil prompt assist context` or `anvil prompt assist coach`, off again with `anvil prompt assist off`; `anvil prompt assist` alone shows the current mode and the file path. `--max-tokens N` and `--min-words N` set the other two values. An unreadable or invalid file is logged in `.harness/.state/hook-errors.log` and treated as off. `anvil prompt improve` always works, whatever the mode.
+**Memories by default, and global.** Out of the box the line carries only the memories that match the prompt (`memory` mode), so the agent reads the relevant decisions and gotchas without being asked; code and docs are added once you turn them on. It is a setting of the person, not of a repository: it lives in `~/.anvil/config.json` (`%USERPROFILE%\.anvil\config.json` on Windows, next to `.cargo`), is shared by every project, and is never written to `.harness/config.json`. `ANVIL_HOME` replaces the whole `.anvil` directory. Add code and docs with `anvil prompt assist context` or `anvil prompt assist coach`, go back with `anvil prompt assist memory`, or turn everything off with `anvil prompt assist off`; `anvil prompt assist` alone shows the current mode and the file path. `--max-tokens N` and `--min-words N` set the other two values. An unreadable or invalid file is logged in `.harness/.state/hook-errors.log` and treated as off. `anvil prompt improve` always works, whatever the mode.
 
-**Modes** (`anvil prompt assist [off|context|coach]`; `off` is the default and is not written to the file):
+**Modes** (`anvil prompt assist [off|memory|context|coach]`; `memory` is the default and is not written to the file):
 
 | Mode | What is added |
 | --- | --- |
 | `off` | Nothing. |
+| `memory` | Only the `memory:` part of the line above; the graph and docs are not read. |
 | `context` | The line above. |
 | `coach` | The line above, plus, when the request has no target, no statement of the expected result, or a very broad scope ("everything", "toda la app"), a `prompt-coach` note for the agent: restate the goal, propose acceptance criteria and how to verify them (`anvil check`, `anvil qa api` and `anvil qa run --all-flows` when scenarios and flows exist), and ask the user to confirm before editing. The user sees one short tip (Claude Code `systemMessage`), at most once per session per kind of gap. |
 

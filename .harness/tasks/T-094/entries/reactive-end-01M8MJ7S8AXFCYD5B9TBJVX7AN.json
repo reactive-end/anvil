@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8MJ7S8AXFCYD5B9TBJVX7AN",
+  "task_id": "T-094",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Proactive memory: recall on session start, prompt and file open; record each closed task",
+  "files_touched": [],
+  "timestamp": "2026-11-29T21:09:08.016108600Z"
+}

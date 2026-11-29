@@ -8,6 +8,7 @@ use std::time::Duration;
 use anvil_core::compressor::compress_output;
 use anvil_core::config::AnvilConfig;
 use anvil_core::proc_util::{TimedOutput, run_command_with_timeout};
+use anvil_mcp::task_memory::record_closed_task;
 use anvil_tasks::{
     ImportedFeatureList, ProgressUpdate, TaskStatus, TaskTarget, activate_task_from_meta,
     begin_existing_task, build_resume_brief, build_root_tasks_json, collect_task_files,
@@ -223,12 +224,13 @@ fn cmd_append(
         task.files_touched.len(),
         task_progress_rel_path(&task.task_id),
     );
-    if entry.status == TaskStatus::Done
-        && !task.files_touched.is_empty()
-        && looks_like_learning(update.summary)
-    {
+    if entry.status == TaskStatus::Done {
+        match record_closed_task(root, &resolved_author, &task, update.summary, update.evidence) {
+            Ok(topic_key) => println!("memory: recorded {topic_key}"),
+            Err(err) => eprintln!("memory: work record not saved: {err:#}"),
+        }
         println!(
-            "memory-hint: consider saving durable root-cause/decision via `anvil mem save` (or MCP `mem_save`) with related_files."
+            "memory-hint: if this task settled a decision, a non-obvious root cause, or a constraint, save it with `anvil mem save` (or MCP `mem_save`) with --topic-key and --files."
         );
     }
     Ok(())
@@ -275,13 +277,6 @@ fn cmd_resume(root: &Path, task_id: Option<&str>) -> Result<()> {
         ui::print_kv("dirty_files", &brief.dirty_files.join(", "));
     }
     Ok(())
-}
-
-fn looks_like_learning(summary: &str) -> bool {
-    let lower = summary.to_ascii_lowercase();
-    ["fix", "bug", "error", "gotcha", "workaround", "auth", "oauth", "2fa", "corr", "fallback"]
-        .iter()
-        .any(|kw| lower.contains(kw))
 }
 
 fn cmd_plan(

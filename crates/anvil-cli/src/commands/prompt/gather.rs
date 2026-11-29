@@ -51,6 +51,9 @@ pub(super) struct Run<'a> {
     pub graph: Option<CodeGraph>,
 }
 
+/// One lookup of [`gather`]: code, text search, docs, or memories.
+type Stage = fn(&Run<'_>, &mut Gathered);
+
 impl Run<'_> {
     pub fn out_of_time(&self) -> bool {
         self.started.elapsed() >= self.limits.time
@@ -67,11 +70,21 @@ pub fn gather(root: &Path, config: &AnvilConfig, terms: &Terms, limits: Limits) 
         ..Gathered::default()
     };
     let mut run = Run { root, config, terms, limits, started: Instant::now(), graph: None };
-    run.graph = load_graph(root, &mut out.problems);
-    resolve_idents(&run, &mut out);
-    let stages: [fn(&Run<'_>, &mut Gathered); 4] =
-        [content_code, grep_stage::content_grep, content_docs, content_memories];
-    for stage in stages {
+    if limits.code > 0 {
+        run.graph = load_graph(root, &mut out.problems);
+        resolve_idents(&run, &mut out);
+    }
+    // A stage whose kind has no room is not run at all.
+    let stages: [(usize, Stage); 4] = [
+        (limits.code, content_code),
+        (limits.code, grep_stage::content_grep),
+        (limits.docs, content_docs),
+        (limits.memories, content_memories),
+    ];
+    for (room, stage) in stages {
+        if room == 0 {
+            continue;
+        }
         if run.out_of_time() {
             out.out_of_time = true;
             break;

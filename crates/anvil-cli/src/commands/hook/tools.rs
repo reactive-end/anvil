@@ -1,4 +1,5 @@
-//! PreToolUse and PostToolUse: guards before a tool runs, graph and inbox updates after an edit.
+//! PreToolUse and PostToolUse: guards before a tool runs; after a read or edit, the memories linked
+//! to the file, and after an edit, graph and inbox updates.
 
 use super::*;
 
@@ -92,6 +93,14 @@ pub(super) fn handle_post_tool_use(
     let mut messages = Vec::new();
     let in_repo = extract_target_file_path(input.tool_input.as_ref(), root)
         .is_some_and(|abs| is_within_root(root, &abs));
+    let opens_file = is_mutating_file_tool(input.tool_name.as_deref())
+        || token_guard::is_file_read_tool(input.tool_name.as_deref());
+    if opens_file
+        && in_repo
+        && let Some(rel) = extract_rel_file(root, input.tool_input.as_ref())
+    {
+        messages.extend(memory_recall::on_file_opened(root, input, &rel));
+    }
     if is_mutating_file_tool(input.tool_name.as_deref())
         && in_repo
         && let Some(rel) = extract_rel_file(root, input.tool_input.as_ref())

@@ -205,11 +205,11 @@ fn coach_stays_quiet_for_a_precise_request() {
 }
 
 #[test]
-fn prompt_assist_is_off_until_the_user_turns_it_on() {
+fn code_context_waits_until_the_user_turns_it_on() {
     let dir = repo();
     let root = dir.path();
     let prompt = "make applyDiscount round the total to cents";
-    assert_eq!(prompt_hook(root, "s9", prompt), json!({}), "off by default");
+    assert_eq!(prompt_hook(root, "s9", prompt), json!({}), "the default adds memories only");
     assert!(!global_config(root).exists(), "the hook never creates the global file");
     ok(root, &["prompt", "assist", "context"]);
     assert!(context_of(&prompt_hook(root, "s10", prompt)).contains("[prompt-context]"));
@@ -230,7 +230,7 @@ fn the_setting_is_global_and_never_written_to_the_repository_config() {
     let dir = repo();
     let root = dir.path();
     ok(root, &["prompt", "assist", "coach"]);
-    ok(root, &["prompt", "assist", "off"]);
+    ok(root, &["prompt", "assist", "memory"]);
     let saved = fs::read_to_string(global_config(root)).expect("global config");
     assert!(!saved.contains("prompt_assist"), "defaults are not written: {saved}");
     ok(root, &["prompt", "assist", "coach", "--min-words", "6"]);
@@ -244,13 +244,13 @@ fn the_setting_is_global_and_never_written_to_the_repository_config() {
 }
 
 #[test]
-fn assist_without_arguments_shows_off_and_the_global_path() {
+fn assist_without_arguments_shows_the_memory_default_and_the_global_path() {
     let dir = repo();
     let root = dir.path();
     let out = ok(root, &["prompt", "assist"]);
     let path = global_config(root);
     assert!(
-        out.starts_with(&format!("prompt assist is off (global: {})", path.display())),
+        out.starts_with(&format!("prompt assist is memory (global: {})", path.display())),
         "{out}"
     );
     assert!(out.contains("block cap 450 tokens, skips prompts under 4 words"), "{out}");

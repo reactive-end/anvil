@@ -19,9 +19,13 @@ use super::terms;
 use super::verify::QaTargets;
 use crate::commands::hook::error_log;
 
+pub use super::terms::is_injected;
+
 /// Everything gathering may take before the remaining stages are skipped.
 pub const TIME_BUDGET: Duration = Duration::from_millis(250);
 const LIMITS: Limits = Limits { code: 6, docs: 3, memories: 3, time: TIME_BUDGET, grep: false };
+/// `memory` mode: only the memories, so the graph and docs are not even read.
+const MEMORY_LIMITS: Limits = Limits { code: 0, docs: 0, ..LIMITS };
 
 /// What the hook adds for one prompt.
 #[derive(Debug, Default)]
@@ -33,8 +37,8 @@ pub struct Assist {
 }
 
 /// Builds the assistance for `input`, or nothing when the mode is off or the prompt is skipped.
-/// The mode is the user's global setting; a missing file means off, an unreadable one is logged
-/// and also means off.
+/// The mode is the user's global setting; a missing file means the default (`memory`), an
+/// unreadable one is logged and means off.
 pub fn on_prompt(root: &Path, config: &AnvilConfig, input: &NormalizedHookInput) -> Assist {
     if input.user_prompt.is_none() {
         return Assist::default();
@@ -69,7 +73,8 @@ fn assist_with(
         return Assist::default();
     }
     let mut problems = Vec::new();
-    let mut gathered = gather::gather(root, config, &found, LIMITS);
+    let limits = if settings.mode == PromptAssistMode::Memory { MEMORY_LIMITS } else { LIMITS };
+    let mut gathered = gather::gather(root, config, &found, limits);
     problems.append(&mut gathered.problems);
     let assist = assemble(root, config, input, prompt, gathered, settings, &mut problems);
     for problem in problems {

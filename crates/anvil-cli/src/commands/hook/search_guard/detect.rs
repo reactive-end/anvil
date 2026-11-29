@@ -10,6 +10,7 @@ use serde_json::{Map, Value};
 use super::super::payload::{
     extract_command_field, extract_rel_file, is_within_root, strip_tool_namespace,
 };
+use super::super::shell::expand::string_literals;
 
 const GREP_TOOLS: &[&str] = &["Grep", "grep_search"];
 const GLOB_TOOLS: &[&str] = &["Glob", "find_by_name"];
@@ -71,11 +72,31 @@ fn mcp_parts(name: &str) -> Option<(&str, &str)> {
 
 fn classify_anvil_mcp(root: &Path, tool: &str, tool_input: Option<&Value>) -> Call {
     match tool {
-        "search" | "context_pack" | "code_exec" => Call::Consult,
+        "search" | "context_pack" => Call::Consult,
+        "code_exec" => code_exec_call(root, tool_input),
         _ if tool.starts_with("graph_") => Call::Consult,
         "grep" => tool_search(root, tool_input, query_of_pattern),
         _ => Call::Other,
     }
+}
+
+/// A Code Mode script consults the graph when it calls `search`, `context_pack`, or a `graph_*`
+/// tool; one that only greps is a code search for the words of its string literals.
+fn code_exec_call(root: &Path, tool_input: Option<&Value>) -> Call {
+    let Some(script) = tool_input.and_then(|v| v.get("script")).and_then(Value::as_str) else {
+        return Call::Other;
+    };
+    let names: Vec<&str> = script
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .filter(|w| !w.is_empty())
+        .collect();
+    if names.iter().any(|w| matches!(*w, "search" | "context_pack") || w.starts_with("graph_")) {
+        return Call::Consult;
+    }
+    if !names.contains(&"grep") {
+        return Call::Other;
+    }
+    search_call(root, &query_of_pattern(&string_literals(script).join(" ")), &[])
 }
 
 /// A read of a concept under `.harness/docs/` consults the docs.
@@ -178,6 +199,11 @@ pub(super) fn in_repo(root: &Path, raw: &str) -> bool {
     if cleaned.starts_with('~') {
         return false;
     }
+    // `$f`, `${dir}`, `$env:TEMP`, `%TEMP%`: where they point is unknown here, except the working
+    // directory itself.
+    if cleaned.starts_with(['$', '%']) {
+        return starts_at_working_dir(cleaned);
+    }
     let path = Path::new(cleaned);
     let abs: PathBuf = if path.is_absolute() || cleaned.starts_with(['/', '\\']) {
         path.to_path_buf()
@@ -185,6 +211,14 @@ pub(super) fn in_repo(root: &Path, raw: &str) -> bool {
         root.join(path)
     };
     is_within_root(root, &abs)
+}
+
+/// `$PWD`, `${PWD}`, `$(pwd)` or `%CD%`, alone or followed by a path separator.
+fn starts_at_working_dir(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    ["${pwd}", "$(pwd)", "$pwd", "%cd%"].iter().any(|var| {
+        lower.strip_prefix(var).is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', '\\']))
+    })
 }
 
 /// Whether the (repo-relative or absolute) path is inside `.harness/docs/`.
