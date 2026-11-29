@@ -190,15 +190,18 @@ pub(crate) fn informational_ids_with(
 }
 
 /// Queries OSV.dev in a single batch request and maps returned vulnerability IDs back to `specs` indices.
-pub(crate) fn query_osv_batch(specs: &[DependencySpec]) -> FxHashMap<usize, Vec<String>> {
+pub(crate) fn query_osv_batch(specs: &[DependencySpec]) -> Result<FxHashMap<usize, Vec<String>>> {
     query_osv_batch_with(specs, post_osv_batch_json)
 }
 
 /// Same as [`query_osv_batch`] but with an injectable transport so tests stay offline.
+///
+/// A request that cannot be sent or answered is an error, never an empty result: "no reply" must
+/// not read as "no vulnerabilities".
 pub(crate) fn query_osv_batch_with(
     specs: &[DependencySpec],
     post: impl FnOnce(&str) -> Result<String>,
-) -> FxHashMap<usize, Vec<String>> {
+) -> Result<FxHashMap<usize, Vec<String>>> {
     let mut orig_indices = Vec::new();
     let mut queries = Vec::new();
 
@@ -216,18 +219,14 @@ pub(crate) fn query_osv_batch_with(
     }
 
     if queries.is_empty() {
-        return FxHashMap::default();
+        return Ok(FxHashMap::default());
     }
 
-    let Ok(body) = serde_json::to_string(&OsvBatchRequest { queries }) else {
-        return FxHashMap::default();
-    };
-    let Ok(raw_json) = post(&body) else {
-        return FxHashMap::default();
-    };
-    let Ok(parsed) = parse_osv_batch_response(&raw_json) else {
-        return FxHashMap::default();
-    };
+    let body = serde_json::to_string(&OsvBatchRequest { queries })
+        .context("failed to encode the OSV batch query")?;
+    let raw_json = post(&body).context("OSV.dev vulnerability lookup failed")?;
+    let parsed =
+        parse_osv_batch_response(&raw_json).context("OSV.dev answered with an unreadable body")?;
 
     let mut out = FxHashMap::default();
     for (spec_idx, vulns) in orig_indices.into_iter().zip(parsed) {
@@ -235,7 +234,7 @@ pub(crate) fn query_osv_batch_with(
             out.insert(spec_idx, vulns);
         }
     }
-    out
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -258,6 +257,25 @@ mod tests {
         assert_eq!(clean_version_for_osv(Some("*")), None);
         assert_eq!(clean_version_for_osv(Some("latest")), None);
         assert_eq!(clean_version_for_osv(Some(&"1".repeat(MAX_CLEAN_VERSION_LEN + 1))), None);
+    }
+
+    #[test]
+    fn a_failed_or_unreadable_osv_reply_is_an_error_not_an_empty_result() {
+        let spec = DependencySpec {
+            ecosystem: Ecosystem::Npm,
+            name: "left-pad".to_owned(),
+            version_req: Some("1.3.0".to_owned()),
+            resolved_version: Some("1.3.0".to_owned()),
+            manifest_path: "package.json".to_owned(),
+            lockfile: None,
+        };
+        let offline = query_osv_batch_with(std::slice::from_ref(&spec), |_| {
+            Err(anyhow::anyhow!("dns lookup failed"))
+        });
+        assert!(offline.is_err());
+        let garbled =
+            query_osv_batch_with(std::slice::from_ref(&spec), |_| Ok("<html>".to_owned()));
+        assert!(garbled.is_err());
     }
 
     #[test]

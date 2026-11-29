@@ -184,6 +184,9 @@ impl Default for TokenGuardConfig {
     }
 }
 
+/// Keys that now live elsewhere (`prompt_assist` is a user setting); dropped on load, not kept.
+const RETIRED_KEYS: &[&str] = &["prompt_assist"];
+
 /// Top-level `.harness/config.json` configuration.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AnvilConfig {
@@ -203,6 +206,9 @@ pub struct AnvilConfig {
     pub circuit_breaker_limit: u32,
     #[serde(default = "default_deps_max_age_months")]
     pub deps_max_age_months: u32,
+    /// Query OSV.dev for vulnerabilities in Tier 2; without an answer the audit is unverified.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub deps_check_osv: bool,
     #[serde(default)]
     pub qa_driver: QaDriverConfig,
     /// Web app under test: URL, start command, flows directory, visual diff threshold.
@@ -247,6 +253,9 @@ pub struct AnvilConfig {
     /// Language of the messages Anvil shows the user (`en`, `es`); detected when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// Keys this version does not know; `save` writes them back unchanged.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 impl Default for AnvilConfig {
@@ -260,6 +269,7 @@ impl Default for AnvilConfig {
             root_allowlist: default_root_allowlist(),
             circuit_breaker_limit: default_circuit_breaker_limit(),
             deps_max_age_months: default_deps_max_age_months(),
+            deps_check_osv: true,
             qa_driver: QaDriverConfig::default(),
             qa: QaConfig::default(),
             db: DbConfig::default(),
@@ -277,6 +287,7 @@ impl Default for AnvilConfig {
             prerequisites: PrerequisitesConfig::default(),
             orchestrator: None,
             language: None,
+            extra: serde_json::Map::new(),
         }
     }
 }
@@ -298,8 +309,12 @@ impl AnvilConfig {
         let raw = fs::read_to_string(&path)
             .with_context(|| format!("failed to read config at {}", path.display()))?;
         let clean = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
-        serde_json::from_str(clean)
-            .with_context(|| format!("failed to parse JSON config at {}", path.display()))
+        let mut config: Self = serde_json::from_str(clean)
+            .with_context(|| format!("failed to parse JSON config at {}", path.display()))?;
+        for retired in RETIRED_KEYS {
+            config.extra.remove(*retired);
+        }
+        Ok(config)
     }
 
     /// Loads `.harness/config.json` if present, or returns defaults when absent.

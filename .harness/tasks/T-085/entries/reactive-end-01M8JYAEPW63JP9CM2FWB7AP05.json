@@ -1,0 +1,24 @@
+{
+  "entry_id": "01M8JYAEPW63JP9CM2FWB7AP05",
+  "task_id": "T-085",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Incremental updates re-resolve importers of new/restored files; ESM .js/.mjs map to TS sources; array extends; output dirs skipped only next to manifests",
+  "files_touched": [
+    "crates/anvil-graph/src/builder.rs",
+    "crates/anvil-graph/src/builder/collect.rs",
+    "crates/anvil-graph/src/resolvers/tsconfig.rs",
+    "crates/anvil-graph/tests/incremental_consistency.rs"
+  ],
+  "done_steps": [
+    "builder.rs",
+    "tsconfig.rs",
+    "collect.rs",
+    "incremental_consistency tests"
+  ],
+  "next_steps": [
+    "done"
+  ],
+  "timestamp": "2026-11-29T06:01:49.559545900Z"
+}

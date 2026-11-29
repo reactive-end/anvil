@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8JXWFM2BBKYSHDEWK5R8Q1H",
+  "task_id": "T-083",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "anvil check no longer passes without git; staged checks judge the index",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/tests/check_integrity_e2e.rs",
+    "crates/anvil-core/src/git.rs"
+  ],
+  "timestamp": "2026-11-29T05:54:11.741957500Z"
+}

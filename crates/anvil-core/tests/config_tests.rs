@@ -117,3 +117,22 @@ fn adapter_target_parses_cursor_windsurf_codex() -> Result<()> {
     assert!(AdapterTarget::parse_cli("unknown-ide").is_err());
     Ok(())
 }
+
+#[test]
+fn save_keeps_keys_this_version_does_not_know() -> Result<()> {
+    let dir = TempDir::new()?;
+    std::fs::create_dir_all(dir.path().join(".harness"))?;
+    std::fs::write(
+        dir.path().join(".harness/config.json"),
+        r#"{ "version": 1, "future_feature": { "mode": "strict" }, "team_note": "keep me" }"#,
+    )?;
+    let mut cfg = AnvilConfig::load(dir.path())?;
+    cfg.circuit_breaker_limit = 5;
+    cfg.save(dir.path())?;
+    let saved: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.path().join(".harness/config.json"))?)?;
+    assert_eq!(saved["future_feature"]["mode"], "strict");
+    assert_eq!(saved["team_note"], "keep me");
+    assert_eq!(saved["circuit_breaker_limit"], 5);
+    Ok(())
+}

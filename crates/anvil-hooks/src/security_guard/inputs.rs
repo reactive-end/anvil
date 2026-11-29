@@ -6,18 +6,53 @@
 use std::path::Path;
 
 use anvil_adapters::contract::NormalizedHookInput;
-use anvil_core::config::security_guard::{GuardCategory, GuardDecision};
 use serde_json::Value;
 
 use super::super::payload::{extract_command_field, extract_rel_file, is_mutating_file_tool};
+use super::super::shell::command_name;
 use super::super::shell::expand::{self, Invocation};
 
 const MCP_SHELL_FIELDS: &[&str] = &["cli_command", "command", "cmd", "script"];
 const MCP_QUERY_FIELDS: &[&str] = &["sql", "query", "statement"];
 const GUARD_WRITERS: &[&str] = &["set", "add", "remove", "reset"];
-const GUARD_CONFIG_KEYS: &[&str] =
-    &["security_guard", "deny_patterns", "ask_patterns", "allow_patterns", "\"categories\""];
-const CONFIG_PATH: &str = ".harness/config.json";
+/// Files that decide what the guard allows: the repository config and the MCP proxy policy.
+const PROTECTED_FILES: &[&str] = &[".harness/config.json", ".harness/mcp-proxy.json"];
+/// Programs that only read the files named in their arguments.
+const READERS: &[&str] = &[
+    "cat",
+    "type",
+    "get-content",
+    "gc",
+    "head",
+    "tail",
+    "less",
+    "more",
+    "bat",
+    "wc",
+    "jq",
+    "grep",
+    "rg",
+    "egrep",
+    "fgrep",
+    "findstr",
+    "select-string",
+    "sls",
+    "diff",
+    "cmp",
+    "file",
+    "stat",
+    "ls",
+    "dir",
+    "get-item",
+    "test-path",
+    "code",
+    "echo",
+    "printf",
+    "write-output",
+    "write-host",
+];
+/// `git` subcommands that leave the working tree alone.
+const GIT_READERS: &[&str] = &["diff", "show", "log", "status", "blame", "ls-files", "add", "grep"];
 
 /// How a piece of tool input is interpreted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,28 +144,52 @@ fn names_guard_writer(code: &str) -> bool {
     GUARD_WRITERS.iter().any(|verb| flat.contains(&format!("anvil guard {verb}")))
 }
 
+/// `true` when a shell command may write a protected file: it redirects into one, or a program
+/// other than a plain reader names one. Matching is by path, never by the text being written, so
+/// `sed -i`, `cp` and `echo >` are caught whatever they change.
 fn shell_edits_config(cmd: &str) -> bool {
-    cmd.replace('\\', "/").contains(CONFIG_PATH) && mentions_guard_config(cmd)
+    let unified = cmd.replace('\\', "/");
+    let names_protected = PROTECTED_FILES.iter().any(|path| unified.contains(path));
+    if !names_protected && !unified.contains(".harness") {
+        return false;
+    }
+    expand::expand(cmd).invocations.iter().any(|inv| {
+        let writes = inv.outputs.iter().any(|out| is_protected_file(out, names_protected));
+        let names = inv.args.iter().chain(&inv.inputs).any(|arg| is_protected_file(arg, true));
+        writes || (names && !is_reader(inv))
+    })
 }
 
+/// `true` for a path that is (or, after a `cd .harness`, may be) a protected file.
+fn is_protected_file(path: &str, exact: bool) -> bool {
+    let unified = path.trim().replace('\\', "/");
+    PROTECTED_FILES.iter().any(|protected| {
+        let name = protected.rsplit('/').next().unwrap_or(protected);
+        unified == *protected
+            || unified.ends_with(&format!("/{protected}"))
+            || (!exact && (unified == name || unified.ends_with(&format!("/{name}"))))
+    })
+}
+
+fn is_reader(inv: &Invocation) -> bool {
+    let name = command_name(&inv.name);
+    if name == "git" {
+        return inv.args.first().is_some_and(|sub| GIT_READERS.contains(&sub.as_str()));
+    }
+    READERS.contains(&name.as_str()) && inv.outputs.is_empty()
+}
+
+/// Any direct edit of a protected file needs the user, whatever it changes.
 fn file_edits_config(root: &Path, input: &NormalizedHookInput) -> bool {
     if !is_mutating_file_tool(input.tool_name.as_deref()) {
         return false;
     }
-    let Some(rel) = extract_rel_file(root, input.tool_input.as_ref()) else {
-        return false;
-    };
-    if rel != CONFIG_PATH && !rel.ends_with(&format!("/{CONFIG_PATH}")) {
-        return false;
-    }
-    let mut strings = Vec::new();
-    if let Some(value) = input.tool_input.as_ref() {
-        collect_strings(value, 0, &mut strings);
-    }
-    strings.iter().any(|s| mentions_guard_config(s))
+    extract_rel_file(root, input.tool_input.as_ref())
+        .is_some_and(|rel| is_protected_file(&rel, true))
 }
 
-fn collect_strings<'a>(value: &'a Value, depth: usize, out: &mut Vec<&'a str>) {
+/// Every string in a tool input, a few levels deep.
+pub fn collect_strings<'a>(value: &'a Value, depth: usize, out: &mut Vec<&'a str>) {
     if depth > 4 {
         return;
     }
@@ -140,15 +199,4 @@ fn collect_strings<'a>(value: &'a Value, depth: usize, out: &mut Vec<&'a str>) {
         Value::Object(map) => map.values().for_each(|v| collect_strings(v, depth + 1, out)),
         _ => {}
     }
-}
-
-/// Returns `true` when `text` names the guard section or looks like an edit of a decision.
-fn mentions_guard_config(text: &str) -> bool {
-    let lower = text.to_ascii_lowercase();
-    if GUARD_CONFIG_KEYS.iter().any(|key| lower.contains(key)) {
-        return true;
-    }
-    let quoted = |word: &str| lower.contains(&format!("\"{word}\""));
-    GuardDecision::ALL.iter().any(|d| quoted(d.as_str()))
-        && GuardCategory::ALL.iter().any(|c| quoted(c.as_str()))
 }

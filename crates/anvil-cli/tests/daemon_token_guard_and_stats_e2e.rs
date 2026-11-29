@@ -116,29 +116,63 @@ fn graph_outline_and_read_symbol_return_accurate_slices_and_savings() {
 }
 
 #[test]
-fn anvil_check_tier1_hits_cache_on_second_run() {
+fn anvil_check_never_caches_a_pass_where_nothing_ran() {
     let repo = setup_git_ts_repo();
     let root = repo.path();
     assert_ok(&run_anvil(root, &["init"]), "init");
     Command::new("git").args(["add", "-A"]).current_dir(root).output().unwrap();
     Command::new("git").args(["commit", "-m", "init harness"]).current_dir(root).output().unwrap();
 
-    // Modify a TS source file so minimum_tier == Tier1 and changed is non-empty.
+    // No TypeScript compiler in the fixture and no related tests: Tier 1 runs nothing.
     fs::write(
         root.join("src/math.ts"),
         "import { tag } from './tag';\nexport function add(a: number, b: number): number {\n  return a + b + 0;\n}\nexport function sub(a: number, b: number): number {\n  return a - b;\n}\n",
     )
     .unwrap();
+    assert_ok(&run_anvil(root, &["check", "--no-tests"]), "first check");
+    let second = assert_ok(&run_anvil(root, &["check", "--no-tests"]), "second check");
+    assert!(!second.contains("PASS (cached)"), "an empty pass must not be cached: {second}");
+}
 
+#[test]
+fn anvil_check_tier1_cache_hits_until_head_moves() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let root = dir.path();
+    let git = |args: &[&str]| {
+        Command::new("git").args(args).current_dir(root).output().unwrap();
+    };
+    git(&["init", "-q"]);
+    git(&["config", "user.email", "t@example.com"]);
+    git(&["config", "user.name", "t"]);
+    let manifest =
+        "[package]\nname = \"cachedemo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n";
+    fs::write(root.join("Cargo.toml"), manifest).unwrap();
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::write(root.join("src/lib.rs"), "pub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n")
+        .unwrap();
+    fs::write(root.join(".gitignore"), "/target\n").unwrap();
+    Command::new("cargo")
+        .args(["generate-lockfile", "--offline"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert_ok(&run_anvil(root, &["init"]), "init");
+    git(&["add", "-A"]);
+    git(&["commit", "-q", "-m", "init"]);
+
+    fs::write(root.join("src/lib.rs"), "pub fn add(a: i32, b: i32) -> i32 {\n    b + a\n}\n")
+        .unwrap();
     let first = assert_ok(&run_anvil(root, &["check", "--no-tests"]), "first check");
     assert!(!first.contains("PASS (cached)"), "first run should not hit cache: {first}");
-
     let second = assert_ok(&run_anvil(root, &["check", "--no-tests"]), "second check");
     assert!(second.contains("[Tier 1] PASS (cached)"), "expected cache hit, got: {second}");
-
     let bypass =
         assert_ok(&run_anvil(root, &["check", "--no-tests", "--no-cache"]), "check --no-cache");
     assert!(!bypass.contains("PASS (cached)"), "--no-cache must bypass cache: {bypass}");
+
+    git(&["commit", "-q", "--allow-empty", "-m", "elsewhere"]);
+    let moved = assert_ok(&run_anvil(root, &["check", "--no-tests"]), "check after commit");
+    assert!(!moved.contains("PASS (cached)"), "a new HEAD must not reuse the pass: {moved}");
 }
 
 #[test]

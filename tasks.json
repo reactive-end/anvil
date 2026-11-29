@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 80,
-  "updated_at": "2026-11-29T04:01:34.488273800Z",
+  "task_count": 91,
+  "updated_at": "2026-11-29T06:26:10.278373Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1489,6 +1489,204 @@
       "progress_file": ".harness/tasks/T-080/progress.md",
       "created_at": "2026-11-29T03:59:41.052575700Z",
       "updated_at": "2026-11-29T04:01:34.488273800Z"
+    },
+    {
+      "task_id": "T-081",
+      "request": "Hook fails closed when it cannot evaluate a tool call",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "PreToolUse never fails open: invalid config keeps default guards and warns, unreadable payload or internal error asks, panic exits 2",
+      "entry_count": 3,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-081/progress.md",
+      "created_at": "2026-11-29T05:37:33.824823600Z",
+      "updated_at": "2026-11-29T05:40:53.878281400Z"
+    },
+    {
+      "task_id": "T-082",
+      "request": "Close security guard bypasses found in review",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Guard bypasses from the review closed and covered by bypass_tests; probe of 14 cases all ask",
+      "entry_count": 3,
+      "files_count": 8,
+      "progress_file": ".harness/tasks/T-082/progress.md",
+      "created_at": "2026-11-29T05:40:53.994394800Z",
+      "updated_at": "2026-11-29T05:50:31.069327300Z"
+    },
+    {
+      "task_id": "T-083",
+      "request": "anvil check fails instead of passing when git cannot list changes; --staged checks staged content",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "anvil check no longer passes without git; staged checks judge the index",
+      "entry_count": 3,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-083/progress.md",
+      "created_at": "2026-11-29T05:50:31.171224800Z",
+      "updated_at": "2026-11-29T05:54:11.741957500Z"
+    },
+    {
+      "task_id": "T-084",
+      "request": "Tier 0 and Tier 1 cache keys cover HEAD, lockfiles, config, toolchain and anvil version",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Tier 0/1 cache keys cover HEAD, lockfiles, toolchain pins, config, version; empty passes not cached",
+      "entry_count": 3,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-084/progress.md",
+      "created_at": "2026-11-29T05:54:11.863823Z",
+      "updated_at": "2026-11-29T05:58:43.909040700Z"
+    },
+    {
+      "task_id": "T-085",
+      "request": "Graph: re-resolve importers when files appear, ESM .js imports, tsconfig array extends",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Graph incremental updates match full builds for late-written files; ESM and array extends resolved",
+      "entry_count": 3,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-085/progress.md",
+      "created_at": "2026-11-29T05:58:48.972468100Z",
+      "updated_at": "2026-11-29T06:01:51.666027400Z"
+    },
+    {
+      "task_id": "T-086",
+      "request": "GDScript scanner never panics on escapes before multibyte chars or unbalanced brackets",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Scanner crash fixed and isolated per file; fuzz-style robustness tests",
+      "entry_count": 3,
+      "files_count": 5,
+      "progress_file": ".harness/tasks/T-086/progress.md",
+      "created_at": "2026-11-29T06:01:51.769508200Z",
+      "updated_at": "2026-11-29T06:03:35.284194800Z"
+    },
+    {
+      "task_id": "T-087",
+      "request": "Memory redactor catches prefixed keys and JSON, purge command, sync survives bad chunks",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Memory redaction and sync hardened; mem forget added",
+      "entry_count": 3,
+      "files_count": 8,
+      "progress_file": ".harness/tasks/T-087/progress.md",
+      "created_at": "2026-11-29T06:03:35.385855Z",
+      "updated_at": "2026-11-29T06:08:38.734087800Z"
+    },
+    {
+      "task_id": "T-088",
+      "request": "OSV failures are reported instead of read as no vulnerabilities; stats reduction stays consistent",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "OSV failures no longer read as a clean audit; stats ratio honest",
+      "entry_count": 3,
+      "files_count": 8,
+      "progress_file": ".harness/tasks/T-088/progress.md",
+      "created_at": "2026-11-29T06:08:45.043780700Z",
+      "updated_at": "2026-11-29T06:12:19.414426800Z"
+    },
+    {
+      "task_id": "T-089",
+      "request": "MCP proxy treats unknown tools as mutating; Code Mode stops runaway scripts",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Proxy fails closed on unknown tools; Code Mode really stops at timeout",
+      "entry_count": 3,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-089/progress.md",
+      "created_at": "2026-11-29T06:12:52.932962800Z",
+      "updated_at": "2026-11-29T06:18:18.032410500Z"
+    },
+    {
+      "task_id": "T-090",
+      "request": "Config save keeps unknown keys; daemon logs accept errors, confines UpdateFile, single start; managed markers repaired safely",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Config, daemon and managed block hardening",
+      "entry_count": 3,
+      "files_count": 7,
+      "progress_file": ".harness/tasks/T-090/progress.md",
+      "created_at": "2026-11-29T06:18:18.147671400Z",
+      "updated_at": "2026-11-29T06:22:39.856678600Z"
+    },
+    {
+      "task_id": "T-091",
+      "request": "Task ids do not collide across worktrees and branches; merge driver refuses fused collisions",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Collision-resistant task ids and loud merge on collisions",
+      "entry_count": 3,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-091/progress.md",
+      "created_at": "2026-11-29T06:23:57.341262100Z",
+      "updated_at": "2026-11-29T06:26:10.278373Z"
     }
   ]
 }

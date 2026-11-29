@@ -143,6 +143,9 @@ pub struct DepsAuditReport {
     pub max_age_months: u32,
     pub findings: Vec<DepFinding>,
     pub errors: Vec<String>,
+    /// Why the vulnerability lookup did not run to completion; the audit is then unverified.
+    #[serde(default)]
+    pub vulnerability_lookup_error: Option<String>,
 }
 
 impl DepsAuditReport {
@@ -161,6 +164,14 @@ pub trait RegistryFetcher: Send + Sync {
         _specs: &[DependencySpec],
     ) -> rustc_hash::FxHashMap<usize, Vec<String>> {
         rustc_hash::FxHashMap::default()
+    }
+
+    /// Like [`Self::fetch_vulnerabilities`], but says when the lookup itself failed.
+    fn try_fetch_vulnerabilities(
+        &self,
+        specs: &[DependencySpec],
+    ) -> Result<rustc_hash::FxHashMap<usize, Vec<String>>> {
+        Ok(self.fetch_vulnerabilities(specs))
     }
 
     /// Returns the subset of advisory `ids` that are informational (unmaintained/unsound/notice).

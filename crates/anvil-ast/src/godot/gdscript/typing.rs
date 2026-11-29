@@ -135,7 +135,8 @@ impl FuncHeaderAcc {
                 self.cur_param.push(b as char);
             }
             b')' | b']' | b'}' => {
-                self.depth -= 1;
+                // A stray closer (`func f(a]):`) must not underflow and drop the file's rules.
+                self.depth = self.depth.saturating_sub(1);
                 if self.depth == 0 && b == b')' {
                     push_param_if_nonempty(&mut self.params, self.cur_line, &mut self.cur_param);
                     self.state = HeaderParseState::AfterCloseParen;

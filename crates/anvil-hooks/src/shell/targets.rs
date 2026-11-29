@@ -17,13 +17,24 @@ const HOME_PREFIXES: &[&str] = &[
     "%programfiles%",
     "$env:programfiles",
 ];
+/// Spellings of the current directory or the repository top level, read as `.`.
+const WORKDIR_ALIASES: &[&str] = &[
+    "$(pwd)",
+    "$(pwd -p)",
+    "`pwd`",
+    "$pwd",
+    "${pwd}",
+    "%cd%",
+    "$(get-location)",
+    "$(git rev-parse --show-toplevel)",
+];
 const TEMP_PREFIXES: &[&str] =
     &["/tmp/", "/var/tmp/", "/private/tmp/", "/var/folders/", "/dev/shm/"];
 
 /// Returns `true` when recursively deleting `raw` would reach the filesystem root, a home
 /// directory, the whole working directory, `.git`, or anything outside `root` and temp dirs.
 pub fn is_dangerous(root: &Path, raw: &str) -> bool {
-    let unified = unify(raw);
+    let unified = workdir_relative(unify(raw));
     if unified.is_empty() {
         return false;
     }
@@ -43,6 +54,14 @@ pub fn is_dangerous(root: &Path, raw: &str) -> bool {
     }
     let repo = format!("/{}", collapse(&unify(&root.to_string_lossy())).1.join("/"));
     !path.starts_with(&format!("{}/", repo.trim_end_matches('/')))
+}
+
+/// Rewrites a leading working-directory alias (`$PWD`, `$(pwd)`, ...) to `.`.
+fn workdir_relative(unified: String) -> String {
+    match WORKDIR_ALIASES.iter().find(|alias| has_path_prefix(&unified, alias)) {
+        Some(alias) => format!(".{}", &unified[alias.len()..]),
+        None => unified,
+    }
 }
 
 /// Returns `true` for absolute paths strictly inside a temporary directory.
@@ -160,6 +179,11 @@ mod tests {
             "/tmp",
             "$env:USERPROFILE\\x",
             "a/..",
+            "$PWD",
+            "$(pwd)",
+            "${PWD}/",
+            "%CD%",
+            "$(git rev-parse --show-toplevel)",
         ] {
             assert!(is_dangerous(root, bad), "{bad} should be dangerous");
         }
@@ -174,6 +198,9 @@ mod tests {
             "/home/ada/repo/sub/*",
             "",
             "$BUILD_DIR",
+            "$(pwd)/build",
+            "$PWD/dist/*",
+            "$(mktemp -d)",
         ] {
             assert!(!is_dangerous(root, ok), "{ok} should be routine");
         }

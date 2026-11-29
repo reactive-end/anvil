@@ -1,5 +1,6 @@
 //! `anvil daemon`: start, stop, and inspect the resident local `anvil-graph` daemon.
 
+use std::io::Write as _;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::thread;
@@ -42,21 +43,42 @@ pub fn ensure_daemon_running_async(root: &Path) {
         return;
     }
     let lock_path = root.join(".harness/.state/daemon-start.lock");
-    if lock_path.parent().is_some_and(Path::is_dir)
-        && let Ok(lock_file) = std::fs::OpenOptions::new()
-            .create(true)
-            .read(true)
-            .write(true)
-            .truncate(false)
-            .open(&lock_path)
-        && lock_file.try_lock().is_err()
-    {
+    // Held until this function returns, across the spawn: concurrent session starts take turns.
+    let Ok(mut lock_file) = std::fs::OpenOptions::new()
+        .create(true)
+        .read(true)
+        .write(true)
+        .truncate(false)
+        .open(&lock_path)
+    else {
+        return;
+    };
+    if lock_file.try_lock().is_err() || start_in_progress(&lock_path) {
+        return;
+    }
+    // The daemon builds its graph before it answers, so the stamp marks a start in progress.
+    if lock_file.set_len(0).is_err() || writeln!(lock_file, "{}", std::process::id()).is_err() {
         return;
     }
     remove_state(root);
-    if let Ok(exe) = std::env::current_exe() {
-        let _ = spawn_detached_async(&exe, root);
+    if let Ok(exe) = std::env::current_exe()
+        && let Err(err) = spawn_detached_async(&exe, root)
+    {
+        anvil_hooks::error_log::log_hook_error(root, "daemon start", &format!("{err:#}"));
     }
+}
+
+/// How long a recorded start counts as still in progress.
+const START_GRACE: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// `true` when another process started a daemon moments ago (it may still be loading the graph).
+fn start_in_progress(lock_path: &Path) -> bool {
+    std::fs::metadata(lock_path)
+        .ok()
+        .filter(|meta| meta.len() > 0)
+        .and_then(|meta| meta.modified().ok())
+        .and_then(|modified| modified.elapsed().ok())
+        .is_some_and(|age| age < START_GRACE)
 }
 
 #[cfg(windows)]

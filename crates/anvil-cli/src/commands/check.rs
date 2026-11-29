@@ -54,8 +54,9 @@ pub fn execute(root: &Path, opts: CheckOptions, scope: &[String]) -> Result<()> 
         classify_staged_diff(root, &keep)
     } else {
         classify_repo_diff(root, &keep)
-    };
-    let mut added_lines = git::added_line_ranges(root, opts.staged).unwrap_or_default();
+    }
+    .map_err(git_unavailable)?;
+    let mut added_lines = git::added_line_ranges(root, opts.staged).map_err(git_unavailable)?;
     added_lines.retain(|path, _| keep(path));
     let base_tier = resolve_tier(opts.full, opts.tier_override, classification.minimum_tier);
     let raise = api_tier::raises_to_tier2(&config, opts.tier_override, base_tier, &changed_paths);
@@ -129,6 +130,19 @@ fn run_timed_tier0(
     Ok(errors)
 }
 
+/// `check` judges the change git reports; when git cannot report it nothing was verified, and that
+/// must fail rather than read as a clean change.
+fn git_unavailable(err: anyhow::Error) -> anyhow::Error {
+    ExitCodeError::with_message(
+        1,
+        format!(
+            "anvil check cannot list the changes, so nothing was verified: {err:#}. \
+             Run it inside a git working tree where `git status` works."
+        ),
+    )
+    .into()
+}
+
 fn finish_check(tier0_errors: usize, tier1_failed: bool, tier2_failed: bool) -> Result<()> {
     if tier0_errors > 0 || tier1_failed || tier2_failed {
         return Err(ExitCodeError::with_message(
@@ -144,11 +158,10 @@ fn finish_check(tier0_errors: usize, tier1_failed: bool, tier2_failed: bool) -> 
     Ok(())
 }
 
-fn classify_repo_diff(
-    root: &Path,
-    keep: &dyn Fn(&str) -> bool,
-) -> (Vec<String>, Vec<String>, DiffClassification) {
-    let status = git::working_tree_status(root).unwrap_or_default();
+type ClassifiedDiff = (Vec<String>, Vec<String>, DiffClassification);
+
+fn classify_repo_diff(root: &Path, keep: &dyn Fn(&str) -> bool) -> Result<ClassifiedDiff> {
+    let status = git::working_tree_status(root)?;
     let mut unique = FxHashSet::default();
     let mut paths = Vec::new();
     for p in
@@ -169,7 +182,7 @@ fn classify_repo_diff(
         }
     }
 
-    let diffs = git::batched_working_tree_diffs(root).unwrap_or_default();
+    let diffs = git::batched_working_tree_diffs(root)?;
     let changed: Vec<ChangedFile> = paths
         .iter()
         .map(|p| match diffs.get(p) {
@@ -178,18 +191,15 @@ fn classify_repo_diff(
         })
         .collect();
     let classification = classify_files(&changed);
-    (paths, added_paths, classification)
+    Ok((paths, added_paths, classification))
 }
 
-fn classify_staged_diff(
-    root: &Path,
-    keep: &dyn Fn(&str) -> bool,
-) -> (Vec<String>, Vec<String>, DiffClassification) {
-    let mut paths = git::changed_files(root, DiffScope::Staged).unwrap_or_default();
+fn classify_staged_diff(root: &Path, keep: &dyn Fn(&str) -> bool) -> Result<ClassifiedDiff> {
+    let mut paths = git::changed_files(root, DiffScope::Staged)?;
     paths.retain(|p| keep(p));
     paths.sort();
     paths.dedup();
-    let diffs = git::batched_staged_diffs(root).unwrap_or_default();
+    let diffs = git::batched_staged_diffs(root)?;
     let changed: Vec<ChangedFile> = paths
         .iter()
         .map(|p| match diffs.get(p) {
@@ -198,13 +208,13 @@ fn classify_staged_diff(
         })
         .collect();
     let classification = classify_files(&changed);
-    let added = git::working_tree_status(root).unwrap_or_default().added;
+    let added = git::working_tree_status(root)?.added;
     let added_paths = added
         .iter()
         .filter(|p| paths.contains(p))
         .map(|p| CodeGraph::normalize_rel_path(p))
         .collect();
-    (paths, added_paths, classification)
+    Ok((paths, added_paths, classification))
 }
 
 fn resolve_tier(full: bool, tier_override: Option<u8>, minimum: Tier) -> Tier {
@@ -236,8 +246,13 @@ fn run_tier0(
 
     let mut loaded: Vec<(String, String)> = Vec::new();
     for rel in &targets {
-        let abs = root.join(rel);
-        if let Some(source) = read_bounded_source(&abs) {
+        // `--staged` (the pre-commit hook) judges what the commit records, not the working tree.
+        let source = if staged && !full {
+            git::staged_content(root, rel)?
+        } else {
+            read_bounded_source(&root.join(rel))
+        };
+        if let Some(source) = source {
             loaded.push((rel.clone(), source));
         }
     }
@@ -256,7 +271,7 @@ fn run_tier0(
             print_diagnostics(&rule_diags, &mut errors);
         }
     }
-    run_tampering_and_sonar(root, config, changed, staged, run_sonar, &loaded, &mut errors);
+    run_tampering_and_sonar(root, config, changed, staged, run_sonar, &loaded, &mut errors)?;
     print_diagnostics(&docs::diagnostics(root, config, changed), &mut errors);
     if !added_lines.is_empty() {
         let repo_files: Vec<String> =
@@ -276,8 +291,8 @@ fn run_tampering_and_sonar(
     run_sonar: bool,
     loaded: &[(String, String)],
     errors: &mut usize,
-) {
-    let test_diffs = collect_test_diffs(root, changed, staged);
+) -> Result<()> {
+    let test_diffs = collect_test_diffs(root, changed, staged)?;
     for (rel, diff_text) in test_diffs {
         let diags = check_test_tampering_diff(&rel, &diff_text);
         print_diagnostics(&diags, errors);
@@ -288,25 +303,26 @@ fn run_tampering_and_sonar(
             print_diagnostics(&diags, errors);
         }
     }
+    Ok(())
 }
 
-fn collect_test_diffs(root: &Path, changed: &[String], staged: bool) -> FxHashMap<String, String> {
+fn collect_test_diffs(
+    root: &Path,
+    changed: &[String],
+    staged: bool,
+) -> Result<FxHashMap<String, String>> {
     let test_paths: Vec<&String> = changed.iter().filter(|p| is_test_file(p)).collect();
     let mut out = FxHashMap::default();
     if test_paths.is_empty() {
-        return out;
+        return Ok(out);
     }
-    let diffs = if staged {
-        git::batched_staged_diffs(root).unwrap_or_default()
-    } else {
-        git::pending_diffs(root).unwrap_or_default()
-    };
+    let diffs = if staged { git::batched_staged_diffs(root)? } else { git::pending_diffs(root)? };
     for rel in test_paths {
         if let Some(diff_text) = diffs.get(rel) {
             out.insert(rel.clone(), diff_text.clone());
         }
     }
-    out
+    Ok(out)
 }
 
 const MAX_SOURCE_SCAN_BYTES: u64 = 2 * 1024 * 1024;

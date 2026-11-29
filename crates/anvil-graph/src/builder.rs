@@ -69,7 +69,11 @@ pub fn build_full(repo_root: &Path, config: &AnvilConfig) -> Result<CodeGraph> {
     Ok(graph)
 }
 
-/// Incrementally updates ONLY `rel_path` in `graph` in O(file_degree); returns `true` if changed.
+/// Incrementally updates `rel_path` in `graph`; returns `true` if changed.
+///
+/// A file that appears for the first time (or comes back after a deletion) can be the target of
+/// imports other files already hold as unresolved, so those importers are resolved again: the
+/// result must match a full build.
 pub fn update_file(
     graph: &mut CodeGraph,
     repo_root: &Path,
@@ -77,6 +81,65 @@ pub fn update_file(
     config: &AnvilConfig,
 ) -> Result<bool> {
     let rel = CodeGraph::normalize_rel_path(rel_path);
+    if Path::new(&rel).is_absolute() || rel.contains(':') || rel.split('/').any(|p| p == "..") {
+        anyhow::bail!("`{rel_path}` is outside the repository");
+    }
+    let is_new = !graph.file_hashes.contains_key(&rel);
+    let changed = update_one_file(graph, repo_root, &rel, config)?;
+    if changed && is_new && graph.file_hashes.contains_key(&rel) {
+        for importer in importers_to_reresolve(graph, std::slice::from_ref(&rel)) {
+            graph.file_hashes.remove(&importer);
+            update_one_file(graph, repo_root, &importer, config)?;
+        }
+    }
+    Ok(changed)
+}
+
+/// Files holding an unresolved edge that may name one of `paths` (`./b`, `pkg.b`, `file:src/b.ts`).
+fn importers_to_reresolve(graph: &CodeGraph, paths: &[String]) -> FxHashSet<String> {
+    let stems: FxHashSet<String> = paths.iter().filter_map(|p| import_stem(p)).collect();
+    let mut out = FxHashSet::default();
+    if stems.is_empty() {
+        return out;
+    }
+    for edge in &graph.edges {
+        let Some(text) = edge.external_index().and_then(|idx| graph.externals.get(idx)) else {
+            continue;
+        };
+        let names_stem = text
+            .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '-'))
+            .any(|token| stems.contains(token));
+        if let Some(node) = graph.nodes.get(edge.source as usize)
+            && names_stem
+            && !node.is_tombstone()
+        {
+            out.insert(node.file.clone());
+        }
+    }
+    for path in paths {
+        out.remove(path);
+    }
+    out
+}
+
+/// The name an import uses for `path`: the file stem, or the directory of an `index`/`__init__`.
+fn import_stem(path: &str) -> Option<String> {
+    let mut parts = path.rsplit('/');
+    let file = parts.next()?;
+    let stem = file.split('.').next().filter(|s| !s.is_empty())?;
+    if matches!(stem, "index" | "__init__" | "mod" | "main") {
+        return parts.next().map(str::to_owned);
+    }
+    Some(stem.to_owned())
+}
+
+fn update_one_file(
+    graph: &mut CodeGraph,
+    repo_root: &Path,
+    rel: &str,
+    config: &AnvilConfig,
+) -> Result<bool> {
+    let rel = rel.to_owned();
     let abs = repo_root.join(&rel);
     if !abs.is_file() || !collect::is_supported_source(&abs) {
         let (removed, unused) = walker::remove_file_incremental(graph, &rel);
@@ -168,7 +231,7 @@ pub fn update_incremental(
         return Ok(stats);
     }
 
-    apply_incremental_changes(graph, repo_root, &removed_files, extracted, &mut stats);
+    apply_incremental_changes(graph, repo_root, config, &removed_files, extracted, &mut stats);
     Ok(stats)
 }
 
@@ -198,9 +261,20 @@ fn scan_one_incremental(
     Some(IncrementalScanResult::Extracted { item, is_new })
 }
 
+/// Parses `rel` again although its content is unchanged, so its imports are resolved anew.
+fn reextract(repo_root: &Path, rel: &str, config: &AnvilConfig) -> Option<walker::ExtractedFile> {
+    let abs = repo_root.join(rel);
+    let meta = fs::metadata(&abs).ok()?;
+    let bytes = fs::read(&abs).ok()?;
+    walker::extract_from_bytes(rel, bytes, walker::file_stat_from_meta(&meta), config)
+        .ok()
+        .flatten()
+}
+
 fn apply_incremental_changes(
     graph: &mut CodeGraph,
     repo_root: &Path,
+    config: &AnvilConfig,
     removed_files: &[String],
     extracted: Vec<(walker::ExtractedFile, bool)>,
     stats: &mut IncrementalStats,
@@ -208,6 +282,22 @@ fn apply_incremental_changes(
     for rem in removed_files {
         let (_, unused) = walker::remove_file_incremental(graph, rem);
         walker::finalize_unused_slots(graph, unused);
+    }
+
+    let mut extracted = extracted;
+    let new_paths: Vec<String> = extracted
+        .iter()
+        .filter(|(_, is_new)| *is_new)
+        .map(|(item, _)| item.facts.path.clone())
+        .collect();
+    let listed: FxHashSet<String> =
+        extracted.iter().map(|(item, _)| item.facts.path.clone()).collect();
+    for importer in importers_to_reresolve(graph, &new_paths) {
+        if !listed.contains(&importer)
+            && let Some(item) = reextract(repo_root, &importer, config)
+        {
+            extracted.push((item, false));
+        }
     }
 
     let mut pending = Vec::with_capacity(extracted.len());

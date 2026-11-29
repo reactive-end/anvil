@@ -71,6 +71,19 @@ pub fn resolve_merge(
         .collect();
     all_ids.sort_by(|a, b| compare_task_ids(a, b));
 
+    for id in &all_ids {
+        if let (Some(cur), Some(oth)) = (cur_map.get(id), oth_map.get(id))
+            && !base_map.contains_key(id)
+            && is_different_task(cur, oth)
+        {
+            bail!(
+                "both branches created task `{id}` for different work (`{}` and `{}`); \
+                 rename one task folder to a free id before merging",
+                cur.request,
+                oth.request
+            );
+        }
+    }
     let tasks: Vec<TaskIndexEntry> = all_ids
         .into_iter()
         .filter_map(|id| {
@@ -93,6 +106,11 @@ pub fn resolve_merge(
     };
     atomic_write_json(current, &merged)?;
     Ok(merged)
+}
+
+/// Two index rows with one id but a different origin: the same number allocated twice.
+fn is_different_task(a: &TaskIndexEntry, b: &TaskIndexEntry) -> bool {
+    a.created_at != b.created_at && (a.request != b.request || a.created_by != b.created_by)
 }
 
 fn index_by_id(file: Option<TasksIndexFile>) -> FxHashMap<String, TaskIndexEntry> {

@@ -1,0 +1,24 @@
+{
+  "entry_id": "01M8JY4S41ZMFDHD7EA9NK4TM4",
+  "task_id": "T-084",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Cache keys include HEAD, lockfiles, toolchain pins, config and version; empty passes never cached",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/check/tier1.rs",
+    "crates/anvil-cli/tests/daemon_token_guard_and_stats_e2e.rs",
+    "crates/anvil-core/src/check_cache.rs",
+    "crates/anvil-core/src/tier0_cache.rs"
+  ],
+  "done_steps": [
+    "check_cache",
+    "tier0_cache",
+    "tier1",
+    "e2e"
+  ],
+  "next_steps": [
+    "done"
+  ],
+  "timestamp": "2026-11-29T05:58:43.611934300Z"
+}

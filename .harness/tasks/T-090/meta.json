@@ -1,0 +1,6 @@
+{
+  "task_id": "T-090",
+  "created_by": "reactive-end",
+  "request": "Config save keeps unknown keys; daemon logs accept errors, confines UpdateFile, single start; managed markers repaired safely",
+  "created_at": "2026-11-29T06:18:18.147671400Z"
+}

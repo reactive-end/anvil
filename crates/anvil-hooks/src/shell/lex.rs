@@ -69,6 +69,7 @@ impl Lexer {
                 }
                 '\\' | '`' => self.read_escape(ch),
                 '$' if self.peek(1) == Some('(') => self.read_substitution(),
+                '<' if self.peek(1) == Some('#') && !self.in_word => self.skip_block_comment(),
                 '<' | '>' => self.read_redirect(ch),
                 '#' if !self.in_word => self.skip_comment(),
                 _ => self.read_operator_or_char(ch),
@@ -160,6 +161,13 @@ impl Lexer {
         }
     }
 
+    /// Skips a PowerShell block comment (`<# ... #>`); the command after it still runs.
+    fn skip_block_comment(&mut self) {
+        let body = &self.chars[self.pos + 2..];
+        let len = body.windows(2).position(|w| w == ['#', '>']).map_or(body.len(), |at| at + 2);
+        self.pos += 2 + len;
+    }
+
     fn read_escape(&mut self, ch: char) {
         let next = self.peek(1);
         if next == Some('\n') {
@@ -190,10 +198,17 @@ impl Lexer {
     }
 
     /// Consumes `$(...)`, `<(...)`, or `>(...)` starting at the two-character opener.
+    ///
+    /// The substitution stays in the word as written, so rules can still tell `"$(pwd)"` (the
+    /// working tree) from an empty argument.
     fn read_substitution(&mut self) {
         let start = self.pos + 2;
         let end = matching_paren(&self.chars, start);
-        self.out.nested.push(self.chars[start..end].iter().collect());
+        let inner: String = self.chars[start..end].iter().collect();
+        self.word.extend(&self.chars[self.pos..start]);
+        self.word.push_str(&inner);
+        self.word.push(')');
+        self.out.nested.push(inner);
         self.pos = (end + 1).min(self.chars.len());
         self.in_word = true;
     }
@@ -210,10 +225,11 @@ impl Lexer {
             }
             self.pos += 1;
             if ch == quote {
-                return;
+                break;
             }
             self.word.push(ch);
         }
+        // PowerShell ends the string at `\"`, so the text after it may run there as commands.
         if let Some(at) = self.ambiguous_escape.take() {
             self.out.nested.push(self.chars[at..].iter().collect());
         }
@@ -262,6 +278,10 @@ impl Lexer {
             return false;
         };
         let text: String = body[..len].iter().collect();
+        // A POSIX shell ends the string at the first quote of the body and runs what follows.
+        if let Some(at) = text.find(quote) {
+            self.out.nested.push(text[at + quote.len_utf8()..].to_owned());
+        }
         self.word.pop();
         self.word.push_str(&text);
         self.in_word = true;

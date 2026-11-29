@@ -55,6 +55,16 @@ pub fn detect_language(path: &Path) -> Language {
 /// Parses `source` ONCE with a thread-local `tree-sitter` parser and extracts
 /// symbols, dependency edges, and Tier 0 diagnostics in a single AST walk.
 pub fn analyze_file(path: &Path, source: &str, config: &AnvilConfig) -> Result<FileAstFacts> {
+    // A scanner bug on one file must cost that file, not the whole `check`, daemon, or MCP server.
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        analyze_file_unguarded(path, source, config)
+    }))
+    .unwrap_or_else(|_| {
+        Err(anyhow::anyhow!("internal error while analysing {}; file skipped", path.display()))
+    })
+}
+
+fn analyze_file_unguarded(path: &Path, source: &str, config: &AnvilConfig) -> Result<FileAstFacts> {
     let blake3_hash = blake3::hash(source.as_bytes()).to_hex().to_string();
     let normalized_file = normalize_path(path);
     if sfc::is_sfc_path(path) {

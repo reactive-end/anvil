@@ -68,7 +68,7 @@ pub fn run_foreground(repo_root: &Path) -> Result<()> {
     if idle_secs > 0 {
         spawn_idle_watchdog(addr, Arc::clone(&shutdown), Arc::clone(&last_activity), idle_secs);
     }
-    accept_loop(&listener, &token, &shared_state, &shutdown, &last_activity);
+    accept_loop(repo_root, &listener, &token, &shared_state, &shutdown, &last_activity);
 
     remove_owned_state(repo_root, pid);
     Ok(())
@@ -77,6 +77,7 @@ pub fn run_foreground(repo_root: &Path) -> Result<()> {
 /// Blocks in `accept` (no polling). Shutdown and the idle watchdog wake it with a local
 /// connection once they set `shutdown`.
 fn accept_loop(
+    repo_root: &Path,
     listener: &TcpListener,
     token: &str,
     shared_state: &Arc<RwLock<DaemonState>>,
@@ -88,11 +89,34 @@ fn accept_loop(
         if shutdown.load(Ordering::Acquire) {
             break;
         }
-        if let Ok(stream) = stream {
-            last_activity.store(epoch_secs(), Ordering::Release);
-            spawn_or_handle(stream, token, shared_state, shutdown, &active_conns);
+        match stream {
+            Ok(stream) => {
+                last_activity.store(epoch_secs(), Ordering::Release);
+                spawn_or_handle(stream, token, shared_state, shutdown, &active_conns);
+            }
+            Err(err) => {
+                // Logged, and paced so a persistent failure (out of descriptors) cannot spin.
+                anvil_hooks::error_log::log_hook_error(repo_root, "daemon accept", &err);
+                std::thread::sleep(Duration::from_millis(100));
+            }
         }
     }
+}
+
+/// Compares tokens in time independent of where they first differ.
+fn tokens_match(given: &str, expected: &str) -> bool {
+    given.len() == expected.len()
+        && given.bytes().zip(expected.bytes()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
+}
+
+/// `true` for a repository-relative path that stays inside the repository.
+fn is_confined_rel_path(rel_path: &str) -> bool {
+    let path = Path::new(rel_path);
+    !rel_path.is_empty()
+        && !path.is_absolute()
+        && !rel_path.contains(':')
+        && !rel_path.starts_with(['/', '\\'])
+        && !rel_path.split(['/', '\\']).any(|part| part == "..")
 }
 
 /// Sleeps until the idle deadline (pushed back by every connection), then stops the daemon.
@@ -202,7 +226,7 @@ fn handle_connection(
     }
 
     let response = match serde_json::from_str::<DaemonEnvelope>(&line) {
-        Ok(env) if env.token == expected_token => {
+        Ok(env) if tokens_match(&env.token, expected_token) => {
             dispatch_request(env.request, shared_state, shutdown)
         }
         Ok(_) => DaemonResponse::Error { message: "unauthorized daemon token".to_owned() },
@@ -234,6 +258,11 @@ fn dispatch_request(
         return poisoned();
     }
     if let DaemonRequest::UpdateFile { rel_path } = req {
+        if !is_confined_rel_path(&rel_path) {
+            return DaemonResponse::Error {
+                message: format!("`{rel_path}` is outside the repository"),
+            };
+        }
         let Ok(mut state) = shared_state.write() else {
             return poisoned();
         };
@@ -412,10 +441,29 @@ mod tests {
         let last = Arc::new(AtomicU64::new(epoch_secs()));
         spawn_idle_watchdog(addr, Arc::clone(&shutdown), Arc::clone(&last), 1);
         let (tx, rx) = std::sync::mpsc::channel();
+        let root = dir.path().to_path_buf();
         std::thread::spawn(move || {
-            accept_loop(&listener, "token", &shared, &shutdown, &last);
+            accept_loop(&root, &listener, "token", &shared, &shutdown, &last);
             let _ = tx.send(());
         });
         rx.recv_timeout(Duration::from_secs(5)).expect("the idle watchdog wakes and stops accept");
+    }
+
+    #[test]
+    fn update_requests_stay_inside_the_repository() {
+        for ok in ["src/a.ts", "a.rs", "deep/er/x.py"] {
+            assert!(super::is_confined_rel_path(ok), "{ok}");
+        }
+        for bad in ["../x.rs", "src/../../x.rs", "/etc/passwd", "C:/Windows/x.cs", "", r"a/..\..\b"]
+        {
+            assert!(!super::is_confined_rel_path(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn tokens_compare_whole_values() {
+        assert!(super::tokens_match("01ABC", "01ABC"));
+        assert!(!super::tokens_match("01ABD", "01ABC"));
+        assert!(!super::tokens_match("01AB", "01ABC"));
     }
 }

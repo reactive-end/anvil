@@ -91,7 +91,12 @@ impl Tier0Cache {
 /// Hashes `config.allowed_escapes` and all `.harness/rules/*.json` files deterministically.
 pub fn compute_rules_hash(repo_root: &Path, config: &AnvilConfig) -> String {
     let mut hasher = blake3::Hasher::new();
-    hasher.update(b"anvil-tier0-rules-v1\0");
+    hasher.update(b"anvil-tier0-rules-v2\0");
+    // Rules ship with the binary and read the whole config, so both are part of the key.
+    hasher.update(env!("CARGO_PKG_VERSION").as_bytes());
+    hasher.update(b"\0config\0");
+    hasher.update(&fs::read(repo_root.join(".harness").join("config.json")).unwrap_or_default());
+    hasher.update(b"\0");
     for esc in &config.allowed_escapes {
         hasher.update(esc.as_bytes());
         hasher.update(b"\0");

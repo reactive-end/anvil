@@ -155,20 +155,15 @@ impl ProxyGateway {
         let mut catalog = Vec::new();
         for (name, spec) in specs {
             self.ensure_client(&name, &spec)?;
-            let list_res = match self
-                .clients
-                .get_mut(&name)
-                .ok_or_else(|| anyhow::anyhow!("missing client"))?
-                .request("tools/list", json!({}))
-            {
-                Ok(res) => res,
+            let tools = match self.list_all_tools(&name) {
+                Ok(tools) => tools,
                 Err(err) => {
                     self.clients.remove(&name);
                     return Err(err);
                 }
             };
-            if let Some(arr) = list_res.get("tools").and_then(Value::as_array) {
-                for tool in arr {
+            {
+                for tool in &tools {
                     let tname = tool["name"].as_str().unwrap_or("").to_owned();
                     let desc = tool["description"].as_str().unwrap_or("").to_owned();
                     let sig = format_ts_signature(&name, &tname, &tool["inputSchema"]);
@@ -185,6 +180,25 @@ impl ProxyGateway {
         self.catalog = catalog;
         self.catalog_loaded = true;
         Ok(())
+    }
+
+    /// Every page of `tools/list` (following `nextCursor`), so no tool escapes the catalog and its
+    /// annotations.
+    fn list_all_tools(&mut self, name: &str) -> Result<Vec<Value>> {
+        const MAX_PAGES: usize = 50;
+        let client = self.clients.get_mut(name).ok_or_else(|| anyhow::anyhow!("missing client"))?;
+        let mut tools = Vec::new();
+        let mut cursor: Option<String> = None;
+        for _ in 0..MAX_PAGES {
+            let params = cursor.as_ref().map_or_else(|| json!({}), |c| json!({ "cursor": c }));
+            let page = client.request("tools/list", params)?;
+            tools.extend(page.get("tools").and_then(Value::as_array).cloned().unwrap_or_default());
+            cursor = page.get("nextCursor").and_then(Value::as_str).map(str::to_owned);
+            if cursor.is_none() {
+                break;
+            }
+        }
+        Ok(tools)
     }
 
     fn ensure_client(&mut self, name: &str, spec: &ProxyServerSpec) -> Result<&mut UpstreamClient> {
@@ -410,13 +424,27 @@ mod tests {
             ("diff_apply", true),
             ("log_clear", true),
             ("context_clear", true),
+            ("shell", true),
+            ("call_aws", true),
+            ("browser_click", true),
+            ("terminate_instances", true),
+            ("prune", true),
+            ("truncate", true),
+            ("find_and_replace", true),
+            ("deleteuser", true),
+            ("graph_query", false),
+            ("jira_get_issue", false),
+            ("slack_post_message", true),
         ] {
             assert_eq!(is_mutating_tool_name(tool), expected, "tool={tool}");
         }
 
         let hints = |tool: Value| ToolHints::from_tool(&tool);
         let read = hints(json!({ "name": "purge_cache", "annotations": { "readOnlyHint": true } }));
-        assert!(!is_mutating_tool("purge_cache", read), "the server says it only reads");
+        assert!(is_mutating_tool("purge_cache", read), "a hint never clears a name that acts");
+        let vouched =
+            hints(json!({ "name": "browser_snapshot", "annotations": { "readOnlyHint": true } }));
+        assert!(!is_mutating_tool("browser_snapshot", vouched), "a hint vouches for unknown names");
         let writes =
             hints(json!({ "name": "get_or_create", "annotations": { "readOnlyHint": false } }));
         assert!(is_mutating_tool("get_or_create", writes), "the server says it writes");

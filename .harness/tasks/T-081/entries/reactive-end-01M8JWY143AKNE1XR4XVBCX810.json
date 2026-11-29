@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JWY143AKNE1XR4XVBCX810",
+  "task_id": "T-081",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Hook fails closed when it cannot evaluate a tool call",
+  "files_touched": [],
+  "timestamp": "2026-11-29T05:37:33.854093900Z"
+}

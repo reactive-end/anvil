@@ -1,0 +1,19 @@
+{
+  "entry_id": "01M8JX3ANWEBCNFREF8HYJC16V",
+  "task_id": "T-081",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "PreToolUse fails closed: invalid config runs guards on defaults, unreadable payloads and errors ask, panics exit 2",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/tests/security_guard_config_e2e.rs"
+  ],
+  "done_steps": [
+    "hook.rs fail-closed paths + 2 e2e tests"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-11-29T05:40:27.478250Z"
+}

@@ -1,4 +1,6 @@
-//! Whether an upstream tool mutates anything: MCP annotations first, then the tool name.
+//! Whether an upstream tool mutates anything, failing closed: only a tool whose name reads as a
+//! query (`get_*`, `list_*`, `search_*`, ...) with no action word in it counts as read-only. A
+//! server's `readOnlyHint` can only confirm that; it never clears a name that says it acts.
 
 use super::*;
 
@@ -36,6 +38,17 @@ pub(super) const STRICT_MUTATING_TOKENS: &[&str] = &[
     "upload",
     "wipe",
     "write",
+    "replace",
+    "truncate",
+    "terminate",
+    "prune",
+    "upsert",
+    "import",
+    "restore",
+    "rollback",
+    "flush",
+    "shutdown",
+    "reboot",
 ];
 
 pub(super) const MUTATION_TOKENS: &[&str] = &[
@@ -45,8 +58,29 @@ pub(super) const MUTATION_TOKENS: &[&str] = &[
 ];
 
 pub(super) const PURE_READ_VERBS: &[&str] = &[
-    "check", "count", "describe", "explain", "fetch", "find", "get", "inspect", "list", "query",
-    "read", "search", "show", "view",
+    "analyze",
+    "check",
+    "compare",
+    "count",
+    "describe",
+    "explain",
+    "fetch",
+    "find",
+    "get",
+    "info",
+    "inspect",
+    "list",
+    "lookup",
+    "query",
+    "read",
+    "resolve",
+    "retrieve",
+    "search",
+    "show",
+    "summarize",
+    "validate",
+    "view",
+    "whoami",
 ];
 
 pub(super) const NOUN_READ_PREFIXES: &[&str] = &[
@@ -76,37 +110,52 @@ impl ToolHints {
     }
 }
 
-/// Whether `tool` changes anything, and so needs `allow_mutations = true`. The upstream server's
-/// own annotations decide first: `readOnlyHint: true` is a read, `readOnlyHint: false` or
-/// `destructiveHint: true` a mutation. Without them the name decides ([`is_mutating_tool_name`]).
+/// Whether `tool` changes anything, and so needs `allow_mutations = true`.
+///
+/// `readOnlyHint: false` or `destructiveHint: true` make any tool a mutation. Otherwise the name
+/// decides ([`is_mutating_tool_name`]), except that an upstream server's `readOnlyHint: true` may
+/// vouch for a name that is merely unknown (`browser_snapshot`), never for one that names an action.
 pub fn is_mutating_tool(tool: &str, hints: ToolHints) -> bool {
-    match (hints.read_only, hints.destructive) {
-        (Some(read_only), _) => !read_only,
-        (None, Some(true)) => true,
-        (None, _) => is_mutating_tool_name(tool),
-    }
-}
-
-/// Returns `true` when `tool` appears mutating/destructive and requires `allow_mutations = true`.
-pub fn is_mutating_tool_name(tool: &str) -> bool {
-    let bare = tool.rsplit(['.', ':']).next().unwrap_or(tool);
-    let bare_tokens = tokenize_tool_name(bare);
-    let all_tokens = tokenize_tool_name(tool);
-    if all_tokens.iter().any(|t| STRICT_MUTATING_TOKENS.contains(&t.as_str())) {
+    if hints.read_only == Some(false) || hints.destructive == Some(true) {
         return true;
     }
-    if let Some(lead) = bare_tokens.first().map(String::as_str) {
-        if PURE_READ_VERBS.contains(&lead) {
-            let tail_action = bare_tokens
-                .last()
-                .is_some_and(|t| UNAMBIGUOUS_TAIL_MUTATIONS.contains(&t.as_str()));
-            return tail_action;
-        }
-        if NOUN_READ_PREFIXES.contains(&lead) {
-            return all_tokens.iter().any(|t| MUTATION_TOKENS.contains(&t.as_str()));
-        }
+    if !is_mutating_tool_name(tool) {
+        return false;
     }
-    all_tokens.iter().any(|t| MUTATION_TOKENS.contains(&t.as_str()))
+    hints.read_only != Some(true) || names_an_action(tool)
+}
+
+/// Returns `true` unless the name reads as a pure query. Unknown names (`shell`, `call_aws`,
+/// `browser_click`, `terminate_instances`) count as mutating: the proxy fails closed.
+pub fn is_mutating_tool_name(tool: &str) -> bool {
+    if names_an_action(tool) {
+        return true;
+    }
+    let bare = tool.rsplit(['.', ':']).next().unwrap_or(tool);
+    let bare_tokens = tokenize_tool_name(bare);
+    // Namespaces come first (`graph_query`, `jira_get_issue`): the first verb-like word decides.
+    let is_verb = |t: &str| {
+        PURE_READ_VERBS.contains(&t)
+            || NOUN_READ_PREFIXES.contains(&t)
+            || MUTATION_TOKENS.contains(&t)
+    };
+    let Some(verb) = bare_tokens.iter().map(String::as_str).find(|t| is_verb(t)) else {
+        return true;
+    };
+    if PURE_READ_VERBS.contains(&verb) {
+        return bare_tokens
+            .last()
+            .is_some_and(|t| UNAMBIGUOUS_TAIL_MUTATIONS.contains(&t.as_str()));
+    }
+    if NOUN_READ_PREFIXES.contains(&verb) {
+        return tokenize_tool_name(tool).iter().any(|t| MUTATION_TOKENS.contains(&t.as_str()));
+    }
+    true
+}
+
+/// `true` when a word of the name always means an action (`delete`, `exec`, `replace`, ...).
+fn names_an_action(tool: &str) -> bool {
+    tokenize_tool_name(tool).iter().any(|t| STRICT_MUTATING_TOKENS.contains(&t.as_str()))
 }
 
 pub(super) fn tokenize_tool_name(tool: &str) -> Vec<String> {

@@ -245,3 +245,40 @@ fn invalid_regexes_are_rejected_when_added_and_reported_but_never_fatal_when_han
     assert_eq!(decision(&hook(root, &bash(root, "aws s3 ls"))), None, "invalid regex is ignored");
     assert_eq!(decision(&hook(root, &bash(root, "kubectl apply -f x"))), Some("deny"));
 }
+
+fn hook_raw(cwd: &Path, stdin: &str) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_anvil"))
+        .args(["hook", "pre-tool-use", "--adapter", "claude"])
+        .current_dir(cwd)
+        .env("NO_COLOR", "1")
+        .env("ANVIL_NO_AUTO_DAEMON", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn anvil hook");
+    child.stdin.as_mut().unwrap().write_all(stdin.as_bytes()).unwrap();
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn a_broken_config_keeps_the_guard_on_its_defaults() {
+    let repo = init_repo();
+    let root = repo.path();
+    for broken in ["\n", "{\"version\": 1,", "{\"security_guard\": {\"cloud\": \"sometimes\"}}"] {
+        fs::write(root.join(".harness/config.json"), broken).unwrap();
+        let out = hook(root, &bash(root, TERMINATE));
+        assert_eq!(decision(&out), Some("deny"), "config {broken:?}: {out}");
+    }
+    let inbox = fs::read_to_string(root.join(".harness/.state/inbox.json")).unwrap_or_default();
+    assert!(inbox.contains("anvil-config"), "the agent is told to fix the config: {inbox}");
+}
+
+#[test]
+fn a_payload_the_hook_cannot_read_asks_instead_of_running_unchecked() {
+    let repo = init_repo();
+    let out = hook_raw(repo.path(), "not json");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let value: Value = serde_json::from_slice(&out.stdout).expect("hook JSON");
+    assert_eq!(decision(&value), Some("ask"), "{value}");
+}

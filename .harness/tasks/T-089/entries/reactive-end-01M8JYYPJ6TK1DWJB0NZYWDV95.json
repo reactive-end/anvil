@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JYYPJ6TK1DWJB0NZYWDV95",
+  "task_id": "T-089",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: MCP proxy treats unknown tools as mutating; Code Mode stops runaway scripts",
+  "files_touched": [],
+  "timestamp": "2026-11-29T06:12:52.962598600Z"
+}

@@ -63,15 +63,35 @@ pub(super) fn next_sequential_task_id(repo: &Path) -> Result<String> {
     next_sequential_task_id_in(repo, None)
 }
 
+/// The next free `T-NNN`. Besides this checkout it looks at every other worktree of the
+/// repository and at the task directories committed on local and remote-tracking branches, so
+/// parallel agents and branches do not hand out the same number.
 pub(super) fn next_sequential_task_id_in(repo: &Path, group: Option<&str>) -> Result<String> {
     let scan_dir = match group {
         Some(g) => tasks_root(repo).join(g),
         None => tasks_root(repo),
     };
+    let mut max_num = max_seq_in_dir(&scan_dir)?;
+    for worktree in git_ids::other_worktrees(repo) {
+        let other = match group {
+            Some(g) => tasks_root(&worktree).join(g),
+            None => tasks_root(&worktree),
+        };
+        max_num = max_num.max(max_seq_in_dir(&other).unwrap_or(0));
+    }
+    max_num = max_num.max(git_ids::max_seq_on_branches(repo, group));
+    let prefix = group.map_or_else(String::new, |g| format!("{g}/"));
+    let mut next = max_num.saturating_add(1).max(1);
+    while task_dir(repo, &format!("{prefix}T-{next:03}")).exists() {
+        next = next.saturating_add(1);
+    }
+    Ok(format!("{prefix}T-{next:03}"))
+}
+
+fn max_seq_in_dir(dir: &Path) -> Result<u32> {
     let mut max_num = 0u32;
-    if scan_dir.is_dir() {
-        let rd = fs::read_dir(&scan_dir)
-            .with_context(|| format!("failed to read {}", scan_dir.display()))?;
+    if dir.is_dir() {
+        let rd = fs::read_dir(dir).with_context(|| format!("failed to read {}", dir.display()))?;
         for entry in rd.flatten() {
             if let Some(name) = entry.file_name().to_str()
                 && let Some(num) = parse_short_seq_id(name)
@@ -80,12 +100,7 @@ pub(super) fn next_sequential_task_id_in(repo: &Path, group: Option<&str>) -> Re
             }
         }
     }
-    let prefix = group.map_or_else(String::new, |g| format!("{g}/"));
-    let mut next = max_num.saturating_add(1).max(1);
-    while task_dir(repo, &format!("{prefix}T-{next:03}")).exists() {
-        next = next.saturating_add(1);
-    }
-    Ok(format!("{prefix}T-{next:03}"))
+    Ok(max_num)
 }
 
 pub(super) fn parse_short_seq_id(id: &str) -> Option<u32> {

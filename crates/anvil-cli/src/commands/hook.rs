@@ -42,6 +42,7 @@ use anvil_memory::MemoryEngine;
 use anvil_tasks::resolve_author_fast;
 use serde_json::Value;
 
+use crate::commands::ExitCodeError;
 use crate::commands::prompt::assist;
 use crate::daemon::protocol::{DaemonRequest, DaemonResponse};
 use crate::daemon::try_request;
@@ -73,24 +74,110 @@ fn install_git_hook(root: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Exit status that makes the agent host block the tool call and show stderr to the model.
+const BLOCKING_EXIT_CODE: i32 = 2;
+
 /// Executes `anvil hook <event> --adapter <antigravity|claude>`.
+///
+/// `PreToolUse` fails closed: when the hook cannot evaluate a call (unreadable payload, internal
+/// error, panic) the user is asked to confirm instead of the call running unchecked. A host treats
+/// any exit status other than 2 as non-blocking, so an error must never surface as a plain failure.
 pub fn execute(root: &Path, event_raw: &str, adapter_raw: &str) -> Result<()> {
     if event_raw.eq_ignore_ascii_case("install-git") {
         return install_git_hook(root);
     }
-    let started = Instant::now();
     let adapter = AdapterKind::parse(adapter_raw)?;
     let event = HookEvent::parse(event_raw)?;
+    if event == HookEvent::PreToolUse {
+        install_blocking_panic_hook();
+    }
     let mut raw_stdin = String::new();
-    io::stdin().read_to_string(&mut raw_stdin)?;
+    let result = io::stdin()
+        .read_to_string(&mut raw_stdin)
+        .map_err(anyhow::Error::from)
+        .and_then(|_| run_hook(root, event, adapter, &raw_stdin));
+    match result {
+        Err(err) if event == HookEvent::PreToolUse => fail_closed(root, adapter, &err),
+        other => other,
+    }
+}
 
+/// A panic in `PreToolUse` exits with the blocking status: with `panic = "abort"` the process
+/// would otherwise end with a status the host ignores and the call would run unchecked.
+fn install_blocking_panic_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        eprintln!("anvil hook could not evaluate this tool call (internal error: {info}); blocked");
+        std::process::exit(BLOCKING_EXIT_CODE);
+    }));
+}
+
+/// Asks the user to confirm a tool call the hook could not evaluate.
+fn fail_closed(root: &Path, adapter: AdapterKind, err: &anyhow::Error) -> Result<()> {
+    error_log::log_hook_error(root, "PreToolUse", &format!("{err:#}"));
+    let outcome = HookOutcome::ask(format!(
+        "Anvil could not evaluate this tool call, so the security guard did not run ({err:#}). \
+         Confirm only if the call is safe."
+    ));
+    let rendered = match adapter {
+        AdapterKind::Antigravity => {
+            antigravity::render_output(root, HookEvent::PreToolUse, &outcome)
+        }
+        AdapterKind::ClaudeCode => {
+            claude_code::render_output(root, HookEvent::PreToolUse, &outcome)
+        }
+    };
+    match rendered.and_then(|value| Ok(serde_json::to_string(&value)?)) {
+        Ok(text) => {
+            println!("{text}");
+            Ok(())
+        }
+        Err(render_err) => Err(ExitCodeError::with_message(
+            BLOCKING_EXIT_CODE,
+            format!(
+                "anvil hook could not evaluate this tool call ({err:#}; {render_err:#}); blocked"
+            ),
+        )
+        .into()),
+    }
+}
+
+/// Loads the repository config. An invalid file must not switch the guards off, so the hook keeps
+/// running on the defaults and tells the agent what to fix. `PreToolUse` output carries no context,
+/// so there the warning goes to the inbox and reaches the agent with the next tool result.
+fn load_hook_config(root: &Path, event: HookEvent) -> (AnvilConfig, Option<InboxMessage>) {
+    match AnvilConfig::load_or_default(root) {
+        Ok(config) => (config, None),
+        Err(err) => {
+            error_log::log_hook_error(root, "config", &format!("{err:#}"));
+            let warning = InboxMessage::new(
+                "anvil-config",
+                MessageLevel::Error,
+                format!(
+                    "{err:#}. Anvil hooks run on the default settings until \
+                     `.harness/config.json` is valid JSON again; fix it before other work."
+                ),
+                Some(".harness/config.json".to_owned()),
+            );
+            if event != HookEvent::PreToolUse {
+                return (AnvilConfig::default(), Some(warning));
+            }
+            if let Err(push_err) = anvil_adapters::inbox::push_messages(root, &[warning]) {
+                error_log::log_hook_error(root, "config", &format!("{push_err:#}"));
+            }
+            (AnvilConfig::default(), None)
+        }
+    }
+}
+
+fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str) -> Result<()> {
+    let started = Instant::now();
     let input = match adapter {
-        AdapterKind::Antigravity => antigravity::parse_input(&raw_stdin, Some(event))?,
-        AdapterKind::ClaudeCode => claude_code::parse_input(&raw_stdin, Some(event))?,
+        AdapterKind::Antigravity => antigravity::parse_input(raw_stdin, Some(event))?,
+        AdapterKind::ClaudeCode => claude_code::parse_input(raw_stdin, Some(event))?,
     };
     let (effective_root, _) =
         resolve_hook_targets(root, input.cwd.as_deref(), input.tool_input.as_ref());
-    let config = AnvilConfig::load_or_default(&effective_root)?;
+    let (config, config_warning) = load_hook_config(&effective_root, event);
 
     capture_session_baselines(&effective_root, &config, &input);
     if event == HookEvent::UserPromptSubmit {
@@ -98,7 +185,7 @@ pub fn execute(root: &Path, event_raw: &str, adapter_raw: &str) -> Result<()> {
         search_guard::clear_turn(&effective_root);
     }
     let mut user_tip = None;
-    let outcome = match event {
+    let mut outcome = match event {
         HookEvent::SessionStart => handle_session_start(&effective_root, &config),
         HookEvent::UserPromptSubmit | HookEvent::PreInvocation => {
             if effective_root.join(".harness").is_dir() {
@@ -115,11 +202,12 @@ pub fn execute(root: &Path, event_raw: &str, adapter_raw: &str) -> Result<()> {
         HookEvent::PreToolUse => handle_pre_tool_use(&effective_root, &config, &input, adapter),
         HookEvent::PostToolUse => handle_post_tool_use(&effective_root, &config, &input),
         HookEvent::Stop => {
-            let bypass = should_bypass_stop(&raw_stdin);
+            let bypass = should_bypass_stop(raw_stdin);
             handle_stop(&effective_root, &config, &input, bypass, adapter)
         }
     };
 
+    outcome.messages.extend(config_warning);
     let rendered = match adapter {
         AdapterKind::Antigravity => antigravity::render_output(&effective_root, event, &outcome)?,
         AdapterKind::ClaudeCode => claude_code::render_output(&effective_root, event, &outcome)?,

@@ -1,0 +1,6 @@
+{
+  "task_id": "T-087",
+  "created_by": "reactive-end",
+  "request": "Memory redactor catches prefixed keys and JSON, purge command, sync survives bad chunks",
+  "created_at": "2026-11-29T06:03:35.385855Z"
+}

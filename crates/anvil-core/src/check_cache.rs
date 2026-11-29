@@ -29,6 +29,27 @@ const MANIFEST_FILES: [&str; 14] = [
     "build.gradle",
     "project.godot",
 ];
+/// Files outside the changed set whose content still decides what a typecheck or test run says:
+/// lockfiles (installed dependencies) and toolchain pins.
+const ENVIRONMENT_FILES: [&str; 17] = [
+    "Cargo.lock",
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "bun.lockb",
+    "poetry.lock",
+    "uv.lock",
+    "requirements.txt",
+    "composer.lock",
+    "pubspec.lock",
+    "gradle.lockfile",
+    "go.sum",
+    "rust-toolchain.toml",
+    "rust-toolchain",
+    ".nvmrc",
+    ".tool-versions",
+];
 
 /// Cached result of a Tier 1 verification pass keyed by content-addressed scope hash.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,7 +77,11 @@ pub fn compute_scope_key(
 }
 
 /// Computes a deterministic `blake3` hex digest over sorted `(rel_path, blake3_bytes)` for
-/// `scope_files`, root manifests, subrepo manifests, promoted ratchet rules, and `extra_salt`.
+/// `scope_files`, root and subrepo manifests and lockfiles, toolchain pins, `.harness/config.json`,
+/// promoted ratchet rules, the `HEAD` commit, the Anvil version, and `extra_salt`.
+///
+/// `HEAD` stands for every clean file: the typecheck covers the whole project, so a pull or a
+/// checkout that changes files outside the dirty set must not reuse an earlier pass.
 pub fn compute_scope_key_with_subrepos(
     repo_root: &Path,
     scope_files: &[String],
@@ -67,18 +92,23 @@ pub fn compute_scope_key_with_subrepos(
     let subrepos = normalize_subrepos(subrepo_paths);
 
     let mut hasher = blake3::Hasher::new();
-    hasher.update(b"anvil-tier1-cache-v1\0salt:");
+    hasher.update(b"anvil-tier1-cache-v2\0salt:");
     hasher.update(extra_salt.as_bytes());
+    hasher.update(b"\0version:");
+    hasher.update(env!("CARGO_PKG_VERSION").as_bytes());
+    hasher.update(b"\0head:");
+    hasher.update(crate::git::head_commit(repo_root).unwrap_or_default().as_bytes());
     hasher.update(b"\0");
+    hash_named_file(&mut hasher, b"config:", repo_root, ".harness/config.json")?;
 
     for rel in &normalized {
         hash_named_file(&mut hasher, b"file:", repo_root, rel)?;
     }
-    for manifest in MANIFEST_FILES {
+    for manifest in MANIFEST_FILES.iter().chain(&ENVIRONMENT_FILES) {
         hash_named_file(&mut hasher, b"manifest:", repo_root, manifest)?;
     }
     for sub in &subrepos {
-        for manifest in MANIFEST_FILES {
+        for manifest in MANIFEST_FILES.iter().chain(&ENVIRONMENT_FILES) {
             let sub_manifest = format!("{sub}/{manifest}");
             hash_named_file(&mut hasher, b"submanifest:", repo_root, &sub_manifest)?;
         }

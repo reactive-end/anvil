@@ -46,6 +46,13 @@ impl RegistryFetcher for LiveRegistryFetcher {
     }
 
     fn fetch_vulnerabilities(&self, specs: &[DependencySpec]) -> FxHashMap<usize, Vec<String>> {
+        crate::osv::query_osv_batch(specs).unwrap_or_default()
+    }
+
+    fn try_fetch_vulnerabilities(
+        &self,
+        specs: &[DependencySpec],
+    ) -> Result<FxHashMap<usize, Vec<String>>> {
         crate::osv::query_osv_batch(specs)
     }
 
@@ -83,7 +90,11 @@ impl AuditOptions {
     /// Loads `deps_max_age_months` from `.harness/config.json` (falling back to 24 months).
     pub fn from_repo(repo_root: &Path) -> Result<Self> {
         let cfg = AnvilConfig::load_or_default(repo_root)?;
-        Ok(Self { max_age_months: cfg.deps_max_age_months, ..Self::default() })
+        Ok(Self {
+            max_age_months: cfg.deps_max_age_months,
+            check_osv: cfg.deps_check_osv,
+            ..Self::default()
+        })
     }
 }
 
@@ -162,6 +173,7 @@ pub fn audit_manifests(
         max_age_months: options.max_age_months,
         findings: Vec::new(),
         errors: Vec::new(),
+        vulnerability_lookup_error: None,
     };
 
     let mut resolved: Vec<Option<PackageHealthInfo>> = vec![None; specs.len()];
@@ -179,8 +191,10 @@ pub fn audit_manifests(
 
     apply_fetched_misses(&specs, &misses, fetcher, now, &mut cache, &mut resolved, &mut report);
 
-    if options.check_osv {
-        merge_osv_vulnerabilities(&specs, &mut resolved, fetcher);
+    if options.check_osv
+        && let Err(err) = merge_osv_vulnerabilities(&specs, &mut resolved, fetcher)
+    {
+        report.vulnerability_lookup_error = Some(format!("{err:#}"));
     }
 
     for (spec, maybe_info) in specs.iter().zip(resolved) {
@@ -239,10 +253,10 @@ fn merge_osv_vulnerabilities(
     specs: &[DependencySpec],
     resolved: &mut [Option<PackageHealthInfo>],
     fetcher: &dyn RegistryFetcher,
-) {
-    let vulns_map = fetcher.fetch_vulnerabilities(specs);
+) -> Result<()> {
+    let vulns_map = fetcher.try_fetch_vulnerabilities(specs)?;
     if vulns_map.is_empty() {
-        return;
+        return Ok(());
     }
     let mut all_ids: Vec<String> = vulns_map.values().flatten().cloned().collect();
     all_ids.sort();
@@ -265,6 +279,7 @@ fn merge_osv_vulnerabilities(
             }
         }
     }
+    Ok(())
 }
 
 fn collect_unique_specs(repo_root: &Path, manifests: &[PathBuf]) -> Result<Vec<DependencySpec>> {
