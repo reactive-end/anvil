@@ -16,6 +16,7 @@ use crate::model::{TaskEntry, TaskMeta, TaskStatus};
 use crate::progress::{ProgressUpdate, write_task_progress_md};
 use crate::{atomic_write_json, read_json_file};
 
+mod git_ids;
 mod ids;
 mod migrate;
 
@@ -133,7 +134,9 @@ pub(crate) fn create_task_meta_in_group(
     let clean_author = sanitize_author(author);
     let clean_group = group.map(sanitize_group_name).transpose()?;
     let now = Utc::now();
-    let lock_path = repo.join(".harness/.state/tasks-id.lock");
+    // Shared by every worktree of the repository, so parallel agents allocate one at a time.
+    let lock_path = git_ids::shared_lock_path(repo)
+        .unwrap_or_else(|| repo.join(".harness/.state/tasks-id.lock"));
 
     with_file_lock(&lock_path, ID_LOCK_TIMEOUT_MS, || {
         let task_id = resolve_new_task_id(repo, clean_group.as_deref(), explicit_id)?;
