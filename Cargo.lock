@@ -147,6 +147,7 @@ dependencies = [
  "anvil-deps",
  "anvil-docs",
  "anvil-graph",
+ "anvil-hooks",
  "anvil-mcp",
  "anvil-memory",
  "anvil-prereqs",
@@ -241,6 +242,20 @@ dependencies = [
  "postcard",
  "rayon",
  "rustc-hash",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "anvil-hooks"
+version = "0.4.0"
+dependencies = [
+ "anvil-adapters",
+ "anvil-core",
+ "anvil-graph",
+ "anyhow",
+ "chrono",
  "serde",
  "serde_json",
  "tempfile",

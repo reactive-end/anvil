@@ -21,6 +21,7 @@ ulid.workspace = true
 anvil-core.workspace = true
 anvil-ast.workspace = true
 anvil-graph.workspace = true
+anvil-hooks.workspace = true
 anvil-memory.workspace = true
 anvil-mcp.workspace = true
 anvil-tasks.workspace = true

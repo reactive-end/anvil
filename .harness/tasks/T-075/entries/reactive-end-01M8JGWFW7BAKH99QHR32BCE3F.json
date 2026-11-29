@@ -1,0 +1,29 @@
+{
+  "entry_id": "01M8JGWFW7BAKH99QHR32BCE3F",
+  "task_id": "T-075",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "refactor/hooks-crate",
+  "summary": "Pure hook and guard logic lives in the new anvil-hooks crate (shell parsing and risk rules, Security Guard, role rules, payload helpers, executors, session scope, media sniffing, hook error log; 70 unit tests). The hook dispatcher, subcommand definitions, init, MCP proxy, GDScript analyzer, tasks command, adapters sync, prompt UI, task ledger, Sonar, config and Laravel extractor are split by responsibility: no source file is over 500 lines (29 still over the 350 soft budget). README lists 14 crates; harness subrepos include anvil-hooks. Behavior unchanged: workspace clippy and tests pass.",
+  "files_touched": [
+    "Cargo.lock",
+    "Cargo.toml",
+    "README.md",
+    "crates/anvil-cli/Cargo.toml",
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-hooks/Cargo.toml",
+    "crates/anvil-hooks/src/lib.rs",
+    "crates/anvil-hooks/src/payload.rs",
+    "crates/anvil-hooks/src/roles.rs",
+    "crates/anvil-hooks/src/roles/orchestrator_cmds.rs",
+    "crates/anvil-hooks/src/roles/writes.rs",
+    "crates/anvil-hooks/src/roles_shell.rs",
+    "crates/anvil-hooks/src/shell/cloud/containers.rs",
+    "crates/anvil-hooks/src/shell/cloud/infra.rs",
+    "crates/anvil-hooks/src/shell/cloud/tests.rs",
+    "crates/anvil-hooks/src/shell/destructive.rs",
+    "crates/anvil-hooks/src/shell/destructive/sql.rs",
+    "crates/anvil-hooks/src/token_guard_media.rs"
+  ],
+  "timestamp": "2026-11-29T02:07:00.524410400Z"
+}

@@ -16,6 +16,12 @@ use crate::model::{TaskEntry, TaskMeta, TaskStatus};
 use crate::progress::{ProgressUpdate, write_task_progress_md};
 use crate::{atomic_write_json, read_json_file};
 
+mod ids;
+mod migrate;
+
+pub use ids::*;
+pub use migrate::*;
+
 const ID_LOCK_TIMEOUT_MS: u64 = 5000;
 
 /// Returns `.harness/tasks`.
@@ -77,41 +83,6 @@ pub fn validate_task_id_path(task_id: &str) -> Result<String> {
 pub fn start_task(repo: &Path, request: &str) -> Result<TaskMeta> {
     let author = resolve_author(repo)?;
     start_task_as(repo, &author, request)
-}
-
-/// Compares two task IDs naturally across optional groups (`T-002 < T-010`, `voz/F002 < voz/F038`).
-pub fn compare_task_ids(a: &str, b: &str) -> Ordering {
-    let (ga, ca) = split_group_and_code(a);
-    let (gb, cb) = split_group_and_code(b);
-    ga.cmp(&gb)
-        .then_with(|| {
-            let (pa, na) = split_id_prefix_num(ca);
-            let (pb, nb) = split_id_prefix_num(cb);
-            pa.cmp(pb).then_with(|| match (na, nb) {
-                (Some(x), Some(y)) => x.cmp(&y),
-                (None, Some(_)) => Ordering::Less,
-                (Some(_), None) => Ordering::Greater,
-                (None, None) => Ordering::Equal,
-            })
-        })
-        .then_with(|| a.cmp(b))
-}
-
-fn split_group_and_code(id: &str) -> (Option<&str>, &str) {
-    match id.split_once('/') {
-        Some((g, code)) => (Some(g), code),
-        None => (None, id),
-    }
-}
-
-fn split_id_prefix_num(id: &str) -> (&str, Option<u64>) {
-    let digit_start = id.rfind(|c: char| !c.is_ascii_digit()).map_or(0, |i| i + 1);
-    if digit_start < id.len()
-        && let Ok(num) = id[digit_start..].parse::<u64>()
-    {
-        return (&id[..digit_start], Some(num));
-    }
-    (id, None)
 }
 
 /// Creates a new task attributed to `author` with the next short sequential ID (`T-001`, ...).
@@ -181,77 +152,6 @@ pub(crate) fn create_task_meta_in_group(
         atomic_write_json(&dir.join("meta.json"), &meta)?;
         Ok(meta)
     })
-}
-
-fn resolve_new_task_id(
-    repo: &Path,
-    group: Option<&str>,
-    explicit_id: Option<&str>,
-) -> Result<String> {
-    match explicit_id {
-        Some(raw) => {
-            let clean = sanitize_explicit_id(raw)?;
-            let full = match group {
-                Some(g) => format!("{g}/{clean}"),
-                None => clean,
-            };
-            let valid = validate_task_id_path(&full)?;
-            if task_dir(repo, &valid).join("meta.json").exists() {
-                bail!("task `{valid}` already exists");
-            }
-            Ok(valid)
-        }
-        None => next_sequential_task_id_in(repo, group),
-    }
-}
-
-fn next_sequential_task_id(repo: &Path) -> Result<String> {
-    next_sequential_task_id_in(repo, None)
-}
-
-fn next_sequential_task_id_in(repo: &Path, group: Option<&str>) -> Result<String> {
-    let scan_dir = match group {
-        Some(g) => tasks_root(repo).join(g),
-        None => tasks_root(repo),
-    };
-    let mut max_num = 0u32;
-    if scan_dir.is_dir() {
-        let rd = fs::read_dir(&scan_dir)
-            .with_context(|| format!("failed to read {}", scan_dir.display()))?;
-        for entry in rd.flatten() {
-            if let Some(name) = entry.file_name().to_str()
-                && let Some(num) = parse_short_seq_id(name)
-            {
-                max_num = max_num.max(num);
-            }
-        }
-    }
-    let prefix = group.map_or_else(String::new, |g| format!("{g}/"));
-    let mut next = max_num.saturating_add(1).max(1);
-    while task_dir(repo, &format!("{prefix}T-{next:03}")).exists() {
-        next = next.saturating_add(1);
-    }
-    Ok(format!("{prefix}T-{next:03}"))
-}
-
-fn parse_short_seq_id(id: &str) -> Option<u32> {
-    let digits = id.strip_prefix("T-")?;
-    (!digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
-        .then(|| digits.parse::<u32>().ok())
-        .flatten()
-}
-
-fn sanitize_explicit_id(raw: &str) -> Result<String> {
-    let clean: String = raw
-        .trim()
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') { c } else { '-' })
-        .collect();
-    let trimmed = clean.trim_matches('-');
-    if trimmed.is_empty() {
-        bail!("task ID `{raw}` must contain alphanumeric characters");
-    }
-    Ok(trimmed.to_owned())
 }
 
 /// Appends an immutable progress entry for `task_id` attributed to the resolved author.
@@ -444,98 +344,6 @@ pub fn list_tasks(repo: &Path) -> Result<Vec<TaskMeta>> {
     }
     metas.sort_by(|a, b| compare_task_ids(&a.task_id, &b.task_id));
     Ok(metas)
-}
-
-/// Renames legacy `T-YYYYMMDD-<ULID>` task folders chronologically to short codes (`T-001`, ...).
-pub fn migrate_legacy_task_ids(repo: &Path) -> Result<Vec<(String, String)>> {
-    let root = tasks_root(repo);
-    if !root.is_dir() {
-        return Ok(Vec::new());
-    }
-    let lock_path = repo.join(".harness/.state/tasks-id.lock");
-    let renamed = with_file_lock(&lock_path, ID_LOCK_TIMEOUT_MS, || {
-        let mut legacy = collect_legacy_metas(&root)?;
-        legacy.sort_by(|a, b| {
-            a.created_at.cmp(&b.created_at).then_with(|| a.task_id.cmp(&b.task_id))
-        });
-        let mut pairs = Vec::with_capacity(legacy.len());
-        for meta in legacy {
-            let new_id = migrate_one_legacy_dir(repo, &meta)?;
-            pairs.push((meta.task_id, new_id));
-        }
-        Ok(pairs)
-    })?;
-    if !renamed.is_empty() {
-        update_active_task_after_migration(repo, &renamed);
-        let _ = crate::builder::build_root_tasks_json(repo)?;
-    }
-    Ok(renamed)
-}
-
-fn update_active_task_after_migration(repo: &Path, renamed: &[(String, String)]) {
-    let lock = crate::active::active_task_lock_path(repo);
-    let _ = with_file_lock(&lock, 2_000, || {
-        if let Ok(Some(mut active)) = crate::active::load_active_task_unlocked(repo)
-            && let Some((_, new_id)) = renamed.iter().find(|(old, _)| old == &active.task_id)
-        {
-            active.task_id = new_id.clone();
-            let _ = crate::active::save_active_task_unlocked(repo, &active);
-        }
-        Ok(())
-    });
-}
-
-fn collect_legacy_metas(root: &Path) -> Result<Vec<TaskMeta>> {
-    let mut out = Vec::new();
-    for entry in
-        fs::read_dir(root).with_context(|| format!("failed to read {}", root.display()))?.flatten()
-    {
-        let dir = entry.path();
-        if !dir.is_dir() || !dir.join("meta.json").is_file() {
-            continue;
-        }
-        if entry.file_name().to_str().is_some_and(is_legacy_task_id) {
-            out.push(read_json_file::<TaskMeta>(&dir.join("meta.json"))?);
-        }
-    }
-    Ok(out)
-}
-
-fn is_legacy_task_id(id: &str) -> bool {
-    let Some(rest) = id.strip_prefix("T-") else {
-        return false;
-    };
-    let Some((date, ulid)) = rest.split_once('-') else {
-        return false;
-    };
-    date.len() == 8
-        && date.bytes().all(|b| b.is_ascii_digit())
-        && ulid.len() >= 8
-        && ulid.bytes().all(|b| b.is_ascii_alphanumeric())
-}
-
-fn migrate_one_legacy_dir(repo: &Path, meta: &TaskMeta) -> Result<String> {
-    let new_id = next_sequential_task_id(repo)?;
-    let old_dir = task_dir(repo, &meta.task_id);
-    let mut updated_meta = meta.clone();
-    updated_meta.task_id = new_id.clone();
-    atomic_write_json(&old_dir.join("meta.json"), &updated_meta)?;
-
-    let entries_dir = old_dir.join("entries");
-    if entries_dir.is_dir() {
-        for item in fs::read_dir(&entries_dir)?.flatten() {
-            let p = item.path();
-            if p.extension().and_then(|e| e.to_str()) == Some("json") {
-                let mut e: TaskEntry = read_json_file(&p)?;
-                e.task_id = new_id.clone();
-                atomic_write_json(&p, &e)?;
-            }
-        }
-    }
-    fs::rename(&old_dir, task_dir(repo, &new_id))
-        .with_context(|| format!("failed to rename {} -> {new_id}", old_dir.display()))?;
-    let _ = write_task_progress_md(repo, &new_id);
-    Ok(new_id)
 }
 
 fn normalize_files(files: &[String]) -> Vec<String> {

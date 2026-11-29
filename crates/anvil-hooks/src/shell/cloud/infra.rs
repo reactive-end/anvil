@@ -76,19 +76,19 @@ fn first_word_is(args: &[String], opts: &[&str], verbs: &[&str]) -> bool {
     Parsed::new(args, opts).words.first().is_some_and(|w| verbs.contains(w))
 }
 
-pub(super) fn describe_cdk(args: &[String]) -> Option<Risk> {
+pub fn describe_cdk(args: &[String]) -> Option<Risk> {
     first_word_is(args, CDK_OPTS, &["destroy"]).then_some(IAC_DESTROY)
 }
 
-pub(super) fn describe_sam(args: &[String]) -> Option<Risk> {
+pub fn describe_sam(args: &[String]) -> Option<Risk> {
     first_word_is(args, SAM_OPTS, &["delete"]).then_some(IAC_DESTROY)
 }
 
-pub(super) fn describe_serverless(args: &[String]) -> Option<Risk> {
+pub fn describe_serverless(args: &[String]) -> Option<Risk> {
     first_word_is(args, SERVERLESS_OPTS, &["remove"]).then_some(IAC_DESTROY)
 }
 
-pub(super) fn describe_kubectl(args: &[String]) -> Option<Risk> {
+pub fn describe_kubectl(args: &[String]) -> Option<Risk> {
     let p = Parsed::new(args, KUBECTL_OPTS);
     let destructive = match p.word(0) {
         "delete" | "drain" => !p.dry_run(),
@@ -98,13 +98,13 @@ pub(super) fn describe_kubectl(args: &[String]) -> Option<Risk> {
     destructive.then_some(K8S_DELETE)
 }
 
-pub(super) fn describe_helm(args: &[String]) -> Option<Risk> {
+pub fn describe_helm(args: &[String]) -> Option<Risk> {
     let p = Parsed::new(args, HELM_OPTS);
     (matches!(p.word(0), "uninstall" | "delete" | "del" | "un") && !p.dry_run())
         .then_some(HELM_DELETE)
 }
 
-pub(super) fn describe_terraform(args: &[String]) -> Option<Risk> {
+pub fn describe_terraform(args: &[String]) -> Option<Risk> {
     let mut p = Parsed::new(args, &[]);
     let lead = p.words.iter().take_while(|w| matches!(**w, "run-all" | "run")).count();
     p.words.drain(..lead);
@@ -119,7 +119,7 @@ pub(super) fn describe_terraform(args: &[String]) -> Option<Risk> {
     }
 }
 
-pub(super) fn describe_pulumi(args: &[String]) -> Option<Risk> {
+pub fn describe_pulumi(args: &[String]) -> Option<Risk> {
     let p = Parsed::new(args, PULUMI_OPTS);
     let destructive =
         p.word(0) == "destroy" || (p.word(0) == "stack" && matches!(p.word(1), "rm" | "remove"));
@@ -127,7 +127,7 @@ pub(super) fn describe_pulumi(args: &[String]) -> Option<Risk> {
 }
 
 /// `sls` is also the PowerShell alias of `Select-String`, so only a bare `sls remove` counts.
-pub(super) fn describe_sls(inv: &Invocation) -> Option<Risk> {
+pub fn describe_sls(inv: &Invocation) -> Option<Risk> {
     let p = Parsed::new(&inv.args, SERVERLESS_OPTS);
     (!inv.fed_by_pipe && p.words == ["remove"]).then_some(IAC_DESTROY)
 }

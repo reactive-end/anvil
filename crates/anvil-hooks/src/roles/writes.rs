@@ -2,7 +2,7 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use crate::commands::hook::shell::expand::{Invocation, expand};
+use crate::shell::expand::{Invocation, expand};
 
 use super::cmdlets::powershell_writes;
 

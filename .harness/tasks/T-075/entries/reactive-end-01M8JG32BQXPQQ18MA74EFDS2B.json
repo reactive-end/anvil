@@ -1,0 +1,28 @@
+{
+  "entry_id": "01M8JG32BQXPQQ18MA74EFDS2B",
+  "task_id": "T-075",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "refactor/hooks-crate",
+  "summary": "New crate anvil-hooks holds the pure hook logic: shell parser/expander and risk rules, security guard, role rules, payload helpers, executors, session scope, media sniffing, hook error log. anvil-cli re-exports them in commands/hook.rs; daemon-, IO- and command-dependent parts (gates, token_guard, search_guard, task_auto, backend_db, docs_watch) stay. Workspace clippy and tests pass; 70 unit tests now run in anvil-hooks.",
+  "files_touched": [
+    "Cargo.lock",
+    "Cargo.toml",
+    "crates/anvil-cli/Cargo.toml",
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-hooks/Cargo.toml",
+    "crates/anvil-hooks/src/lib.rs",
+    "crates/anvil-hooks/src/payload.rs",
+    "crates/anvil-hooks/src/roles.rs",
+    "crates/anvil-hooks/src/roles/orchestrator_cmds.rs",
+    "crates/anvil-hooks/src/roles/writes.rs",
+    "crates/anvil-hooks/src/roles_shell.rs",
+    "crates/anvil-hooks/src/shell/cloud/containers.rs",
+    "crates/anvil-hooks/src/shell/cloud/infra.rs",
+    "crates/anvil-hooks/src/shell/cloud/tests.rs",
+    "crates/anvil-hooks/src/shell/destructive.rs",
+    "crates/anvil-hooks/src/shell/destructive/sql.rs",
+    "crates/anvil-hooks/src/token_guard_media.rs"
+  ],
+  "timestamp": "2026-11-29T01:53:07.484937500Z"
+}

@@ -1,5 +1,5 @@
 use super::*;
-use crate::commands::hook::shell::expand::expand;
+use crate::shell::expand::expand;
 
 fn risk(cmd: &str) -> Option<Risk> {
     expand(cmd).invocations.iter().find_map(describe)

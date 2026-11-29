@@ -37,7 +37,7 @@ const CONTAINER_PRUNE: Risk =
 const CONTAINER_FORCE_RM: Risk =
     Risk::new(GuardCategory::Containers, "force-removing containers or images");
 
-pub(super) fn describe_docker(args: &[String]) -> Option<Risk> {
+pub fn describe_docker(args: &[String]) -> Option<Risk> {
     let p = Parsed::new(args, DOCKER_OPTS);
     match p.word(0) {
         "compose" => describe_compose(&Parsed::new(args, COMPOSE_OPTS), 1),
@@ -65,6 +65,6 @@ fn describe_compose(p: &Parsed, sub_idx: usize) -> Option<Risk> {
 }
 
 /// `docker-compose` and `podman-compose` binaries: the sub-command is the first word.
-pub(super) fn describe_standalone_compose(args: &[String]) -> Option<Risk> {
+pub fn describe_standalone_compose(args: &[String]) -> Option<Risk> {
     describe_compose(&Parsed::new(args, COMPOSE_OPTS), 0)
 }

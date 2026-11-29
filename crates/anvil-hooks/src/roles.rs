@@ -20,8 +20,8 @@ use super::shell::targets::is_scratch_path;
 use writes::{clean, written_paths};
 
 mod cmdlets;
-pub(super) mod orchestrator_cmds;
-pub(super) mod writes;
+pub mod orchestrator_cmds;
+pub mod writes;
 
 const EXECUTOR_FORBIDDEN_TOOLS: &[&str] = &[
     "Agent",

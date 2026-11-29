@@ -271,7 +271,7 @@ fn describe_database(inv: &Invocation) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::commands::hook::shell::expand::expand;
+    use crate::shell::expand::expand;
 
     fn category(cmd: &str) -> Option<GuardCategory> {
         let root = Path::new("/home/ada/repo");

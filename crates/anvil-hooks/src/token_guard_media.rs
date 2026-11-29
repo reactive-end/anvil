@@ -7,7 +7,7 @@ use std::path::Path;
 const SNIFF_BYTES: usize = 8192;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum FileKind {
+pub enum FileKind {
     Pdf,
     Image,
     AudioVideo,
@@ -16,7 +16,7 @@ pub(super) enum FileKind {
 }
 
 /// Classifies a file by lowercase extension first, falling back to magic bytes / NUL detection.
-pub(super) fn classify_file_kind(path: &Path) -> FileKind {
+pub fn classify_file_kind(path: &Path) -> FileKind {
     kind_from_extension(path).unwrap_or_else(|| kind_from_header(path))
 }
 
@@ -76,7 +76,7 @@ fn is_image_magic(buf: &[u8]) -> bool {
 }
 
 /// Parses Claude Code PDF page range specifications (`"1-5"`, `"1,3,5-8"`) into total page count.
-pub(super) fn parse_pdf_page_count(spec: &str) -> Option<usize> {
+pub fn parse_pdf_page_count(spec: &str) -> Option<usize> {
     let trimmed = spec.trim();
     if trimmed.is_empty() {
         return None;
@@ -107,7 +107,7 @@ fn parse_single_page_token(token: &str) -> Option<usize> {
 }
 
 /// Formats byte counts cleanly for human-readable Token Guard messages.
-pub(super) fn format_bytes_human(bytes: u64) -> String {
+pub fn format_bytes_human(bytes: u64) -> String {
     const MB: u64 = 1024 * 1024;
     const KB: u64 = 1024;
     if bytes >= MB {

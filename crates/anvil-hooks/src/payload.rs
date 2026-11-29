@@ -94,10 +94,7 @@ fn extract_raw_file_path(tool_input: Option<&Value>) -> Option<&str> {
     None
 }
 
-pub(super) fn extract_target_file_path(
-    tool_input: Option<&Value>,
-    cwd_root: &Path,
-) -> Option<PathBuf> {
+pub fn extract_target_file_path(tool_input: Option<&Value>, cwd_root: &Path) -> Option<PathBuf> {
     let raw = extract_raw_file_path(tool_input)?;
     let p = PathBuf::from(raw);
     if p.is_absolute() { Some(p) } else { Some(cwd_root.join(p)) }
@@ -228,7 +225,7 @@ fn normalize_bin_name(token: &str) -> String {
         .to_owned()
 }
 
-pub(super) fn strip_tool_namespace(tool_name: Option<&str>) -> Option<&str> {
+pub fn strip_tool_namespace(tool_name: Option<&str>) -> Option<&str> {
     let name = tool_name.map(str::trim).filter(|s| !s.is_empty())?;
     let bare = name.rsplit("__").next().unwrap_or(name);
     Some(bare.rsplit(':').next().unwrap_or(bare))
