@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 68,
-  "updated_at": "2026-11-28T15:02:34.006995200Z",
+  "task_count": 74,
+  "updated_at": "2026-11-29T01:36:43.604485300Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1272,6 +1272,114 @@
       "progress_file": ".harness/tasks/T-068/progress.md",
       "created_at": "2026-11-28T15:00:40.992641800Z",
       "updated_at": "2026-11-28T15:02:34.006995200Z"
+    },
+    {
+      "task_id": "T-069",
+      "request": "Code Mode: wall-clock timeout for pure JS, locked host bridge, sandbox tests",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "Code Mode enforces its timeout on the host with recv_timeout (the VM runs detached because Boa 0.21 has no interrupt), __anvil_call and anvil are read-only, hidden and permanent globals, and the sandbox suite grew from 2 to 7 tests (deadline, bridge tampering, recursion, output, dispatcher errors, non-identifier tools). Boa has no heap limit; memory stays bounded only by the loop, recursion and timeout limits.",
+      "entry_count": 2,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-069/progress.md",
+      "created_at": "2026-11-29T01:21:47.757173200Z",
+      "updated_at": "2026-11-29T01:24:04.302276500Z"
+    },
+    {
+      "task_id": "T-070",
+      "request": "One anvil-allow grammar in anvil-core: [ref] optional everywhere",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "anvil_core::allow_marker holds the one marker grammar (reason required, [ref] optional), the rule aliases and groups, and a comment-line check. Tier 0 (still AST-anchored), Godot, Sonar complexity, duplication and test tampering all use it, and every suggestion spells `anvil-allow(<rule>): <reason> [<ref>]`. Line-based checks now also accept `all` and the other aliases.",
+      "entry_count": 2,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-070/progress.md",
+      "created_at": "2026-11-29T01:24:17.997596600Z",
+      "updated_at": "2026-11-29T01:29:54.664534500Z"
+    },
+    {
+      "task_id": "T-071",
+      "request": "Daemon: blocking accept with a wake-up, reads share the engine lock",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "The daemon blocks in accept instead of polling every 20 ms; Shutdown and an idle watchdog (one sleep per idle period) wake it with a local connection. The engine sits behind an RwLock: reads share it, UpdateFile and a disk reload take it exclusively (reload re-checks under the write lock). The state file holding the token is 0600 on Unix. The token was already CSPRNG-backed (ulid uses rand::rng()). New test covers idle shutdown while blocked in accept.",
+      "entry_count": 2,
+      "files_count": 1,
+      "progress_file": ".harness/tasks/T-071/progress.md",
+      "created_at": "2026-11-29T01:30:01.266977900Z",
+      "updated_at": "2026-11-29T01:33:18.762033800Z"
+    },
+    {
+      "task_id": "T-072",
+      "request": "anvil-mcp: reload the graph and memory on size and content changes, not only directory mtime",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "anvil-mcp reloads graph.bin on a change of mtime, size, or header counts, and resyncs memory on a signature of the chunk files (newest mtime, total size, count) instead of the directory mtime. A new test appends a memory to an existing chunk file: it fails on the old code (the directory mtime does not change on append) and passes now.",
+      "entry_count": 2,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-072/progress.md",
+      "created_at": "2026-11-29T01:33:26.523232700Z",
+      "updated_at": "2026-11-29T01:35:01.877278200Z"
+    },
+    {
+      "task_id": "T-073",
+      "request": "MCP proxy: honor readOnlyHint/destructiveHint before the name heuristic",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "The MCP proxy reads readOnlyHint/destructiveHint from each upstream tools/list entry: readOnlyHint decides when present, destructiveHint true marks a mutation, and only tools without annotations fall back to the name heuristic. proxy_search shows the verdict as `mutating`. Unit test covers hints overriding names both ways and the fallback.",
+      "entry_count": 2,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-073/progress.md",
+      "created_at": "2026-11-29T01:35:08.351796500Z",
+      "updated_at": "2026-11-29T01:36:14.571624300Z"
+    },
+    {
+      "task_id": "T-074",
+      "request": "README crate list and harness config: subrepos and root allowlist match the repo",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "README lists 13 crates with sections for anvil-docs and anvil-prereqs; .harness/config.json subrepos include both crates, and root_allowlist drops package.json, tsconfig.json and src (not in this repo) and adds docs and integrations. anvil doctor passes.",
+      "entry_count": 2,
+      "files_count": 1,
+      "progress_file": ".harness/tasks/T-074/progress.md",
+      "created_at": "2026-11-29T01:36:14.962037500Z",
+      "updated_at": "2026-11-29T01:36:43.604485300Z"
     }
   ]
 }

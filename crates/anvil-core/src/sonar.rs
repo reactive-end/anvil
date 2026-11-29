@@ -11,6 +11,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::allow_marker;
 use crate::traits::{Diagnostic, Severity};
 
 /// Parsed fields from `sonar-project.properties`.
@@ -506,24 +507,10 @@ fn count_char(s: &str, ch: char) -> i32 {
     i32::try_from(s.chars().filter(|&c| c == ch).count()).unwrap_or(0)
 }
 
+/// A comment marker for `rule` on line `idx` or up to three lines above it.
 pub(crate) fn has_allow_comment(lines: &[&str], idx: usize, rule: &str) -> bool {
-    let marker = format!("anvil-allow({rule}):");
     let start = idx.saturating_sub(3);
-    lines[start..=idx].iter().any(|line| {
-        let trimmed = line.trim();
-        let is_comment = trimmed.starts_with("//")
-            || trimmed.starts_with('#')
-            || trimmed.starts_with("/*")
-            || trimmed.starts_with('*');
-        if !is_comment {
-            return false;
-        }
-        let Some((_, rest)) = trimmed.split_once(&marker) else {
-            return false;
-        };
-        let reason = rest.trim().trim_end_matches("*/").trim();
-        reason.chars().filter(|c| !c.is_whitespace()).count() >= 3
-    })
+    lines[start..=idx].iter().any(|line| allow_marker::comment_line_allows(line, rule))
 }
 
 fn is_code_file(rel: &str) -> bool {

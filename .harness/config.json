@@ -85,6 +85,17 @@
       "sonar_enabled": false
     },
     {
+      "name": "anvil-docs",
+      "path": "crates/anvil-docs",
+      "stacks": [
+        "rust"
+      ],
+      "tools": [
+        "cargo"
+      ],
+      "sonar_enabled": false
+    },
+    {
       "name": "anvil-graph",
       "path": "crates/anvil-graph",
       "stacks": [
@@ -109,6 +120,17 @@
     {
       "name": "anvil-memory",
       "path": "crates/anvil-memory",
+      "stacks": [
+        "rust"
+      ],
+      "tools": [
+        "cargo"
+      ],
+      "sonar_enabled": false
+    },
+    {
+      "name": "anvil-prereqs",
+      "path": "crates/anvil-prereqs",
       "stacks": [
         "rust"
       ],
@@ -164,13 +186,12 @@
     "clippy.toml",
     "rustfmt.toml",
     "crates",
-    "package.json",
     "scripts",
     "tasks.json",
     "templates",
     "test",
-    "tsconfig.json",
-    "src"
+    "docs",
+    "integrations"
   ],
   "circuit_breaker_limit": 3,
   "deps_max_age_months": 24,

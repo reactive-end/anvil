@@ -3,7 +3,7 @@
 //! recursion, timeout, and output budgets without flooding the prompt context window.
 
 use std::cell::RefCell;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -57,8 +57,17 @@ struct BridgeCall {
     args: Value,
 }
 
+/// What the VM thread sends the host: a tool call to run, or its final outcome.
+enum VmMessage {
+    Call(BridgeCall),
+    Done(Result<VmOutcome>),
+}
+
+/// The script's return value, the tool calls it made, and their total payload bytes.
+type VmOutcome = (Value, usize, usize);
+
 struct ActiveBridge {
-    req_tx: Sender<BridgeCall>,
+    req_tx: Sender<VmMessage>,
     resp_rx: Receiver<Result<Value>>,
     allowed_tools: Vec<String>,
     calls_executed: usize,
@@ -91,25 +100,27 @@ pub fn execute_script(
     if script.trim().is_empty() {
         bail!("Code Mode script cannot be empty");
     }
-    let (req_tx, req_rx) = mpsc::channel::<BridgeCall>();
+    let (req_tx, req_rx) = mpsc::channel::<VmMessage>();
     let (resp_tx, resp_rx) = mpsc::channel::<Result<Value>>();
     let tools: Vec<String> = allowed_tools.iter().map(|s| (*s).to_owned()).collect();
     let policy_cloned = policy.clone();
     let script_owned = script.to_owned();
+    let deadline = Instant::now() + Duration::from_millis(policy.timeout_ms.max(1));
 
-    let vm_outcome = thread::scope(|scope| {
-        let handle =
-            scope.spawn(move || run_js_vm(&script_owned, tools, req_tx, resp_rx, &policy_cloned));
-        while let Ok(call) = req_rx.recv() {
-            let res = dispatcher.call(&call.tool, call.args);
-            if resp_tx.send(res).is_err() {
-                break;
-            }
-        }
-        handle.join().map_err(|_| anyhow::anyhow!("Code Mode VM thread panicked"))?
-    })?;
-
-    let (value, calls_executed, intermediate_bytes) = vm_outcome;
+    // Detached on purpose: Boa cannot be interrupted, so a script stuck in pure computation is
+    // abandoned at the deadline instead of blocking the caller. Its tool channel closes then, and
+    // the loop and recursion limits still bound it.
+    thread::Builder::new()
+        .name("anvil-codemode-vm".to_owned())
+        .spawn(move || {
+            let done_tx = req_tx.clone();
+            let outcome =
+                run_js_vm(&script_owned, tools, req_tx, resp_rx, &policy_cloned, deadline);
+            let _ = done_tx.send(VmMessage::Done(outcome));
+        })
+        .map_err(|e| anyhow::anyhow!("failed to start the Code Mode VM thread: {e}"))?;
+    let (value, calls_executed, intermediate_bytes) =
+        serve_vm(&req_rx, &resp_tx, dispatcher, deadline, policy.timeout_ms)?;
     let output_bytes = serde_json::to_string(&value).map(|s| s.len()).unwrap_or(0);
     if output_bytes > policy.max_output_bytes {
         bail!(
@@ -128,14 +139,37 @@ pub fn execute_script(
     })
 }
 
+/// Runs the VM's tool calls on this thread until the VM reports its outcome or the deadline passes.
+fn serve_vm(
+    req_rx: &Receiver<VmMessage>,
+    resp_tx: &Sender<Result<Value>>,
+    dispatcher: &mut dyn ToolDispatcher,
+    deadline: Instant,
+    timeout_ms: u64,
+) -> Result<VmOutcome> {
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        match req_rx.recv_timeout(remaining) {
+            Ok(VmMessage::Call(call)) => {
+                let _ = resp_tx.send(dispatcher.call(&call.tool, call.args));
+            }
+            Ok(VmMessage::Done(outcome)) => return outcome,
+            Err(RecvTimeoutError::Timeout) => {
+                bail!("Code Mode execution timed out after {timeout_ms} ms")
+            }
+            Err(RecvTimeoutError::Disconnected) => bail!("Code Mode VM thread panicked"),
+        }
+    }
+}
+
 fn run_js_vm(
     script: &str,
     allowed_tools: Vec<String>,
-    req_tx: Sender<BridgeCall>,
+    req_tx: Sender<VmMessage>,
     resp_rx: Receiver<Result<Value>>,
     policy: &CodeModePolicy,
-) -> Result<(Value, usize, usize)> {
-    let deadline = Instant::now() + Duration::from_millis(policy.timeout_ms.max(1));
+    deadline: Instant,
+) -> Result<VmOutcome> {
     ACTIVE_BRIDGE.with(|cell| {
         *cell.borrow_mut() = Some(ActiveBridge {
             req_tx,
@@ -154,7 +188,8 @@ fn run_js_vm(
     ctx.runtime_limits_mut().set_recursion_limit(policy.max_recursion);
 
     let call_fn = NativeFunction::from_copy_closure(host_call_tool).to_js_function(ctx.realm());
-    ctx.register_global_property(js_string!("__anvil_call"), call_fn, Attribute::all())
+    // Read-only, hidden, and permanent: a script cannot swap the bridge the namespace calls.
+    ctx.register_global_property(js_string!("__anvil_call"), call_fn, Attribute::empty())
         .map_err(|e| anyhow::anyhow!("register bridge failed: {e}"))?;
 
     let prelude = build_anvil_namespace_js(&allowed_tools);
@@ -189,7 +224,7 @@ fn build_anvil_namespace_js(allowed_tools: &[String]) -> String {
         }
     }
     format!(
-        "var anvil = Object.freeze({{\n  call: function(name, args) {{ return __anvil_call(String(name), args || {{}}); }},\n  {}\n}});",
+        "Object.defineProperty(globalThis, 'anvil', {{ value: Object.freeze({{\n  call: function(name, args) {{ return __anvil_call(String(name), args || {{}}); }},\n  {}\n}}), writable: false, enumerable: false, configurable: false }});",
         entries.join(",\n  ")
     )
 }
@@ -227,7 +262,7 @@ fn host_call_tool(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
         bridge.calls_executed += 1;
         bridge
             .req_tx
-            .send(BridgeCall { tool: tool_name, args: json_arg })
+            .send(VmMessage::Call(BridgeCall { tool: tool_name, args: json_arg }))
             .map_err(|_| "Code Mode host channel closed".to_owned())?;
         let val = bridge
             .resp_rx

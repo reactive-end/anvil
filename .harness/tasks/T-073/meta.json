@@ -1,0 +1,6 @@
+{
+  "task_id": "T-073",
+  "created_by": "reactive-end",
+  "request": "MCP proxy: honor readOnlyHint/destructiveHint before the name heuristic",
+  "created_at": "2026-11-29T01:35:08.351796500Z"
+}

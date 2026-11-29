@@ -1,0 +1,6 @@
+{
+  "task_id": "T-071",
+  "created_by": "reactive-end",
+  "request": "Daemon: blocking accept with a wake-up, reads share the engine lock",
+  "created_at": "2026-11-29T01:30:01.266977900Z"
+}

@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JEE9EGAVN42A2GDSZ9MHP0",
+  "task_id": "T-070",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/analysis-findings",
+  "summary": "Started task: One anvil-allow grammar in anvil-core: [ref] optional everywhere",
+  "files_touched": [],
+  "timestamp": "2026-11-29T01:24:18.037913900Z"
+}

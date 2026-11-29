@@ -14,13 +14,15 @@ Instead of relying on bloated prompt instructions or manual verification habits,
 - **Token-efficient & Code Mode enabled:** inspects symbol outlines and exact AST slices before reading full files, runs chained read-only queries inside a pure-Rust JS sandbox (`code_exec` / `anvil code exec`), wraps external MCPs behind `anvil mcp --proxy`, guards against reading lockfiles/bundles whole, and compresses compiler/test output into bounded summaries.
 - **Evidence-first verification:** combines deterministic AST checks, anti-test-tampering diff guards, reverse blast-radius analysis, architecture boundary/cycle rules, opt-in local **SonarQube** integration, and scoped execution of native typecheckers and test runners.
 
-## Harness Layers (11 Crates)
+## Harness Layers (13 Crates)
 
 ### 1. Core & Operational Control (`anvil-core`)
 Manages repository configuration (`.harness/config.json`), `.gitignore`-aware stack and tool detection, semantic diff classification (`docs`, `style`, `config`, `logic`, `contracts`, `UI`, `deps`), token-bounded output compression, content-addressed Tier 1 check caching (`blake3`), anti-test-tampering diff analysis (`no-test-tampering`), opt-in local **SonarQube** Web API & complexity checks, an always-on Tier 0 check that rejects added lines duplicating existing code (`anvil-allow(duplication): <reason>`), trajectory telemetry (`anvil stats --trajectories`), the **`N=3` Circuit Breaker** against blind retries, and the **Ratchet** engine for graduating recurring mistakes into deterministic rules (`--severity error|warn|info`, automatic `fp_checked` verification in `anvil ratchet test`, and human-approved promotion).
 
 ### 2. AST & Tier 0 Rules (`anvil-ast`)
 Embeds `tree-sitter` grammars in a single-pass parser pool (plus dedicated Vue/Svelte SFC and Godot 4 `.gd`/`.tscn`/`.gdshader` parsers) to extract symbols, line spans, call/import edges, HTTP routes, and template references while running sub-second deterministic Tier 0 checks: blocking unapproved escape hatches, deferred/narrative comments, strict-type violations (`any`, `dynamic`, `declare(strict_types=1)`), PHP/Laravel & Godot hygiene issues, swallowed errors in newly added code (empty `catch`, `.catch(() => {})`, `except: pass`, `Err(_) => {}`), pure barrel re-exports, root hygiene violations, and unverified permission assumptions.
+
+Every rule (Tier 0, Godot, duplication, test tampering, Sonar complexity) accepts the same escape marker in a comment on or just above the flagged line: `anvil-allow(<rule>): <reason> [<ref>]`. The reason is required; the `[<ref>]` link (ticket, ADR, URL) is optional. `<rule>` may be the rule id, the id without `no-`, `all`, `comments`, or `no-escape-hatches`.
 
 ### 3. Code Graph & Tier 1 Impact (`anvil-graph`)
 Maintains a parallel, incremental binary code graph (`postcard`) with native resolution across TSConfig, Angular, NestJS, Python, Kotlin/Gradle, Dart, Rust/Cargo, PHP PSR-4, Blade/Inertia/Livewire, Godot scenes/autoloads, and cross-stack HTTP routes. Powers reverse-BFS blast radius, upstream origin tracing, architecture boundary & circular-import checks, signature-only outlines, targeted symbol reads, and scoped Tier 1 typecheck and test execution (including native `node --test` alongside `vitest`/`jest` and language-native runners).
@@ -29,7 +31,7 @@ Maintains a parallel, incremental binary code graph (`postcard`) with native res
 Combines local SQLite FTS5 indexing with Git-friendly JSONL chunks (`.harness/memory/chunks/`) using progressive disclosure (*search → timeline → get*), automatic secret redaction, and staleness detection tied to the live code graph.
 
 ### 5. Sandboxed Code Mode (`anvil-codemode`)
-Embeds a pure-Rust JavaScript engine (`boa_engine`) enabling agents and CLI users to batch, filter, and transform multiple read-only Anvil MCP calls in a single round-trip (`code_exec`, `anvil code exec`), or compress external stdio MCP servers via `anvil mcp --proxy` (`proxy_search` + `proxy_exec` with mutation guards and secret redaction).
+Embeds a pure-Rust JavaScript engine (`boa_engine`) enabling agents and CLI users to batch, filter, and transform multiple read-only Anvil MCP calls in a single round-trip (`code_exec`, `anvil code exec`), or compress external stdio MCP servers via `anvil mcp --proxy` (`proxy_search` + `proxy_exec` with mutation guards and secret redaction). A tool counts as mutating from its MCP annotations when the upstream server sends them (`readOnlyHint`, `destructiveHint`), else from its name; mutating tools need `allow_mutations` for that server in `.harness/mcp-proxy.json`. Scripts stop at `timeout_ms` even in pure computation, and the `anvil` bridge globals are read-only.
 
 ### 6. Tier 2 Verification (`anvil-deps` & `anvil-qa`)
 - **Dependency Auditing (`anvil-deps`):** audits npm, PyPI, pub.dev, Maven, Cargo, and Composer/Packagist manifests for deprecated, abandoned, >24-month stale packages, and **OSV.dev** vulnerabilities with TTL caching.
@@ -42,6 +44,12 @@ Tracks tasks with short sequential codes (`T-001`, `T-002`, ...) or 1-level grou
 - **Thin Adapters (`anvil-adapters`):** translate lifecycle hooks (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`), **Security Guard**, **Token Guard**, **Availability Guard** (gracefully skips `anvil:managed` blocks when `anvil` is absent from `PATH`), and synced configs/rules for Antigravity, Claude Code, Cursor, Windsurf, and Codex (including thin-umbrella multi-repo routing).
 - **Unified MCP Server (`anvil-mcp`):** exposes 27 code-graph, search, memory, task, review, and Code Mode tools over `stdio` JSON-RPC 2.0, plus `--proxy` gateway mode.
 - **CLI & Daemon (`anvil-cli`):** provides interactive arrow-key Clack-style TUI initialization (`anvil init`), Git ref snapshots (`anvil checkpoint`), isolated agent worktrees (`anvil worktree`), spec contracts (`anvil spec`), opt-in SonarQube commands (`anvil sonar`), a Claude Code orchestrator/executor model pair (`anvil orchestrator`), diagnostics (`anvil doctor`), machine prerequisites (`anvil prereqs`, crate `anvil-prereqs`), and an optional resident TCP daemon.
+
+### 9. Living Docs (`anvil-docs`)
+Keeps project documentation as Open Knowledge Format bundles under `.harness/docs/<project>/`: Markdown concepts with YAML frontmatter that are discovered, validated, searched (the docs step of the graph -> docs -> code search cascade), and checked for drift against the code they describe.
+
+### 10. Prerequisites & Readiness (`anvil-prereqs`)
+Detects what a project needs on a machine from its own files (toolchains and versions, env files, MCP servers, secret hygiene) and checks it against the host; `anvil prereqs` and the session-start readiness check are built on it.
 
 ## Install
 

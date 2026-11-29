@@ -1,0 +1,20 @@
+{
+  "entry_id": "01M8JERJ643V10J5BP25W9QXC1",
+  "task_id": "T-070",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/analysis-findings",
+  "summary": "anvil_core::allow_marker holds the one marker grammar (reason required, [ref] optional), the rule aliases and groups, and a comment-line check. Tier 0 (still AST-anchored), Godot, Sonar complexity, duplication and test tampering all use it, and every suggestion spells `anvil-allow(<rule>): <reason> [<ref>]`. Line-based checks now also accept `all` and the other aliases.",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-ast/src/godot.rs",
+    "crates/anvil-ast/src/rules.rs",
+    "crates/anvil-ast/tests/tier0_rules.rs",
+    "crates/anvil-core/src/allow_marker.rs",
+    "crates/anvil-core/src/duplication.rs",
+    "crates/anvil-core/src/lib.rs",
+    "crates/anvil-core/src/sonar.rs",
+    "crates/anvil-core/src/test_tampering.rs"
+  ],
+  "timestamp": "2026-11-29T01:29:54.664534500Z"
+}

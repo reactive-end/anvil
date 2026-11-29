@@ -75,9 +75,14 @@ fn escape_hatches_blocked_unless_structured_anvil_allow() {
     assert!(res.diagnostics.iter().all(|d| d.rule == "no-escape-hatches"));
 
     let ts_unstructured =
-        "// anvil-allow(ts-ignore): missing ref\n// @ts-ignore\nexport const a = 1;\n";
+        "// anvil-allow(ts-ignore): [PROJ-42]\n// @ts-ignore\nexport const a = 1;\n";
     let res_unstructured = analyze_file(Path::new("src/u.ts"), ts_unstructured, &cfg).expect("u");
-    assert_eq!(res_unstructured.diagnostics.len(), 1);
+    assert_eq!(res_unstructured.diagnostics.len(), 1, "a reference is no reason");
+
+    let ts_no_ref =
+        "// anvil-allow(ts-ignore): vendor sdk lacks dts\n// @ts-ignore\nexport const a = 1;\n";
+    let res_no_ref = analyze_file(Path::new("src/n.ts"), ts_no_ref, &cfg).expect("no ref");
+    assert!(res_no_ref.diagnostics.is_empty(), "the reference is optional");
 
     let ts_allowed = "// anvil-allow(ts-ignore): vendor sdk lacks dts [PROJ-42]\n// @ts-ignore\nexport const a = 1;\n";
     let res_ok = analyze_file(Path::new("src/ok.ts"), ts_allowed, &cfg).expect("ts allowed");

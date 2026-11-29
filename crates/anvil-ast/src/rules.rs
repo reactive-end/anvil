@@ -10,34 +10,12 @@ pub mod strict_types;
 pub mod swallowed_errors;
 
 use std::path::Path;
-use std::sync::OnceLock;
 
+use anvil_core::allow_marker;
 use anvil_core::config::AnvilConfig;
 use anvil_core::git::AddedLines;
 use anvil_core::traits::{Diagnostic, Language};
-use regex::Regex;
 use tree_sitter::{Node, Point};
-
-static ANVIL_ALLOW_RE: OnceLock<Option<Regex>> = OnceLock::new();
-
-const ESCAPE_RULES: &[&str] = &[
-    "no-ts-ignore",
-    "no-ts-expect-error",
-    "no-eslint-disable",
-    "no-biome-ignore",
-    "no-type-ignore",
-    "no-noqa",
-    "no-dart-ignore",
-    "no-important",
-    "no-suppress",
-    "no-rust-allow",
-    "no-unsafe",
-    "no-unverified-permission",
-    "no-phpstan-ignore",
-    "no-psalm-suppress",
-    "no-phpcs-ignore",
-    "no-php-error-suppression",
-];
 
 /// Rules reported only on lines the pending change adds, so existing code does not block an edit
 /// next to it.
@@ -128,59 +106,15 @@ pub fn has_anvil_allow(state: &RuleState<'_>, line_1based: u32, rule_id: &str) -
     if !state.config.allowed_escapes.iter().any(|item| item == "anvil-allow") {
         return false;
     }
-
-    let Some(re) = ANVIL_ALLOW_RE
-        .get_or_init(|| {
-            Regex::new(
-                r"anvil-allow\(\s*([A-Za-z0-9_:-]+)\s*\)\s*:\s*[^\[\]\r\n]*[A-Za-z0-9][^\[\]\r\n]*\[[^\[\]\s][^\[\]\r\n]*\]",
-            )
-            .ok()
-        })
-        .as_ref()
-    else {
-        return false;
-    };
-
     let candidates = [Some(line_1based), line_1based.checked_sub(1)];
-    for cand_line in candidates.into_iter().flatten() {
-        let Some(line_str) = state.line_text(cand_line) else {
-            continue;
-        };
-        for caps in re.captures_iter(line_str) {
-            let Some(full) = caps.get(0) else {
-                continue;
-            };
-            let Some(rule_cap) = caps.get(1) else {
-                continue;
-            };
-            if rule_matches(rule_cap.as_str(), rule_id)
-                && is_in_comment_node(state.root, cand_line, full.start())
-            {
-                return true;
-            }
-        }
-    }
-
-    false
-}
-
-fn rule_matches(allowed_raw: &str, expected_raw: &str) -> bool {
-    let allowed = allowed_raw.trim().to_ascii_lowercase();
-    let expected = expected_raw.trim().to_ascii_lowercase();
-    if allowed == "all" || allowed == expected {
-        return true;
-    }
-    if let Some(short) = expected.strip_prefix("no-")
-        && allowed == short
-    {
-        return true;
-    }
-    if matches!(expected.as_str(), "no-todo-comments" | "no-narrative-comments")
-        && allowed == "comments"
-    {
-        return true;
-    }
-    allowed == "no-escape-hatches" && ESCAPE_RULES.contains(&expected.as_str())
+    candidates.into_iter().flatten().any(|cand_line| {
+        state.line_text(cand_line).is_some_and(|line_str| {
+            allow_marker::find_markers(line_str).iter().any(|marker| {
+                allow_marker::rule_covers(marker.rule, rule_id)
+                    && is_in_comment_node(state.root, cand_line, marker.start)
+            })
+        })
+    })
 }
 
 fn is_in_comment_node(root: Option<Node<'_>>, line_1based: u32, col_bytes: usize) -> bool {

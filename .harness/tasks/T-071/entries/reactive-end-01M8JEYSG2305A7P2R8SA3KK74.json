@@ -1,0 +1,12 @@
+{
+  "entry_id": "01M8JEYSG2305A7P2R8SA3KK74",
+  "task_id": "T-071",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/analysis-findings",
+  "summary": "The daemon blocks in accept instead of polling every 20 ms; Shutdown and an idle watchdog (one sleep per idle period) wake it with a local connection. The engine sits behind an RwLock: reads share it, UpdateFile and a disk reload take it exclusively (reload re-checks under the write lock). The state file holding the token is 0600 on Unix. The token was already CSPRNG-backed (ulid uses rand::rng()). New test covers idle shutdown while blocked in accept.",
+  "files_touched": [
+    "crates/anvil-cli/src/daemon/server.rs"
+  ],
+  "timestamp": "2026-11-29T01:33:18.762033800Z"
+}
