@@ -1,0 +1,21 @@
+{
+  "entry_id": "01M8MR7PHG4M8B0YBQAE3JQXEK",
+  "task_id": "T-097",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/flaky-timeout-test",
+  "summary": "The v0.6.0 release failed on aarch64-apple-darwin: timeout_kills_grandchildren_and_keeps_partial_output gave sh 600 ms to echo, and on a busy macOS runner the timeout fired first. Raised the timeout to 3 s and the elapsed bound from 8 s to 12 s (timeout + two 2 s pipe graces + slack), still well under the 20 s grandchild.",
+  "files_touched": [
+    "crates/anvil-core/tests/proc_util_tests.rs"
+  ],
+  "done_steps": [
+    "diagnose the macOS release failure",
+    "raise the timeout and the elapsed bound"
+  ],
+  "next_steps": [
+    "run anvil-core proc_util tests, clippy, fmt",
+    "PR to develop",
+    "re-run the failed release job"
+  ],
+  "timestamp": "2026-11-29T22:53:56.696822700Z"
+}

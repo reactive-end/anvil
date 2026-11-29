@@ -1,0 +1,13 @@
+{
+  "entry_id": "01M8MRKVAEN6KQZYPCQG40GCBC",
+  "task_id": "T-098",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/flaky-timeout-test",
+  "summary": "The inbox lock waits up to 10 s (was 2 s), so concurrent hook pushes on a slow disk no longer give up and drop their messages; this was the Ubuntu CI flake in locked_inbox_preserves_all_concurrent_pushes_and_drains_cleanly.",
+  "evidence": "cargo fmt --check ok; cargo test -p anvil-adapters: pass; cargo clippy -p anvil-adapters --all-targets -D warnings: ok",
+  "files_touched": [
+    "crates/anvil-adapters/src/inbox.rs"
+  ],
+  "timestamp": "2026-11-29T23:00:34.805746200Z"
+}
