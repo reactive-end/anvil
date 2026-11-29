@@ -65,7 +65,9 @@ pub fn print(json: bool, refresh: bool) -> Result<()> {
         return Ok(());
     }
     if families.is_empty() {
-        println!("agy offers no usable models (Claude, GPT-OSS and the orchestrator model are left out)");
+        println!(
+            "agy offers no usable models (Claude, GPT-OSS and the orchestrator model are left out)"
+        );
     }
     for family in &families {
         let efforts: Vec<&str> = family.efforts.iter().map(|level| level.as_str()).collect();
