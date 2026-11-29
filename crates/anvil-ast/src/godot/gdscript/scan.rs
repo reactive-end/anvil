@@ -91,8 +91,12 @@ pub(super) fn advance_single_str(
     i += 1;
     while i < bytes.len() {
         if bytes[i] == b'\\' && i + 1 < bytes.len() {
-            code.push_str("  ");
-            i += 2;
+            // The escaped character may be multibyte (`"\é"`): skip all of it, never half.
+            let escaped = raw[i + 1..].chars().next().map_or(1, char::len_utf8);
+            for _ in 0..=escaped {
+                code.push(' ');
+            }
+            i += 1 + escaped;
             continue;
         }
         if bytes[i] == q {

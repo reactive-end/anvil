@@ -66,4 +66,5 @@ opt-level = 3
 lto = "fat"
 codegen-units = 1
 strip = true
-panic = "abort"
+# Unwinding lets one bad input fail its own file or request instead of aborting the process.
+panic = "unwind"
