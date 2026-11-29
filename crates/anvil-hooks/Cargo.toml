@@ -1,0 +1,22 @@
+[package]
+name = "anvil-hooks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Pure hook and guardrail evaluation for Anvil: shell parsing, security guard, role rules, and hook payload helpers"
+
+[dependencies]
+anvil-core.workspace = true
+anvil-adapters.workspace = true
+anvil-graph.workspace = true
+anyhow.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

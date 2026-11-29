@@ -2,7 +2,7 @@
 //! when the user asks, and executors never do. The security guard still asks before the destructive
 //! forms (`reset --hard`, force pushes), so only the launch flags are refused here.
 
-use crate::commands::hook::shell::destructive::split_git_subcommand;
+use crate::shell::destructive::split_git_subcommand;
 
 /// Subcommands that move work between the tree, the history, and remotes without writing code.
 const GIT_OPERATIONS: &[&str] = &[

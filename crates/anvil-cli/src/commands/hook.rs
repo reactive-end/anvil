@@ -2,22 +2,19 @@
 
 mod backend_db;
 mod docs_watch;
-pub(crate) mod error_log;
-mod executors;
 mod gates;
 pub mod git_install;
-mod payload;
-mod roles;
-mod roles_shell;
 mod search_guard;
-pub mod security_guard;
-mod session_scope;
-mod shell;
 mod task_auto;
 mod texts;
 mod token_guard;
-mod token_guard_media;
 mod token_guard_shell;
+
+pub(crate) use anvil_hooks::error_log;
+pub use anvil_hooks::security_guard;
+use anvil_hooks::{
+    executors, payload, roles, roles_shell, session_scope, shell, token_guard_media,
+};
 
 use anyhow::Result;
 use std::io::{self, Read};

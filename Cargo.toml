@@ -13,6 +13,7 @@ members = [
     "crates/anvil-qa",
     "crates/anvil-docs",
     "crates/anvil-prereqs",
+    "crates/anvil-hooks",
     "crates/anvil-cli",
 ]
 
@@ -58,6 +59,7 @@ anvil-deps = { path = "crates/anvil-deps" }
 anvil-qa = { path = "crates/anvil-qa" }
 anvil-docs = { path = "crates/anvil-docs" }
 anvil-prereqs = { path = "crates/anvil-prereqs" }
+anvil-hooks = { path = "crates/anvil-hooks" }
 
 [profile.release]
 opt-level = 3

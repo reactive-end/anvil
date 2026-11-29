@@ -31,7 +31,7 @@ const SQL_CLIENTS: &[&str] = &[
 ];
 
 /// Scans the arguments of `inv`, plus its stdin when it is a database client.
-pub(super) fn describe_invocation(inv: &Invocation) -> Option<&'static str> {
+pub fn describe_invocation(inv: &Invocation) -> Option<&'static str> {
     let mut text = inv.args.join(" ");
     let in_client = SQL_CLIENTS.contains(&inv.name.as_str());
     if in_client {
@@ -46,7 +46,7 @@ pub(super) fn describe_invocation(inv: &Invocation) -> Option<&'static str> {
 }
 
 /// Scans SQL-like text; the broader statements run only where the text is known to reach a database.
-pub(super) fn describe_text(text: &str, database_context: bool) -> Option<&'static str> {
+pub fn describe_text(text: &str, database_context: bool) -> Option<&'static str> {
     let lower = text.to_ascii_lowercase();
     let sql = lower.split_whitespace().collect::<Vec<_>>().join(" ");
     if let Some((_, desc)) = SQL_PATTERNS.iter().find(|(pattern, _)| sql.contains(pattern)) {
