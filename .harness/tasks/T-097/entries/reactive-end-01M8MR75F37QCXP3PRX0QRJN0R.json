@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8MR75F37QCXP3PRX0QRJN0R",
+  "task_id": "T-097",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/flaky-timeout-test",
+  "summary": "Started task: Give the process-tree timeout test room for a slow shell start",
+  "files_touched": [],
+  "timestamp": "2026-11-29T22:53:39.212191900Z"
+}

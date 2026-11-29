@@ -54,6 +54,10 @@ fn run_command_with_timeout_kills_slow_command() -> Result<()> {
 
 #[test]
 fn timeout_kills_grandchildren_and_keeps_partial_output() -> Result<()> {
+    // The shell has to print before the timeout fires: 600 ms was not enough on a busy macOS
+    // runner. The bound below stays far under the 20 s the grandchild lives, so waiting for it
+    // instead of timing out still fails.
+    let timeout = Duration::from_secs(3);
     let mut cmd = if cfg!(windows) {
         let mut c = Command::new("cmd");
         c.args(["/C", "echo partial-line&& ping -n 20 127.0.0.1"]);
@@ -65,10 +69,10 @@ fn timeout_kills_grandchildren_and_keeps_partial_output() -> Result<()> {
     };
 
     let started = Instant::now();
-    let out = run_command_with_timeout(&mut cmd, Duration::from_millis(600))?;
+    let out = run_command_with_timeout(&mut cmd, timeout)?;
     assert!(out.timed_out);
     assert!(
-        started.elapsed() < Duration::from_secs(8),
+        started.elapsed() < Duration::from_secs(12),
         "a grandchild holding the pipes must not delay the timeout: {:?}",
         started.elapsed()
     );
