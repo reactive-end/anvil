@@ -160,12 +160,35 @@ fn describe_shell(root: &Path, cmd: &str) -> Vec<Risk> {
 }
 
 fn secret_file_risk(root: &Path, input: &NormalizedHookInput) -> Option<Found> {
+    if let Some(found) = anvil_tool_secret_risk(input) {
+        return Some(found);
+    }
     let touches_file = is_file_read_tool(input.tool_name.as_deref())
         || is_mutating_file_tool(input.tool_name.as_deref());
     let rel = touches_file.then(|| extract_rel_file(root, input.tool_input.as_ref()))??;
     secrets::is_secret_file(&rel).then(|| Found {
         risk: Risk::new(GuardCategory::Secrets, "accessing a secret/credential file"),
         subject: rel,
+    })
+}
+
+/// Anvil's own MCP tools read files too (`grep` with explicit `paths`, `code_exec` scripts that call
+/// it), so a secret file named anywhere in their input is treated like a `Read` of it.
+fn anvil_tool_secret_risk(input: &NormalizedHookInput) -> Option<Found> {
+    let tool = input.tool_name.as_deref()?;
+    if !tool.starts_with("mcp__anvil__") {
+        return None;
+    }
+    let mut strings = Vec::new();
+    inputs::collect_strings(input.tool_input.as_ref()?, 0, &mut strings);
+    let named = strings.iter().find_map(|text| {
+        std::iter::once((*text).to_owned())
+            .chain(expand::string_literals(text))
+            .find(|candidate| secrets::is_secret_file(candidate))
+    })?;
+    Some(Found {
+        risk: Risk::new(GuardCategory::Secrets, "accessing a secret/credential file"),
+        subject: named,
     })
 }
 
@@ -221,5 +244,7 @@ fn is_godot_generated_file(rel: &str) -> bool {
 
 mod inputs;
 
+#[cfg(test)]
+mod bypass_tests;
 #[cfg(test)]
 mod tests;

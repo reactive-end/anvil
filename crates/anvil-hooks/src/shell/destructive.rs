@@ -32,9 +32,9 @@ const CODE_DELETE_MARKERS: &[&str] =
     &["rmtree", "rmSync", "rmdirSync", "rm_rf", "rm_r(", "rimraf", "fs.rm(", "removeSync"];
 
 /// A deletion command split into its recursive flag and operands.
-struct Deletion<'a> {
+struct Deletion {
     recursive: bool,
-    targets: Vec<&'a str>,
+    targets: Vec<String>,
 }
 
 /// Describes why `inv` is destructive, or `None` when it is routine.
@@ -186,7 +186,8 @@ fn describe_deletion(root: &Path, inv: &Invocation) -> Option<&'static str> {
     if !del.recursive {
         return None;
     }
-    if del.targets.is_empty() && inv.fed_by_pipe {
+    let placeholder_only = del.targets.iter().all(|t| t.contains("{}"));
+    if inv.fed_by_pipe && (del.targets.is_empty() || placeholder_only) {
         return Some("bulk recursive deletion of piped paths");
     }
     if del.targets.iter().any(|t| is_dangerous(root, t)) {
@@ -199,7 +200,7 @@ fn describe_deletion(root: &Path, inv: &Invocation) -> Option<&'static str> {
     )
 }
 
-fn parse_deletion(inv: &Invocation) -> Option<Deletion<'_>> {
+fn parse_deletion(inv: &Invocation) -> Option<Deletion> {
     let is_windows_delete = matches!(inv.name.as_str(), "rd" | "rmdir" | "del" | "erase");
     if !is_windows_delete && !matches!(inv.name.as_str(), "rm" | "remove-item" | "ri" | "rimraf") {
         return None;
@@ -209,7 +210,7 @@ fn parse_deletion(inv: &Invocation) -> Option<Deletion<'_>> {
     for arg in &inv.args {
         let lower = arg.to_ascii_lowercase();
         if flags_done {
-            del.targets.push(arg);
+            del.targets.extend(expand_braces(arg));
         } else if lower == "--" {
             flags_done = true;
         } else if lower.starts_with('-') && lower.len() > 1 {
@@ -217,12 +218,57 @@ fn parse_deletion(inv: &Invocation) -> Option<Deletion<'_>> {
         } else if is_windows_delete && lower.len() == 2 && lower.starts_with('/') {
             del.recursive |= lower == "/s";
         } else if lower.contains('{') {
-            del.targets.push(arg);
+            del.targets.extend(expand_braces(arg));
         } else {
-            del.targets.extend(arg.split(',').map(str::trim).filter(|t| !t.is_empty()));
+            let items = arg.split(',').map(str::trim).filter(|t| !t.is_empty());
+            del.targets.extend(items.map(str::to_owned));
         }
     }
     Some(del)
+}
+
+/// Expands POSIX brace lists (`{src,.git}`, `a{1,2}b`) the way the shell would before `rm` runs.
+/// Words without a comma-separated list, such as `${HOME}` or the `xargs` placeholder `{}`, stay
+/// as written.
+fn expand_braces(word: &str) -> Vec<String> {
+    let bytes = word.as_bytes();
+    let mut depth = 0usize;
+    let mut open = None;
+    let mut commas = Vec::new();
+    for (idx, &b) in bytes.iter().enumerate() {
+        match b {
+            b'{' if !(idx > 0 && bytes[idx - 1] == b'$') => {
+                if depth == 0 {
+                    open = Some(idx);
+                    commas.clear();
+                }
+                depth += 1;
+            }
+            b',' if depth == 1 => commas.push(idx),
+            b'}' if depth > 0 => {
+                depth -= 1;
+                if depth > 0 {
+                    continue;
+                }
+                let Some(start) = open.take() else { continue };
+                if commas.is_empty() {
+                    continue;
+                }
+                let (prefix, suffix) = (&word[..start], &word[idx + 1..]);
+                let mut bounds = vec![start];
+                bounds.extend(&commas);
+                bounds.push(idx);
+                return bounds
+                    .windows(2)
+                    .flat_map(|w| {
+                        expand_braces(&format!("{prefix}{}{suffix}", &word[w[0] + 1..w[1]]))
+                    })
+                    .collect();
+            }
+            _ => {}
+        }
+    }
+    vec![word.to_owned()]
 }
 
 fn is_recursive_flag(lower: &str) -> bool {
@@ -241,7 +287,9 @@ fn describe_find(root: &Path, args: &[String]) -> Option<&'static str> {
     if !runs_rm && !args.iter().any(|a| a == "-delete") {
         return None;
     }
-    let filtered = args.iter().any(|a| FIND_FILTERS.contains(&a.as_str()));
+    let filtered = args.windows(2).any(|w| {
+        FIND_FILTERS.contains(&w[0].as_str()) && !matches!(w[1].as_str(), "*" | "*.*" | "**")
+    });
     let outside = args
         .iter()
         .take_while(|a| !a.starts_with('-') && !matches!(a.as_str(), "!" | "("))
@@ -339,5 +387,33 @@ mod tests {
         assert_eq!(category("sudo aws ec2 terminate-instances"), Some(GuardCategory::Cloud));
         assert_eq!(category("terraform destroy"), Some(GuardCategory::Infra));
         assert_eq!(category("docker system prune"), Some(GuardCategory::Containers));
+    }
+
+    #[test]
+    fn shell_expansions_do_not_hide_deletion_targets() {
+        for cmd in [
+            "rm -rf {src,.git}",
+            "rm -rf {~,x}",
+            "rm -rf a{,/../..}",
+            "rm -rf \"$PWD\"",
+            "rm -rf \"$(pwd)\"",
+            "find . -name '*' -delete",
+            "ls | xargs -I{} rm -rf {}",
+        ] {
+            assert_eq!(category(cmd), Some(GuardCategory::Filesystem), "{cmd}");
+        }
+        for cmd in ["rm -rf \"$(pwd)/build\"", "find . -name '*.pyc' -delete", "rm -rf ${TMPDIR}x"]
+        {
+            assert_eq!(category(cmd), None, "{cmd}");
+        }
+    }
+
+    #[test]
+    fn brace_lists_expand_like_the_shell() {
+        assert_eq!(expand_braces("{a,b}"), vec!["a", "b"]);
+        assert_eq!(expand_braces("x{1,2}y"), vec!["x1y", "x2y"]);
+        assert_eq!(expand_braces("{a,{b,c}}"), vec!["a", "b", "c"]);
+        assert_eq!(expand_braces("${HOME}"), vec!["${HOME}"]);
+        assert_eq!(expand_braces("{}"), vec!["{}"]);
     }
 }

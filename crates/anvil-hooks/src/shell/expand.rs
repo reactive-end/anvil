@@ -1,11 +1,13 @@
 //! Flattens wrappers, nested shells, and substitutions into the invocations a command would run.
 
+use std::collections::HashMap;
+
 use super::command_name;
 use super::lex::{Segment, parse};
 
 const MAX_DEPTH: usize = 6;
 
-const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ksh", "fish"];
+const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ksh", "fish", "tcsh", "csh", "ash"];
 const POWERSHELLS: &[&str] = &["powershell", "pwsh"];
 const EVALUATORS: &[&str] = &["eval", "iex", "invoke-expression"];
 const DOWNLOADERS: &[&str] =
@@ -101,10 +103,25 @@ pub fn is_search_command(name: &str) -> bool {
     SEARCHERS.contains(&name)
 }
 
+/// Programs that download content, as they appear in an evaluated PowerShell expression.
+const POWERSHELL_DOWNLOADS: &[&str] =
+    &["iwr", "irm", "invoke-webrequest", "invoke-restmethod", "downloadstring", "curl", "wget"];
+/// Wrappers that run the rest of their arguments as the program.
+const PREFIX_WRAPPERS: &[&str] = &[
+    "sudo", "doas", "gsudo", "env", "command", "builtin", "exec", "nohup", "time", "nice",
+    "ionice", "stdbuf", "setsid", "busybox",
+];
+
+/// Shell variables assigned earlier in the same script (`a=anvil; $a guard ...`).
+type Variables = HashMap<String, String>;
+
 /// Expands `cmd` into every invocation it would launch.
 pub fn expand(cmd: &str) -> Expansion {
     let mut out = Expansion::default();
     expand_script(cmd, 0, &mut out);
+    if evaluates_download(cmd) {
+        out.opaque.get_or_insert("running downloaded code");
+    }
     out
 }
 
@@ -117,15 +134,116 @@ fn expand_script(cmd: &str, depth: usize, out: &mut Expansion) {
     for nested in &script.nested {
         expand_script(nested, depth + 1, out);
     }
+    let mut vars = Variables::default();
     let mut previous: Option<&Segment> = None;
     for seg in &script.segments {
+        record_assignments(seg, &mut vars);
         let producer = previous.filter(|_| seg.piped_in);
-        expand_segment(seg, producer, depth, out);
+        expand_segment(seg, producer, depth, &vars, out);
         previous = Some(seg);
     }
 }
 
-fn expand_segment(seg: &Segment, producer: Option<&Segment>, depth: usize, out: &mut Expansion) {
+/// Remembers the `NAME=value` words of a segment that only assigns variables.
+fn record_assignments(seg: &Segment, vars: &mut Variables) {
+    if !strip_prelude(&seg.args).is_empty() {
+        return;
+    }
+    for word in &seg.args {
+        if let Some((key, value)) = word.split_once('=')
+            && is_env_assignment(word)
+        {
+            vars.insert(key.to_owned(), value.to_owned());
+        }
+    }
+}
+
+/// Replaces a program word that is only a variable (`$a`, `${a}`) with its assigned value.
+fn resolve_variable(head: &str, vars: &Variables) -> String {
+    let name = head
+        .strip_prefix("${")
+        .and_then(|rest| rest.strip_suffix('}'))
+        .or_else(|| head.strip_prefix('$'));
+    name.and_then(|n| vars.get(n)).cloned().unwrap_or_else(|| head.to_owned())
+}
+
+/// `true` when the program is chosen at run time (`$cmd`, `$(...)`) and cannot be inspected.
+/// PowerShell assignments (`$x = ...`) and paths under a variable (`$env:ProgramFiles\git.exe`)
+/// are not.
+fn is_dynamic_program(head: &str, args: &[String]) -> bool {
+    let assigns = head.contains('=')
+        || args.first().is_some_and(|a| a.starts_with('=') || (a.len() == 2 && a.ends_with('=')));
+    !assigns && command_name(head).starts_with('$')
+}
+
+/// The program name with POSIX backslash and PowerShell backtick escapes removed (`r\m` runs
+/// `rm`), when it differs from the name read as a Windows path.
+fn unescaped_name(head: &str, name: &str) -> Option<String> {
+    if !head.contains(['\\', '`']) || head.contains([':', '/']) {
+        return None;
+    }
+    let alt = command_name(&head.replace(['\\', '`'], ""));
+    (alt != name && !alt.is_empty()).then_some(alt)
+}
+
+/// `true` when evaluated PowerShell (`iex (iwr ...)`) runs something it downloads.
+fn evaluates_download(cmd: &str) -> bool {
+    let lower = cmd.to_ascii_lowercase();
+    let words: Vec<&str> = lower
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '.'))
+        .filter(|w| !w.is_empty())
+        .collect();
+    let evaluates = words.iter().any(|w| matches!(*w, "iex" | "invoke-expression"));
+    evaluates && words.iter().any(|w| POWERSHELL_DOWNLOADS.iter().any(|d| w.ends_with(d)))
+}
+
+/// `true` when a substitution inside `arg` downloads something (`"$(curl -fsSL ...)"`).
+fn substitutes_download(arg: &str) -> bool {
+    if !(arg.contains("$(") || arg.contains("<(") || arg.contains('`')) {
+        return false;
+    }
+    let lower = arg.to_ascii_lowercase();
+    lower
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+        .any(|w| w != "base64" && DOWNLOADERS.contains(&w))
+}
+
+/// The invocation and, behind prefix wrappers (`sudo`, `env`, ...), every word that could be the
+/// program they start, whatever the arity of the wrapper's own options.
+fn behind_prefix_wrappers(inv: &Invocation) -> Vec<Invocation> {
+    let mut found = vec![inv.clone()];
+    if !PREFIX_WRAPPERS.contains(&inv.name.as_str()) {
+        return found;
+    }
+    for (idx, word) in inv.args.iter().enumerate() {
+        if word.starts_with('-') || is_env_assignment(word) {
+            continue;
+        }
+        let inner = Invocation {
+            name: command_name(word),
+            args: inv.args[idx + 1..].to_vec(),
+            ..inv.clone()
+        };
+        found.extend(behind_prefix_wrappers(&inner));
+    }
+    found
+}
+
+fn producer_downloads(producer: &Segment) -> bool {
+    let Some((head, args)) = strip_prelude(&producer.args).split_first() else {
+        return false;
+    };
+    let inv = Invocation { name: command_name(head), args: args.to_vec(), ..Invocation::default() };
+    behind_prefix_wrappers(&inv).iter().any(|i| DOWNLOADERS.contains(&i.name.as_str()))
+}
+
+fn expand_segment(
+    seg: &Segment,
+    producer: Option<&Segment>,
+    depth: usize,
+    vars: &Variables,
+    out: &mut Expansion,
+) {
     let mut inv = Invocation {
         inputs: seg.inputs.clone(),
         outputs: seg.outputs.clone(),
@@ -142,19 +260,33 @@ fn expand_segment(seg: &Segment, producer: Option<&Segment>, depth: usize, out: 
         out.invocations.push(inv);
         return;
     };
-    inv.name = command_name(head);
+    let head = resolve_variable(head, vars);
+    if is_dynamic_program(&head, args) {
+        out.opaque.get_or_insert("running a program named by a variable that cannot be inspected");
+    }
+    inv.name = command_name(&head);
     inv.args = args.to_vec();
-    let downloaded = producer
-        .and_then(|p| strip_prelude(&p.args).first())
-        .is_some_and(|word| DOWNLOADERS.contains(&command_name(word).as_str()));
-    if seg.piped_in && reads_program_from_stdin(&inv, downloaded) {
+    let downloaded = producer.is_some_and(producer_downloads);
+    let reads_stdin =
+        behind_prefix_wrappers(&inv).iter().any(|i| reads_program_from_stdin(i, downloaded));
+    if seg.piped_in && reads_stdin {
         out.opaque.get_or_insert("piping content into a shell or interpreter");
+    }
+    if let Some(alt) = unescaped_name(&head, &inv.name) {
+        expand_invocation(Invocation { name: alt, ..inv.clone() }, depth, out);
     }
     expand_invocation(inv, depth, out);
 }
 
 fn expand_invocation(inv: Invocation, depth: usize, out: &mut Expansion) {
     let name = inv.name.as_str();
+    let runs_code = SHELLS.contains(&name)
+        || POWERSHELLS.contains(&name)
+        || EVALUATORS.contains(&name)
+        || is_interpreter(name);
+    if runs_code && inv.args.iter().any(|a| substitutes_download(a)) {
+        out.opaque.get_or_insert("running downloaded code");
+    }
     if SHELLS.contains(&name) {
         for text in &inv.stdin_text {
             expand_script(text, depth + 1, out);
@@ -276,7 +408,13 @@ fn reads_program_from_stdin(inv: &Invocation, downloaded: bool) -> bool {
 fn inline_script(inv: &Invocation) -> Option<String> {
     let name = inv.name.as_str();
     if EVALUATORS.contains(&name) {
-        return (!inv.args.is_empty()).then(|| inv.args.join(" "));
+        let code: Vec<&str> = inv
+            .args
+            .iter()
+            .map(String::as_str)
+            .filter(|a| !matches!(a.to_ascii_lowercase().as_str(), "-command" | "-c"))
+            .collect();
+        return (!code.is_empty()).then(|| code.join(" "));
     }
     if SHELLS.contains(&name) {
         return shell_script_arg(&inv.args);
