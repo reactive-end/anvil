@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 70,
-  "updated_at": "2026-11-29T01:29:54.664534500Z",
+  "task_count": 71,
+  "updated_at": "2026-11-29T01:33:18.762033800Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1308,6 +1308,24 @@
       "progress_file": ".harness/tasks/T-070/progress.md",
       "created_at": "2026-11-29T01:24:17.997596600Z",
       "updated_at": "2026-11-29T01:29:54.664534500Z"
+    },
+    {
+      "task_id": "T-071",
+      "request": "Daemon: blocking accept with a wake-up, reads share the engine lock",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/analysis-findings"
+      ],
+      "summary": "The daemon blocks in accept instead of polling every 20 ms; Shutdown and an idle watchdog (one sleep per idle period) wake it with a local connection. The engine sits behind an RwLock: reads share it, UpdateFile and a disk reload take it exclusively (reload re-checks under the write lock). The state file holding the token is 0600 on Unix. The token was already CSPRNG-backed (ulid uses rand::rng()). New test covers idle shutdown while blocked in accept.",
+      "entry_count": 2,
+      "files_count": 1,
+      "progress_file": ".harness/tasks/T-071/progress.md",
+      "created_at": "2026-11-29T01:30:01.266977900Z",
+      "updated_at": "2026-11-29T01:33:18.762033800Z"
     }
   ]
 }

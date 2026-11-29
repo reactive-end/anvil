@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JERRNN2XFXFK6R8QN6SJ8J",
+  "task_id": "T-071",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/analysis-findings",
+  "summary": "Started task: Daemon: blocking accept with a wake-up, reads share the engine lock",
+  "files_touched": [],
+  "timestamp": "2026-11-29T01:30:01.306318200Z"
+}
