@@ -1,0 +1,13 @@
+{
+  "entry_id": "01M8JEDW18RP8D4ZXSY83MV3NZ",
+  "task_id": "T-069",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/analysis-findings",
+  "summary": "Code Mode enforces its timeout on the host with recv_timeout (the VM runs detached because Boa 0.21 has no interrupt), __anvil_call and anvil are read-only, hidden and permanent globals, and the sandbox suite grew from 2 to 7 tests (deadline, bridge tampering, recursion, output, dispatcher errors, non-identifier tools). Boa has no heap limit; memory stays bounded only by the loop, recursion and timeout limits.",
+  "files_touched": [
+    "crates/anvil-codemode/src/lib.rs",
+    "crates/anvil-codemode/tests/sandbox_tests.rs"
+  ],
+  "timestamp": "2026-11-29T01:24:04.302276500Z"
+}
