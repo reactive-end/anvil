@@ -1,0 +1,19 @@
+{
+  "entry_id": "01M8MV4JMHTGH1S03NP1576PHX",
+  "task_id": "T-100",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "docs/okf-living-docs",
+  "summary": "Regenerated with the fixed scaffold: 15 bundles, 57 draft concepts (52 with their module root file; anvil-codemode and anvil-docs covered), about 82% of src .rs files; docs check --strict passes",
+  "files_touched": [],
+  "done_steps": [
+    "fixed scaffold (T-101)",
+    "regenerated bundles"
+  ],
+  "next_steps": [
+    "commit",
+    "push",
+    "PR"
+  ],
+  "timestamp": "2026-11-29T23:44:40.110008700Z"
+}

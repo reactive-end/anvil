@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 98,
-  "updated_at": "2026-11-29T23:00:34.805746200Z",
+  "task_count": 100,
+  "updated_at": "2026-11-29T23:44:40.537604500Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1820,6 +1820,44 @@
       "progress_file": ".harness/tasks/T-098/progress.md",
       "created_at": "2026-11-29T22:59:54.939482100Z",
       "updated_at": "2026-11-29T23:00:34.805746200Z"
+    },
+    {
+      "task_id": "T-100",
+      "request": "Set up the OKF living docs bundles for the workspace",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "docs/okf-living-docs"
+      ],
+      "summary": "OKF living docs set up for the workspace: root bundle plus one bundle per crate, 57 draft concepts with outline blocks from the graph",
+      "evidence": "anvil docs check --strict: 15 bundle(s) valid and fresh; cargo test -p anvil-cli --test docs_e2e: 13 passed",
+      "entry_count": 4,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-100/progress.md",
+      "created_at": "2026-11-29T23:30:51.330675300Z",
+      "updated_at": "2026-11-29T23:44:40.537604500Z"
+    },
+    {
+      "task_id": "T-101",
+      "request": "Fix scaffold: module root files join their module, flat packages get one concept",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "docs/okf-living-docs"
+      ],
+      "summary": "scaffold gives Rust module root files (config.rs beside config/) to their folder's concept and turns a package without module folders into one concept named after it",
+      "evidence": "cargo test -p anvil-docs: 34 passed (2 new plan tests); cargo clippy -p anvil-docs --all-targets -D warnings: ok; cargo fmt --check: ok",
+      "entry_count": 3,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-101/progress.md",
+      "created_at": "2026-11-29T23:37:29.538165800Z",
+      "updated_at": "2026-11-29T23:41:47.564121500Z"
     }
   ]
 }

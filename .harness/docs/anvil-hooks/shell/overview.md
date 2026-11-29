@@ -1,0 +1,82 @@
+---
+type: Code Module
+title: shell
+description: "12 source files, 43 exported symbols."
+status: draft
+generated:
+  by: anvil/0.6.0
+  at: "2026-11-29T23:42:13.793Z"
+x-anvil-paths:
+  - crates/anvil-hooks/src/shell/**
+  - crates/anvil-hooks/src/shell.rs
+x-anvil-synced-commit: db88ea78dc1b
+---
+# shell
+
+## Purpose
+
+12 source files, 43 exported symbols.
+
+## Responsibilities
+
+_What this module is responsible for, and what it is not._
+
+## Public interface
+
+<!-- anvil:outline:start -->
+- `module` `cloud` - `crates/anvil-hooks/src/shell.rs:3`
+- `module` `destructive` - `crates/anvil-hooks/src/shell.rs:4`
+- `module` `expand` - `crates/anvil-hooks/src/shell.rs:5`
+- `module` `lex` - `crates/anvil-hooks/src/shell.rs:6`
+- `module` `secrets` - `crates/anvil-hooks/src/shell.rs:7`
+- `module` `targets` - `crates/anvil-hooks/src/shell.rs:8`
+- `module` `worktree` - `crates/anvil-hooks/src/shell.rs:9`
+- `class` `Risk` - `crates/anvil-hooks/src/shell.rs:15`
+- `method` `new` - `crates/anvil-hooks/src/shell.rs:21`
+- `function` `command_name` - `crates/anvil-hooks/src/shell.rs:27`
+- `function` `describe` - `crates/anvil-hooks/src/shell/cloud.rs:95`
+- `function` `describe_docker` - `crates/anvil-hooks/src/shell/cloud/containers.rs:40`
+- `function` `describe_standalone_compose` - `crates/anvil-hooks/src/shell/cloud/containers.rs:68`
+- `function` `describe_cdk` - `crates/anvil-hooks/src/shell/cloud/infra.rs:79`
+- `function` `describe_sam` - `crates/anvil-hooks/src/shell/cloud/infra.rs:83`
+- `function` `describe_serverless` - `crates/anvil-hooks/src/shell/cloud/infra.rs:87`
+- `function` `describe_kubectl` - `crates/anvil-hooks/src/shell/cloud/infra.rs:91`
+- `function` `describe_helm` - `crates/anvil-hooks/src/shell/cloud/infra.rs:101`
+- `function` `describe_terraform` - `crates/anvil-hooks/src/shell/cloud/infra.rs:107`
+- `function` `describe_pulumi` - `crates/anvil-hooks/src/shell/cloud/infra.rs:122`
+- `function` `describe_sls` - `crates/anvil-hooks/src/shell/cloud/infra.rs:130`
+- `function` `describe` - `crates/anvil-hooks/src/shell/destructive.rs:41`
+- `function` `describe_code` - `crates/anvil-hooks/src/shell/destructive.rs:63`
+- `function` `describe_query` - `crates/anvil-hooks/src/shell/destructive.rs:70`
+- `function` `bypasses_git_hooks` - `crates/anvil-hooks/src/shell/destructive.rs:75`
+- `function` `split_git_subcommand` - `crates/anvil-hooks/src/shell/destructive.rs:107`
+- `function` `describe_invocation` - `crates/anvil-hooks/src/shell/destructive/sql.rs:34`
+- `function` `describe_text` - `crates/anvil-hooks/src/shell/destructive/sql.rs:49`
+- `class` `Invocation` - `crates/anvil-hooks/src/shell/expand.rs:68`
+- `class` `Expansion` - `crates/anvil-hooks/src/shell/expand.rs:90`
+- `function` `is_inert_text_command` - `crates/anvil-hooks/src/shell/expand.rs:99`
+- `function` `is_search_command` - `crates/anvil-hooks/src/shell/expand.rs:106`
+- `function` `expand` - `crates/anvil-hooks/src/shell/expand.rs:123`
+- `function` `string_literals` - `crates/anvil-hooks/src/shell/expand.rs:531`
+- `class` `Segment` - `crates/anvil-hooks/src/shell/lex.rs:5`
+- `class` `Script` - `crates/anvil-hooks/src/shell/lex.rs:21`
+- `function` `parse` - `crates/anvil-hooks/src/shell/lex.rs:27`
+- `function` `is_secret_file` - `crates/anvil-hooks/src/shell/secrets.rs:83`
+- `function` `describe` - `crates/anvil-hooks/src/shell/secrets.rs:98`
+- `function` `describe_code` - `crates/anvil-hooks/src/shell/secrets.rs:105`
+- `function` `is_dangerous` - `crates/anvil-hooks/src/shell/targets.rs:36`
+- `function` `is_scratch_path` - `crates/anvil-hooks/src/shell/targets.rs:68`
+- `function` `holds_work` - `crates/anvil-hooks/src/shell/worktree.rs:32`
+<!-- anvil:outline:end -->
+
+## Invariants
+
+_What must always hold, and what callers rely on._
+
+## Dependencies
+
+_What this module needs from the rest of the system, and why._
+
+## Related
+
+_Neighbouring modules and concepts, as links._
