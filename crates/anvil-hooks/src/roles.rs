@@ -23,6 +23,9 @@ mod cmdlets;
 pub mod orchestrator_cmds;
 pub mod writes;
 
+/// Environment variable `anvil agy run` sets for the `agy` process: the run's scope paths joined by newlines.
+pub const AGY_SCOPE_ENV: &str = "ANVIL_AGY_SCOPE";
+
 const EXECUTOR_FORBIDDEN_TOOLS: &[&str] = &[
     "Agent",
     "Task",
@@ -183,22 +186,50 @@ fn is_private_note(path: &Path) -> bool {
     norm.contains("/.claude/") || is_scratch_path(&norm)
 }
 
+/// The scope of the `anvil agy run` this process belongs to, from `ANVIL_AGY_SCOPE`.
+pub fn agy_scope() -> Option<Vec<String>> {
+    parse_agy_scope(&std::env::var(AGY_SCOPE_ENV).ok()?)
+}
+
+fn parse_agy_scope(raw: &str) -> Option<Vec<String>> {
+    let paths: Vec<String> =
+        raw.lines().map(str::trim).filter(|p| !p.is_empty()).map(str::to_owned).collect();
+    (!paths.is_empty()).then_some(paths)
+}
+
+/// Executor rules for an Antigravity session started by `anvil agy run`: the run's `scope`
+/// replaces the brief lookup, and the rules apply whether or not orchestrator mode is on.
+pub fn check_agy_executor(
+    root: &Path,
+    input: &NormalizedHookInput,
+    scope: &[String],
+) -> Option<HookOutcome> {
+    check_executor_scope(root, input, scope)
+}
+
 fn check_executor(root: &Path, input: &NormalizedHookInput) -> Option<HookOutcome> {
+    check_executor_scope(root, input, &executor_scope(root, input))
+}
+
+fn check_executor_scope(
+    root: &Path,
+    input: &NormalizedHookInput,
+    scope: &[String],
+) -> Option<HookOutcome> {
     let tool = strip_tool_namespace(input.tool_name.as_deref())?;
     if EXECUTOR_FORBIDDEN_TOOLS.contains(&tool) {
         return Some(HookOutcome::deny(format!(
             "Orchestrator mode: `{tool}` belongs to the orchestrator. Finish your step and report back."
         )));
     }
-    let scope = executor_scope(root, input);
     if is_mutating_file_tool(Some(tool)) {
         let abs = extract_target_file_path(input.tool_input.as_ref(), root)?;
         if !is_within_root(root, &abs) && is_scratch_path(&abs.to_string_lossy()) {
             return None;
         }
         let rel = extract_rel_file(root, input.tool_input.as_ref()).unwrap_or_default();
-        return (!is_within_root(root, &abs) || !scope_allows(&scope, &rel))
-            .then(|| out_of_scope(&rel, &scope));
+        return (!is_within_root(root, &abs) || !scope_allows(scope, &rel))
+            .then(|| out_of_scope(&rel, scope));
     }
     let (_, cmd) = extract_command_field(input.tool_input.as_ref())?;
     if let Some(reason) = roles_shell::why_not_executor(cmd) {
@@ -208,14 +239,14 @@ fn check_executor(root: &Path, input: &NormalizedHookInput) -> Option<HookOutcom
     written_paths(cmd).into_iter().find_map(|raw| {
         let abs = clean(&cwd.join(&raw));
         if !is_within_root(root, &abs) {
-            return (!is_scratch_path(&abs.to_string_lossy())).then(|| out_of_scope(&raw, &scope));
+            return (!is_scratch_path(&abs.to_string_lossy())).then(|| out_of_scope(&raw, scope));
         }
         let path_input = serde_json::json!({ "file_path": abs.to_string_lossy() });
         let rel = extract_rel_file(root, Some(&path_input)).unwrap_or_default();
         let is_build_output = rel
             .split('/')
             .any(|seg| matches!(seg, "target" | "dist" | "build" | "node_modules" | "coverage"));
-        (!is_build_output && !scope_allows(&scope, &rel)).then(|| out_of_scope(&rel, &scope))
+        (!is_build_output && !scope_allows(scope, &rel)).then(|| out_of_scope(&rel, scope))
     })
 }
 
@@ -265,3 +296,6 @@ fn out_of_scope(rel: &str, scope: &[String]) -> HookOutcome {
         "Orchestrator mode: `{rel}` is outside the delegated scope ({allowed}). Do not work around this; report to the orchestrator what you need and why."
     ))
 }
+
+#[cfg(test)]
+mod tests;

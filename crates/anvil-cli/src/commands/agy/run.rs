@@ -11,11 +11,13 @@ use anvil_core::config::orchestrator::{agy_model, is_agy_model_id};
 use anvil_core::fs_util::atomic_write;
 use anvil_core::orchestrator_mode::{parse_scope, scope_allows};
 use anvil_core::proc_util::run_command_with_timeout;
+use anvil_hooks::roles::AGY_SCOPE_ENV;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::changes::{changed_between, snapshot};
+use super::hooks;
 use crate::commands::ExitCodeError;
 
 const MODES: &[&str] = &["auto", "accept-edits", "plan"];
@@ -52,6 +54,9 @@ struct RunReport {
     conversation_id: Option<String>,
     response: String,
     scope: Vec<String>,
+    /// `active`, or `inactive: <why>` when Anvil's hooks will not run inside the agy session.
+    #[serde(default)]
+    hooks: String,
     files_changed: Vec<String>,
     out_of_scope: Vec<String>,
     duration_seconds: Option<f64>,
@@ -161,9 +166,13 @@ fn run_agy(root: &Path, model: &str, args: &RunArgs, brief: &str, scope: Vec<Str
         .arg("--print-timeout")
         .arg(format!("{}s", args.timeout))
         .current_dir(root);
+    if !scope.is_empty() {
+        command.env(AGY_SCOPE_ENV, scope.join("\n"));
+    }
     if let Some(id) = &args.conversation {
         command.args(["--conversation", id]);
     }
+    let hooks = hooks::status(root);
     let before = snapshot(root);
     let outcome = run_command_with_timeout(&mut command, Duration::from_secs(args.timeout + 30));
     let files_changed = changed_between(&before, &snapshot(root));
@@ -178,16 +187,19 @@ fn run_agy(root: &Path, model: &str, args: &RunArgs, brief: &str, scope: Vec<Str
             .map_err(|_| tail(&String::from_utf8_lossy(&out.stderr))),
         Err(err) => Err(format!("could not start `agy`: {err:#}")),
     };
-    report(model, parsed, scope, files_changed, out_of_scope)
+    report(model, parsed, Outcome { scope, hooks, files_changed, out_of_scope })
 }
 
-fn report(
-    model: &str,
-    parsed: Result<Value, String>,
+/// What the run touched, next to what agy answered.
+struct Outcome {
     scope: Vec<String>,
+    hooks: String,
     files_changed: Vec<String>,
     out_of_scope: Vec<String>,
-) -> RunReport {
+}
+
+fn report(model: &str, parsed: Result<Value, String>, outcome: Outcome) -> RunReport {
+    let Outcome { scope, hooks, files_changed, out_of_scope } = outcome;
     let (status, value) = match parsed {
         Ok(v) => (v["status"].as_str().unwrap_or("UNKNOWN").to_owned(), v),
         Err(message) => ("ERROR".to_owned(), serde_json::json!({ "response": message })),
@@ -198,6 +210,7 @@ fn report(
         conversation_id: value["conversation_id"].as_str().map(str::to_owned),
         response: value["response"].as_str().unwrap_or_default().trim().to_owned(),
         scope,
+        hooks,
         files_changed,
         out_of_scope,
         duration_seconds: value["duration_seconds"].as_f64(),
@@ -227,6 +240,9 @@ fn print_report(report: &RunReport, json: bool) -> Result<()> {
     } else {
         report.files_changed.join(", ")
     };
+    if !report.hooks.is_empty() {
+        println!("hooks: {}", report.hooks);
+    }
     println!("files changed: {changed}");
     if !report.out_of_scope.is_empty() {
         println!(
@@ -331,26 +347,30 @@ mod tests {
             "conversation_id": "c-1", "status": "SUCCESS", "response": "done\n",
             "duration_seconds": 12.5, "usage": { "total_tokens": 900 }
         });
-        let done = report(
-            "gemini-4-neon-high",
-            Ok(ok),
-            vec!["src".into()],
-            vec!["src/a.rs".into()],
-            vec![],
-        );
+        let done = report("gemini-4-neon-high", Ok(ok), outcome(&["src"], &["src/a.rs"], &[]));
         assert_eq!(done.conversation_id.as_deref(), Some("c-1"));
         assert_eq!((done.response.as_str(), done.total_tokens), ("done", Some(900)));
         assert!(!done.failed());
         let strayed = report_with_stray();
         assert!(strayed.failed(), "a file outside SCOPE fails the run");
-        let broken = report("m", Err("boom".into()), vec![], vec![], vec![]);
+        let broken = report("m", Err("boom".into()), outcome(&[], &[], &[]));
         assert_eq!((broken.status.as_str(), broken.response.as_str()), ("ERROR", "boom"));
         assert!(broken.failed());
     }
 
     fn report_with_stray() -> RunReport {
         let ok = serde_json::json!({ "status": "SUCCESS" });
-        report("m", Ok(ok), vec!["src".into()], vec!["README.md".into()], vec!["README.md".into()])
+        report("m", Ok(ok), outcome(&["src"], &["README.md"], &["README.md"]))
+    }
+
+    fn outcome(scope: &[&str], changed: &[&str], stray: &[&str]) -> Outcome {
+        let owned = |items: &[&str]| items.iter().map(|s| (*s).to_owned()).collect();
+        Outcome {
+            scope: owned(scope),
+            hooks: "active".to_owned(),
+            files_changed: owned(changed),
+            out_of_scope: owned(stray),
+        }
     }
 
     #[test]

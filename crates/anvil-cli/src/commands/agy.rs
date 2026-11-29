@@ -3,6 +3,7 @@
 //! of them in this repository and reports what it changed against the brief's `SCOPE:`.
 
 mod changes;
+mod hooks;
 mod models;
 mod run;
 
