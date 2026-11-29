@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 74,
-  "updated_at": "2026-11-29T01:36:43.604485300Z",
+  "task_count": 75,
+  "updated_at": "2026-11-29T02:07:00.524410400Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1380,6 +1380,24 @@
       "progress_file": ".harness/tasks/T-074/progress.md",
       "created_at": "2026-11-29T01:36:14.962037500Z",
       "updated_at": "2026-11-29T01:36:43.604485300Z"
+    },
+    {
+      "task_id": "T-075",
+      "request": "Extract pure hook and guard logic from anvil-cli into a new anvil-hooks crate",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "refactor/hooks-crate"
+      ],
+      "summary": "Pure hook and guard logic lives in the new anvil-hooks crate (shell parsing and risk rules, Security Guard, role rules, payload helpers, executors, session scope, media sniffing, hook error log; 70 unit tests). The hook dispatcher, subcommand definitions, init, MCP proxy, GDScript analyzer, tasks command, adapters sync, prompt UI, task ledger, Sonar, config and Laravel extractor are split by responsibility: no source file is over 500 lines (29 still over the 350 soft budget)....",
+      "entry_count": 3,
+      "files_count": 18,
+      "progress_file": ".harness/tasks/T-075/progress.md",
+      "created_at": "2026-11-29T01:49:37.359222400Z",
+      "updated_at": "2026-11-29T02:07:00.524410400Z"
     }
   ]
 }
