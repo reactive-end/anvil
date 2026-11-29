@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use anvil_core::config::AnvilConfig;
+use anvil_graph::store::GraphHeader;
 use anvil_graph::{CodeGraphEngine, store};
 use anvil_memory::MemoryEngine;
 use anvil_tasks::resolve_author_fast;
@@ -29,9 +30,9 @@ pub struct McpServer {
     repo_root: PathBuf,
     config: AnvilConfig,
     graph: Option<CodeGraphEngine>,
-    graph_bin_mtime: Option<SystemTime>,
+    graph_sig: Option<GraphSig>,
     memory: Option<MemoryEngine>,
-    chunks_dir_mtime: Option<SystemTime>,
+    chunks_sig: Option<DiskSig>,
     chunks_synced_once: bool,
     initialized: bool,
 }
@@ -45,9 +46,9 @@ impl McpServer {
             repo_root: root,
             config,
             graph: None,
-            graph_bin_mtime: None,
+            graph_sig: None,
             memory: None,
-            chunks_dir_mtime: None,
+            chunks_sig: None,
             chunks_synced_once: false,
             initialized: false,
         })
@@ -83,25 +84,25 @@ impl McpServer {
         transport::run_stdio_loop(|req| self.handle_message(req))
     }
 
-    /// Lazily loads (or reloads if `graph.bin` mtime changed) the cached `CodeGraphEngine`.
+    /// Lazily loads the cached `CodeGraphEngine`, and reloads it when `graph.bin` changed: its
+    /// mtime, its size, or the node/edge/file counts in its header.
     pub fn ensure_graph(&mut self) -> Result<&mut CodeGraphEngine> {
         let bin_path = store::default_bin_path(&self.repo_root);
-        let disk_mtime = fs::metadata(&bin_path).and_then(|m| m.modified()).ok();
-        let needs_reload = self.graph.is_none() || disk_mtime != self.graph_bin_mtime;
+        let needs_reload = self.graph.is_none() || graph_sig(&bin_path) != self.graph_sig;
 
         if needs_reload {
             let engine = CodeGraphEngine::load_cached(&self.repo_root, self.config.clone())?;
             if !bin_path.exists() {
                 let _ = engine.save();
             }
-            self.graph_bin_mtime = fs::metadata(&bin_path).and_then(|m| m.modified()).ok();
+            self.graph_sig = graph_sig(&bin_path);
             self.graph = Some(engine);
         }
 
         self.graph.as_mut().ok_or_else(|| anyhow::anyhow!("code graph failed to initialize"))
     }
 
-    /// Lazily opens `MemoryEngine` and syncs only when `.harness/memory/chunks/` mtime changed.
+    /// Lazily opens `MemoryEngine` and syncs only when the chunk files changed (see [`DiskSig`]).
     pub fn ensure_memory(&mut self) -> Result<&mut MemoryEngine> {
         self.ensure_memory_internal(true)
     }
@@ -111,22 +112,22 @@ impl McpServer {
         self.ensure_memory_internal(false)
     }
 
-    /// Returns `true` when chunks were already synced and `.harness/memory/chunks/` mtime matches cache.
+    /// Returns `true` when chunks were already synced and the chunk files match the cache.
     pub fn chunks_cache_is_clean(&self) -> bool {
-        if !self.chunks_synced_once {
-            return false;
-        }
-        let chunks_dir = self.repo_root.join(".harness/memory/chunks");
-        let disk_mtime = fs::metadata(&chunks_dir).and_then(|m| m.modified()).ok();
-        disk_mtime.is_some() && disk_mtime == self.chunks_dir_mtime
+        self.chunks_synced_once
+            && self.chunks_sig.is_some()
+            && self.current_chunks_sig() == self.chunks_sig
     }
 
-    /// Updates cached `.harness/memory/chunks/` mtime after a local `mem_save` without masking initial sync.
+    /// Records the chunk files after a local `mem_save` without masking the initial sync.
     pub fn refresh_chunks_mtime(&mut self) {
         if self.chunks_synced_once {
-            let chunks_dir = self.repo_root.join(".harness/memory/chunks");
-            self.chunks_dir_mtime = fs::metadata(&chunks_dir).and_then(|m| m.modified()).ok();
+            self.chunks_sig = self.current_chunks_sig();
         }
+    }
+
+    fn current_chunks_sig(&self) -> Option<DiskSig> {
+        dir_sig(&self.repo_root.join(".harness/memory/chunks"))
     }
 
     fn ensure_memory_internal(&mut self, sync_if_changed: bool) -> Result<&mut MemoryEngine> {
@@ -141,18 +142,49 @@ impl McpServer {
             .ok_or_else(|| anyhow::anyhow!("memory engine failed to initialize"))?;
 
         if sync_if_changed {
-            let chunks_dir = self.repo_root.join(".harness/memory/chunks");
-            let disk_mtime = fs::metadata(&chunks_dir).and_then(|m| m.modified()).ok();
-            if disk_mtime.is_some()
-                && (!self.chunks_synced_once || disk_mtime != self.chunks_dir_mtime)
-            {
+            let current = dir_sig(&self.repo_root.join(".harness/memory/chunks"));
+            if current.is_some() && (!self.chunks_synced_once || current != self.chunks_sig) {
                 mem.sync()?;
-                self.chunks_dir_mtime = disk_mtime;
+                self.chunks_sig = current;
                 self.chunks_synced_once = true;
             }
         }
         Ok(mem)
     }
+}
+
+/// One version of a file or of a directory's files: the newest mtime, the total size, and the
+/// file count. Size and count catch rewrites that land within the clock's granularity (coarse on
+/// Linux), and a directory's own mtime misses appends to the files inside it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct DiskSig {
+    modified: SystemTime,
+    len: u64,
+    files: usize,
+}
+
+/// `graph.bin`'s file signature plus its header counts, which change with any real rebuild.
+type GraphSig = (DiskSig, Option<GraphHeader>);
+
+fn graph_sig(bin_path: &Path) -> Option<GraphSig> {
+    let meta = fs::metadata(bin_path).ok()?;
+    let disk = DiskSig { modified: meta.modified().ok()?, len: meta.len(), files: 1 };
+    Some((disk, store::read_header(bin_path).ok()))
+}
+
+fn dir_sig(dir: &Path) -> Option<DiskSig> {
+    let mut sig = DiskSig { modified: fs::metadata(dir).ok()?.modified().ok()?, len: 0, files: 0 };
+    for meta in fs::read_dir(dir).ok()?.flatten().filter_map(|e| e.metadata().ok()) {
+        if !meta.is_file() {
+            continue;
+        }
+        sig.files += 1;
+        sig.len += meta.len();
+        if let Ok(modified) = meta.modified() {
+            sig.modified = sig.modified.max(modified);
+        }
+    }
+    Some(sig)
 }
 
 /// Runs the unified `anvil mcp` stdio server for `repo_root`.
