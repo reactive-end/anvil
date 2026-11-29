@@ -56,7 +56,7 @@ pub fn sync_rules_with_template(repo_root: &Path, template: &str) -> Result<bool
     let existing = read_optional_string(&path)?;
     let merged = match existing.as_deref() {
         Some(current) if !current.trim().is_empty() => {
-            merge_managed_markdown(Some(current), template)
+            merge_managed_markdown(Some(current), template)?
         }
         _ => format!("{CURSOR_RULES_FRONTMATTER}{template}"),
     };

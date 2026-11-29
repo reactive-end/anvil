@@ -52,6 +52,36 @@ pub fn run_tier2(
     failed
 }
 
+/// No answer from OSV is not "no vulnerabilities": the audit did not verify them, so it fails.
+fn report_unverified(report: &anvil_deps::DepsAuditReport) -> bool {
+    let Some(why) = &report.vulnerability_lookup_error else {
+        return false;
+    };
+    println!(
+        "  {} {}",
+        ui::cyan("[Tier 2]"),
+        ui::red(&format!(
+            "deps audit: UNVERIFIED ({why}); retry online, or set `deps_check_osv: false` to skip the vulnerability lookup"
+        ))
+    );
+    true
+}
+
+fn print_findings(report: &anvil_deps::DepsAuditReport) {
+    for f in &report.findings {
+        let detail =
+            f.deprecation_message.as_deref().map(|m| format!(" detail={m}")).unwrap_or_default();
+        let marker = if f.is_blocking() { "-" } else { "~" };
+        println!(
+            "    {marker} {} issues={:?} age={:?}mo{}{detail}",
+            f.label(),
+            f.issues,
+            f.age_months,
+            advisory_suffix(f)
+        );
+    }
+}
+
 fn run_deps_audit(root: &Path, changed: &[String], full: bool) -> bool {
     let manifests: Vec<PathBuf> = if full {
         discover_manifests(root)
@@ -76,6 +106,10 @@ fn run_deps_audit(root: &Path, changed: &[String], full: bool) -> bool {
             }
             let blocking = report.blocking_count();
             let informational = report.findings.len() - blocking;
+            if report_unverified(&report) {
+                print_findings(&report);
+                return true;
+            }
             if blocking == 0 {
                 println!(
                     "  {} {}",
@@ -92,21 +126,7 @@ fn run_deps_audit(root: &Path, changed: &[String], full: bool) -> bool {
                     ui::red(&format!("deps audit: FAIL ({blocking} finding(s))"))
                 );
             }
-            for f in &report.findings {
-                let detail = f
-                    .deprecation_message
-                    .as_deref()
-                    .map(|m| format!(" detail={m}"))
-                    .unwrap_or_default();
-                let marker = if f.is_blocking() { "-" } else { "~" };
-                println!(
-                    "    {marker} {} issues={:?} age={:?}mo{}{detail}",
-                    f.label(),
-                    f.issues,
-                    f.age_months,
-                    advisory_suffix(f)
-                );
-            }
+            print_findings(&report);
             blocking > 0
         }
         Err(err) => {

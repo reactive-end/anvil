@@ -240,7 +240,8 @@ mod tests {
                 });
             }
             Ok(serde_json::json!({ "results": results }).to_string())
-        });
+        })
+        .expect("fake OSV answers");
         (found, queried)
     }
 

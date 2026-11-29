@@ -7,6 +7,46 @@ use ignore::WalkBuilder;
 
 use crate::model::CodeGraph;
 
+/// Directories that never hold project sources, at any depth.
+const ALWAYS_SKIPPED: &[&str] = &[
+    ".git",
+    ".godot",
+    ".harness",
+    "node_modules",
+    "graphify-out",
+    ".dart_tool",
+    ".gradle",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "out-tsc",
+    ".next",
+    ".nuxt",
+    ".svelte-kit",
+    ".astro",
+];
+/// Names that tools use for generated output or third-party code next to a project manifest,
+/// but that are ordinary packages elsewhere (`src/storage`, a Kotlin `...build` package).
+const OUTPUT_DIRS: &[&str] = &["target", "dist", "build", "coverage", "vendor", "storage"];
+const PROJECT_MANIFESTS: &[&str] = &[
+    "package.json",
+    "Cargo.toml",
+    "composer.json",
+    "pubspec.yaml",
+    "pyproject.toml",
+    "setup.py",
+    "build.gradle",
+    "build.gradle.kts",
+    "settings.gradle",
+    "settings.gradle.kts",
+    "pom.xml",
+    "project.godot",
+];
+
+fn is_project_root(dir: &Path) -> bool {
+    PROJECT_MANIFESTS.iter().any(|manifest| dir.join(manifest).is_file())
+}
+
 /// Collects all supported source files under `repo_root` respecting `.gitignore`.
 pub fn collect_source_files(repo_root: &Path) -> Vec<(PathBuf, String)> {
     let mut walker = WalkBuilder::new(repo_root);
@@ -17,30 +57,10 @@ pub fn collect_source_files(repo_root: &Path) -> Vec<(PathBuf, String)> {
         }
         if entry.file_type().is_some_and(|ft| ft.is_dir()) {
             let name = entry.file_name().to_str().unwrap_or("");
-            if matches!(
-                name,
-                ".git"
-                    | ".godot"
-                    | ".harness"
-                    | "node_modules"
-                    | "target"
-                    | "dist"
-                    | "build"
-                    | "coverage"
-                    | "graphify-out"
-                    | ".dart_tool"
-                    | ".gradle"
-                    | "__pycache__"
-                    | ".venv"
-                    | "venv"
-                    | "out-tsc"
-                    | ".next"
-                    | ".nuxt"
-                    | ".svelte-kit"
-                    | ".astro"
-                    | "vendor"
-                    | "storage"
-            ) {
+            if ALWAYS_SKIPPED.contains(&name) {
+                return false;
+            }
+            if OUTPUT_DIRS.contains(&name) && entry.path().parent().is_some_and(is_project_root) {
                 return false;
             }
             let norm = entry.path().to_string_lossy().replace('\\', "/");

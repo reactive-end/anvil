@@ -75,16 +75,19 @@ pub fn execute(root: &Path, reset: bool, trajectories: bool) -> Result<()> {
 
 /// Reports reach and reduction so savings can be judged against how often a layer is used.
 fn print_effectiveness(st: &AnvilStats) {
-    let reduction = if st.tokens_raw_compressor > 0 {
-        st.tokens_saved_compressor.min(st.tokens_raw_compressor) as f64 * 100.0
-            / st.tokens_raw_compressor as f64
-    } else {
-        0.0
+    // Savings counted before raw totals were recorded can exceed them; a clamped 100% would hide
+    // that the ratio is meaningless, so it is reported as unavailable instead.
+    let reduction = match (st.tokens_raw_compressor, st.tokens_saved_compressor) {
+        (0, _) => "n/a".to_owned(),
+        (raw, saved) if saved > raw => {
+            "n/a (savings predate raw totals; `anvil stats --reset` restarts them)".to_owned()
+        }
+        (raw, saved) => format!("{:.1}% (estimated)", saved as f64 * 100.0 / raw as f64),
     };
     ui::print_kv(
         "compressor:",
         &format!(
-            "runs={} raw_tokens={} reduction={reduction:.1}%",
+            "runs={} raw_tokens={} reduction={reduction}",
             st.compressor_runs, st.tokens_raw_compressor
         ),
     );

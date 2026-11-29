@@ -32,6 +32,14 @@ pub(super) fn default_deps_max_age_months() -> u32 {
     24
 }
 
+pub(super) const fn default_true() -> bool {
+    true
+}
+
+pub(super) const fn is_true(value: &bool) -> bool {
+    *value
+}
+
 pub(super) fn default_allowed_escapes() -> Vec<String> {
     vec!["anvil-allow".to_owned()]
 }

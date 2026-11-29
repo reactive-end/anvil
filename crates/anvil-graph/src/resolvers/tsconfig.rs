@@ -26,6 +26,17 @@ const TS_EXTENSIONS: &[&str] = &[
     "/index.tsx",
     "/index.js",
     "/index.jsx",
+    "/index.mts",
+    "/index.cts",
+    ".d.ts",
+    "/index.d.ts",
+];
+/// ESM imports name the emitted file (`./x.js`) while the source is TypeScript (`x.ts`).
+const EMITTED_TO_SOURCE: &[(&str, &[&str])] = &[
+    (".js", &[".ts", ".tsx", ".d.ts"]),
+    (".jsx", &[".tsx"]),
+    (".mjs", &[".mts"]),
+    (".cjs", &[".cts"]),
 ];
 
 /// Parsed `tsconfig*.json` resolution configuration.
@@ -35,9 +46,26 @@ pub struct TsConfigRules {
     pub paths: Vec<(String, Vec<String>)>,
 }
 
+/// `extends` is a path, or since TypeScript 5.0 a list of paths applied in order.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum RawExtends {
+    One(String),
+    Many(Vec<String>),
+}
+
+impl RawExtends {
+    fn paths(&self) -> Vec<&str> {
+        match self {
+            Self::One(path) => vec![path.as_str()],
+            Self::Many(paths) => paths.iter().map(String::as_str).collect(),
+        }
+    }
+}
+
 #[derive(Deserialize)]
 struct RawTsConfig {
-    extends: Option<String>,
+    extends: Option<RawExtends>,
     #[serde(rename = "compilerOptions")]
     compiler_options: Option<RawCompilerOptions>,
 }
@@ -92,11 +120,17 @@ impl TsConfigRules {
         };
 
         let mut rules = Self::default();
-        if let Some(ext) = parsed.extends.as_deref()
-            && let Some(parent_dir) = path.parent()
-            && let Some(ep) = resolve_extends_path(repo_root, parent_dir, ext)
-        {
-            rules = Self::load_file(repo_root, &ep, visited, depth + 1);
+        let parents = parsed.extends.as_ref().map(RawExtends::paths).unwrap_or_default();
+        for ext in parents {
+            let Some(parent_dir) = path.parent() else { break };
+            let Some(ep) = resolve_extends_path(repo_root, parent_dir, ext) else { continue };
+            let inherited = Self::load_file(repo_root, &ep, visited, depth + 1);
+            if inherited.base_url.is_some() {
+                rules.base_url = inherited.base_url;
+            }
+            for (pat, targets) in inherited.paths {
+                upsert_path(&mut rules.paths, pat, targets);
+            }
         }
 
         if let Some(opts) = parsed.compiler_options {
@@ -234,7 +268,13 @@ fn probe_ts_extensions(stem: &str, graph: &CodeGraph) -> Option<String> {
             return Some(candidate);
         }
     }
-    None
+    EMITTED_TO_SOURCE.iter().find_map(|(emitted, sources)| {
+        let base = clean.strip_suffix(emitted)?;
+        sources
+            .iter()
+            .map(|src| format!("{base}{src}"))
+            .find(|candidate| graph.file_hashes.contains_key(candidate))
+    })
 }
 
 fn match_wildcard<'a>(pattern: &str, text: &'a str) -> Option<&'a str> {
