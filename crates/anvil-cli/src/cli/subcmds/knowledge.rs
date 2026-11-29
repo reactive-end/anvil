@@ -111,6 +111,8 @@ pub enum MemSubcmd {
     CheckStale,
     /// Remove expired `session` observations.
     Cleanup,
+    /// Delete an observation by ID or topic_key from SQLite and the committed chunk files.
+    Forget { id_or_topic: String },
 }
 
 #[derive(Debug, Subcommand)]

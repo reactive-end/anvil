@@ -198,6 +198,18 @@ impl MemoryEngine {
         query::session_context(self.store.conn(), max_tokens, now_ms)
     }
 
+    /// Deletes the observation with this id or topic key from SQLite and from every chunk file.
+    /// Git history still holds the old chunks; rewrite history to remove a leaked secret there.
+    pub fn forget(&mut self, id_or_topic: &str) -> Result<usize> {
+        let removed = chunks::forget_records(&self.chunks_dir, id_or_topic)?;
+        let deleted = self
+            .store
+            .conn()
+            .execute("DELETE FROM observations WHERE id = ?1 OR topic_key = ?1", [id_or_topic])?;
+        self.sync()?;
+        Ok(removed.max(deleted))
+    }
+
     /// Re-syncs any newly arrived Git chunks into SQLite idempotently.
     pub fn sync(&mut self) -> Result<SyncStats> {
         let stats = chunks::sync_chunks(&self.chunks_dir, &mut self.store)?;

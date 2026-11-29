@@ -409,3 +409,31 @@ fn redactor_redacts_pem_keys_userless_uris_stripe_slack_and_app_key() {
     assert_eq!(clean.matches("[REDACTED_STRIPE_KEY]").count(), 2);
     assert_eq!(clean.matches("[REDACTED_SLACK_TOKEN]").count(), 2);
 }
+
+#[test]
+fn redaction_covers_prefixed_keys_json_and_vendor_tokens() {
+    let raw = concat!(
+        "DB_PASSWORD=hunter22\n",
+        "DJANGO_SECRET_KEY=abcd1234efgh\n",
+        "{\"password\": \"jsonpass99\", \"client_secret\":\"cs-998877\"}\n",
+        "glpat-AbCdEfGhIjKlMnOpQrStUv token\n",
+        "Authorization: Basic dXNlcjpwYXNzd29yZDEyMw==\n",
+        "DefaultEndpointsProtocol=https;AccountKey=QWxhZGRpbjpvcGVuIHNlc2FtZQ==;\n",
+        "<private>never stored, the closing tag is missing\n",
+    );
+    let clean = redact_text(raw);
+    for leaked in [
+        "hunter22",
+        "abcd1234efgh",
+        "jsonpass99",
+        "cs-998877",
+        "glpat-AbCdEfGhIjKlMnOpQrStUv",
+        "dXNlcjpwYXNzd29yZDEyMw",
+        "QWxhZGRpbjpvcGVuIHNlc2FtZQ",
+        "never stored",
+    ] {
+        assert!(!clean.contains(leaked), "leaked `{leaked}` in:\n{clean}");
+    }
+    let prose = "passwordless login keeps max_tokens=450 and the token budget unchanged";
+    assert_eq!(redact_text(prose), prose);
+}

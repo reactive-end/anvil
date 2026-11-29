@@ -40,8 +40,18 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
         MemSubcmd::Sync => {
             let stats = mem.sync()?;
             println!(
-                "memory sync: scanned={} ingested={} applied={}",
-                stats.files_scanned, stats.files_ingested, stats.records_applied
+                "memory sync: scanned={} ingested={} applied={} skipped={}",
+                stats.files_scanned,
+                stats.files_ingested,
+                stats.records_applied,
+                stats.records_skipped
+            );
+        }
+        MemSubcmd::Forget { id_or_topic } => {
+            let removed = mem.forget(&id_or_topic)?;
+            println!(
+                "forgot {removed} record(s) for `{id_or_topic}`; commit the chunk changes, and \
+                 rewrite git history if the record held a secret"
             );
         }
         MemSubcmd::CheckStale => {

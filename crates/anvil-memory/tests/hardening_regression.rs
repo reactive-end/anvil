@@ -90,9 +90,12 @@ fn sync_chunks_skips_unchanged_hash_and_reingests_modified_chunks() {
         .expect("entry")
         .path();
 
-    // Appending invalid bytes changes the BLAKE3 hash so sync detects tampering instead of skipping.
+    // A corrupted chunk changes the BLAKE3 hash, so sync reads it again; its bad line is counted
+    // and skipped, and memory keeps working for every other record.
     fs::write(&chunk_path, b"\xff\xfe not-json").expect("corrupt ingested file");
-    assert!(engine.sync().is_err(), "modified chunk with invalid bytes must fail on hash mismatch");
+    let stats = engine.sync().expect("a corrupt chunk does not fail the sync");
+    assert_eq!(stats.files_ingested, 1);
+    assert_eq!(stats.records_skipped, 1);
     assert!(engine.get(&saved.id).expect("get").is_some());
 }
 
@@ -198,7 +201,10 @@ fn open_without_sync_defers_sync_and_reports_exact_stats() {
     assert!(reader.get_by_topic("sync/deferred-1").expect("before sync").is_none());
 
     let stats = reader.sync().expect("sync");
-    assert_eq!(stats, SyncStats { files_scanned: 2, files_ingested: 2, records_applied: 2 });
+    assert_eq!(
+        stats,
+        SyncStats { files_scanned: 2, files_ingested: 2, records_applied: 2, records_skipped: 0 }
+    );
     assert_eq!(reader.last_sync_stats(), stats);
     assert!(reader.get_by_topic("sync/deferred-2").expect("after sync").is_some());
 }
@@ -408,9 +414,42 @@ fn sync_cleans_deleted_chunk_orphans_expired_ttl_and_preserves_min_created_at() 
     let after_up = engine.get_by_topic("orphan/topic").expect("get").expect("exists");
     assert_eq!(after_up.created_at, first.created_at - 5_000);
 
+    // Removing the chunk with the newest version restores the version the remaining chunks hold,
+    // exactly what a rebuild from the JSONL files would show.
     fs::remove_file(&extra_path).expect("remove chunk file");
-    engine.sync().expect("sync removes orphan");
+    engine.sync().expect("sync after chunk removal");
+    let restored = engine.get_by_topic("orphan/topic").expect("after removal").expect("restored");
+    assert_eq!(restored.id, first.id);
+    assert_eq!(restored.what, first.what);
+
+    // Removing the last chunk that holds a topic removes the topic.
+    for entry in fs::read_dir(&chunks_dir).expect("read chunks") {
+        let path = entry.expect("entry").path();
+        if fs::read_to_string(&path).expect("read chunk").contains("orphan/topic") {
+            fs::remove_file(&path).expect("remove topic chunk");
+        }
+    }
+    engine.sync().expect("sync after removing every chunk of the topic");
     assert!(engine.get_by_topic("orphan/topic").expect("after orphan removal").is_none());
+}
+
+#[test]
+fn forget_removes_a_record_from_sqlite_and_the_chunks() {
+    let tmp = TempDir::new().expect("tempdir");
+    let mut engine = MemoryEngine::open(tmp.path(), "alice").expect("open");
+    let saved =
+        engine.save(make_input(MemoryKind::Gotcha, "leak/topic", "Leaked", "Body")).expect("save");
+    engine.save(make_input(MemoryKind::Gotcha, "keep/topic", "Kept", "Body")).expect("save other");
+    assert_eq!(engine.forget("leak/topic").expect("forget"), 1);
+    assert!(engine.get(&saved.id).expect("get").is_none());
+    assert!(engine.get_by_topic("keep/topic").expect("get kept").is_some());
+    let chunks_dir = tmp.path().join(".harness/memory/chunks");
+    for entry in fs::read_dir(&chunks_dir).expect("read chunks") {
+        let body = fs::read_to_string(entry.expect("entry").path()).expect("read chunk");
+        assert!(!body.contains("leak/topic"), "chunk still holds the forgotten record: {body}");
+    }
+    let reopened = MemoryEngine::open(tmp.path(), "alice").expect("reopen");
+    assert!(reopened.get_by_topic("leak/topic").expect("get after reopen").is_none());
 }
 
 #[test]

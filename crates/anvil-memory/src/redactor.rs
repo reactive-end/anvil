@@ -13,7 +13,8 @@ fn compile_regex(pattern: &str) -> Option<Regex> {
 
 fn private_block_re() -> Option<&'static Regex> {
     static RE: OnceLock<Option<Regex>> = OnceLock::new();
-    RE.get_or_init(|| compile_regex(r"(?is)<private>.*?</private>")).as_ref()
+    // An unclosed `<private>` hides everything after it rather than leaking it.
+    RE.get_or_init(|| compile_regex(r"(?is)<private>.*?(?:</private>|\z)")).as_ref()
 }
 
 fn pem_private_key_re() -> Option<&'static Regex> {
@@ -77,11 +78,34 @@ fn api_key_prefix_re() -> Option<&'static Regex> {
     RE.get_or_init(|| compile_regex(r"\bsk-[A-Za-z0-9_\-]{20,}\b")).as_ref()
 }
 
+fn vendor_token_re() -> Option<&'static Regex> {
+    static RE: OnceLock<Option<Regex>> = OnceLock::new();
+    RE.get_or_init(|| {
+        compile_regex(
+            r"\b(?:glpat-[A-Za-z0-9_-]{20,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|npm_[A-Za-z0-9]{36}|pypi-[A-Za-z0-9_-]{50,})",
+        )
+    })
+    .as_ref()
+}
+
+fn basic_auth_re() -> Option<&'static Regex> {
+    static RE: OnceLock<Option<Regex>> = OnceLock::new();
+    RE.get_or_init(|| compile_regex(r"(?i)\bBasic\s+[A-Za-z0-9+/]{12,}=*")).as_ref()
+}
+
+fn azure_key_re() -> Option<&'static Regex> {
+    static RE: OnceLock<Option<Regex>> = OnceLock::new();
+    RE.get_or_init(|| compile_regex(r"(?i)\b(AccountKey|SharedAccessKey)=([A-Za-z0-9+/=]{16,})"))
+        .as_ref()
+}
+
+/// `KEY=value`, `key: value` and JSON `"key": "value"` pairs whose key ends in a secret name,
+/// including prefixed environment names such as `DB_PASSWORD` or `DJANGO_SECRET_KEY`.
 fn secret_kv_re() -> Option<&'static Regex> {
     static RE: OnceLock<Option<Regex>> = OnceLock::new();
     RE.get_or_init(|| {
         compile_regex(
-            r#"(?i)\b(aws_secret_access_key|app[_-]?key|api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|password|passwd|pwd)\b(\s*[:=]\s*["']?)([^\s"'`,;]{4,})(["']?)"#,
+            r#"(?i)((?:^|[^A-Za-z0-9])["']?[A-Za-z0-9_.-]*?(?:aws_secret_access_key|app[_-]?key|api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|client[_-]?secret|private[_-]?key|password|passwd|pwd)["']?)(\s*[:=]\s*["']?)([^\s"'`,;]{4,})(["']?)"#,
         )
     })
     .as_ref()
@@ -111,6 +135,9 @@ pub fn redact_text(input: &str) -> String {
     current = apply_replace(current, stripe_key_re(), "[REDACTED_STRIPE_KEY]");
     current = apply_replace(current, slack_token_re(), "[REDACTED_SLACK_TOKEN]");
     current = apply_replace(current, api_key_prefix_re(), "[REDACTED_API_KEY]");
+    current = apply_replace(current, vendor_token_re(), "[REDACTED_TOKEN]");
+    current = apply_replace(current, basic_auth_re(), "Basic [REDACTED_TOKEN]");
+    current = apply_replace(current, azure_key_re(), "${1}=[REDACTED]");
     current = apply_replace(current, secret_kv_re(), "${1}${2}[REDACTED]${4}");
     current.into_owned()
 }

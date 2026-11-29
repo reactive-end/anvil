@@ -170,6 +170,9 @@ pub struct SyncStats {
     pub files_scanned: usize,
     pub files_ingested: usize,
     pub records_applied: usize,
+    /// Lines that were not valid records and were left out instead of failing the whole sync.
+    #[serde(default)]
+    pub records_skipped: usize,
 }
 
 /// Records a freshness transition produced by `SymbolFreshnessProvider`.
