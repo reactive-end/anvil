@@ -85,7 +85,9 @@ fn error_of(script: &str, policy: &CodeModePolicy) -> String {
 
 #[test]
 fn pure_computation_stops_at_the_deadline() {
-    let policy = CodeModePolicy { timeout_ms: 200, ..Default::default() };
+    // No loop limit, so only the deadline can stop it.
+    let policy =
+        CodeModePolicy { timeout_ms: 200, max_loop_iterations: u64::MAX, ..Default::default() };
     let started = std::time::Instant::now();
     let err = error_of(
         "var s = 0; for (var i = 0; i < 20000; i++) { for (var j = 0; j < 20000; j++) { s += j; } } return s;",
