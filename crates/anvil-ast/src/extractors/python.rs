@@ -281,5 +281,41 @@ fn extract_call(node: Node<'_>, state: &mut ExtractState<'_>) {
     let callee = state.node_text(fn_node).trim().to_owned();
     let caller = python_types::enclosing_function(node, state).map(|(_, qualified)| qualified);
     let target = python_types::typed_callee(&callee, node, state).unwrap_or(callee);
-    state.push_edge(caller, target, EdgeKind::Calls, ExtractState::line_of(node));
+    let line = ExtractState::line_of(node);
+    state.push_edge(caller.clone(), target, EdgeKind::Calls, line);
+    extract_callback_arguments(node, caller, line, state);
+}
+
+/// Functions and methods handed over as arguments (`run_in_executor(pool, self.stt.transcribe)`,
+/// `Thread(target=worker)`): the callee runs them, so the caller depends on them. Emitted as
+/// `ref:<target>`, which resolves only to a function or method.
+fn extract_callback_arguments(
+    call: Node<'_>,
+    caller: Option<String>,
+    line: u32,
+    state: &mut ExtractState<'_>,
+) {
+    let Some(args) = call.child_by_field_name("arguments") else {
+        return;
+    };
+    let mut cursor = args.walk();
+    let values: Vec<Node<'_>> = args
+        .named_children(&mut cursor)
+        .map(|arg| match arg.kind() {
+            "keyword_argument" => arg.child_by_field_name("value").unwrap_or(arg),
+            _ => arg,
+        })
+        .filter(|arg| matches!(arg.kind(), "identifier" | "attribute"))
+        .collect();
+    for value in values {
+        let text = state.node_text(value).trim().to_owned();
+        let target = match value.kind() {
+            "attribute" => match python_types::typed_callee(&text, call, state) {
+                Some(typed) => typed,
+                None => continue,
+            },
+            _ => text,
+        };
+        state.push_edge(caller.clone(), format!("ref:{target}"), EdgeKind::Calls, line);
+    }
 }

@@ -33,7 +33,18 @@ pub fn resolve_python_edge(
             let name = last_segment(&edge.target_path_or_symbol);
             lookup.symbol(name, &[SymbolKind::Class])
         }
-        EdgeKind::Calls => lookup.call(edge.target_path_or_symbol.trim()),
+        EdgeKind::Calls => {
+            let target = edge.target_path_or_symbol.trim();
+            match target.strip_prefix("ref:") {
+                // A function or method handed over as a callback: only a callable qualifies.
+                Some(reference) => lookup.call(reference).filter(|&nid| {
+                    graph.get_node(nid).is_some_and(|node| {
+                        matches!(node.symbol_kind, Some(SymbolKind::Function | SymbolKind::Method))
+                    })
+                }),
+                None => lookup.call(target),
+            }
+        }
         _ => None,
     }
 }
@@ -150,8 +161,12 @@ impl Lookup<'_> {
             }
             classes = next;
         }
-        let members: Vec<NodeId> =
+        let mut members: Vec<NodeId> =
             classes.iter().filter_map(|class| self.member(*class, last, 0)).collect();
+        if members.is_empty() {
+            members =
+                classes.iter().filter_map(|class| self.subclass_member(*class, last)).collect();
+        }
         let first = *members.first()?;
         if members.iter().all(|m| *m == first) {
             return Some(first);
@@ -202,6 +217,31 @@ impl Lookup<'_> {
             .find_map(|base| self.member(base, name, depth + 1))
     }
 
+    /// A method `name` a subclass of `class` defines: a base calling `self._hook()` that only its
+    /// subclasses implement. The first by id when several do.
+    fn subclass_member(&self, class: NodeId, name: &str) -> Option<NodeId> {
+        let mut found: Vec<(&str, NodeId)> = self
+            .graph
+            .symbol_index
+            .get(name)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter_map(|nid| {
+                let node = self.graph.get_node(nid)?;
+                if node.symbol_kind != Some(SymbolKind::Method) {
+                    return None;
+                }
+                let owner_id = node.id.strip_suffix(&format!(".{name}"))?;
+                let (owner, _) = self.graph.node_by_id(owner_id)?;
+                (owner != class && self.derives_from(owner, class, 0))
+                    .then_some((node.id.as_str(), nid))
+            })
+            .collect();
+        found.sort_unstable();
+        found.first().map(|(_, nid)| *nid)
+    }
+
     /// The classes an attribute holds, from its `name: Type` or `name: factory()` signature.
     fn attribute_classes(&self, attr: NodeId) -> Vec<NodeId> {
         let spec = self
@@ -245,9 +285,7 @@ impl Lookup<'_> {
     /// `name` as defined in one of the files the source file imports.
     fn imported_symbol(&self, name: &str, kinds: &[SymbolKind]) -> Option<NodeId> {
         self.candidates(name, kinds).find(|&nid| {
-            self.graph
-                .get_node(nid)
-                .is_some_and(|node| self.file_imports.contains(&node.file))
+            self.graph.get_node(nid).is_some_and(|node| self.file_imports.contains(&node.file))
         })
     }
 

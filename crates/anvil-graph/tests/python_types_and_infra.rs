@@ -53,6 +53,9 @@ class Orchestrator:
 
     def _log(self):
         pass
+
+    def warm(self, loop):
+        loop.run_in_executor(None, self.llm.reset)
 "#;
 
 const APP: &str = r#"
@@ -173,6 +176,7 @@ fn calls_through_typed_attributes_and_factories_land_on_the_method() {
         ("Orchestrator.__init__", format!("sym:{llm}::build_llm")),
         ("Orchestrator.respond", format!("sym:{llm}::_BaseLLM.stream_sentences")),
         ("Orchestrator.respond", format!("sym:{turno}::DetectorTurno.procesa")),
+        ("Orchestrator.warm", format!("sym:{llm}::_BaseLLM.reset")),
     ] {
         assert!(calls.contains(&(via.to_owned(), target.clone())), "{via} -> {target}: {calls:?}");
     }
