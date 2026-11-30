@@ -14,6 +14,8 @@ Change history of this bundle, newest first.
 - Created [self_update](self_update/overview.md).
 - Refreshed [anvil-core/self_update](self_update/overview.md).
 - Refreshed [anvil-core/self_update](self_update/overview.md).
+- Refreshed [anvil-core/stack_detector](stack_detector/overview.md).
+- Refreshed [anvil-core/config](config/overview.md).
 
 ## 2026-11-29
 

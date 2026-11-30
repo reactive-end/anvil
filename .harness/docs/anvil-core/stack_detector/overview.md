@@ -4,12 +4,13 @@ title: stack_detector
 description: "2 source files, 10 exported symbols."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:09.751Z"
+  by: anvil/0.10.0
+  at: "2026-11-30T22:14:28.834Z"
 x-anvil-paths:
   - crates/anvil-core/src/stack_detector/**
   - crates/anvil-core/src/stack_detector.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 832dbbd517c1
+x-anvil-synced-digest: bc3ef70171adff51
 ---
 # stack_detector
 

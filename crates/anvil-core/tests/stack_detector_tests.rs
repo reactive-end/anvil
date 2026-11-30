@@ -230,3 +230,39 @@ fn skips_gitignored_child_repositories() -> Result<()> {
     assert!(existing.subrepos[0].sonar_enabled);
     Ok(())
 }
+
+/// A Vite app scaffolded after `anvil init` (the saved config knows no stack): loading the config
+/// still allows what Vite keeps at the root, without writing it into `root_allowlist`.
+#[test]
+fn a_framework_added_after_init_gets_its_root_files_at_load_time() -> Result<()> {
+    let dir = TempDir::new()?;
+    let root = dir.path();
+    AnvilConfig::default().save(root)?;
+    write_file(
+        &root.join("package.json"),
+        r#"{"name":"app","devDependencies":{"vite":"^6","typescript":"^5"}}"#,
+    )?;
+    write_file(&root.join("vite.config.ts"), "export default {}\n")?;
+    write_file(&root.join("tsconfig.json"), "{}\n")?;
+
+    let cfg = AnvilConfig::load(root)?;
+    for needed in ["package.json", "vite.config.*", "index.html", "tsconfig.*.json"] {
+        assert!(cfg.detected_root_entries.0.iter().any(|e| e == needed), "{needed}: {cfg:?}");
+    }
+    assert!(!cfg.root_allowlist.iter().any(|e| e == "index.html"), "nothing is persisted");
+    cfg.save(root)?;
+    let saved = fs::read_to_string(AnvilConfig::path(root))?;
+    assert!(!saved.contains("vite.config"), "{saved}");
+    Ok(())
+}
+
+#[test]
+fn stack_root_entries_cover_framework_configs() {
+    let vite = anvil_core::stack_detector::stack_root_entries(&[StackKind::Vite]);
+    for needed in
+        ["package.json", "package-lock.json", "tsconfig.json", "vite.config.*", "index.html"]
+    {
+        assert!(vite.iter().any(|e| e == needed), "{needed}: {vite:?}");
+    }
+    assert!(anvil_core::stack_detector::stack_root_entries(&[]).is_empty());
+}

@@ -27,7 +27,11 @@ pub fn check_root_hygiene(
         return None;
     }
 
-    let allowed = config.root_allowlist.iter().any(|entry| matches_allowlist(entry, first));
+    let allowed = config
+        .root_allowlist
+        .iter()
+        .chain(&config.detected_root_entries.0)
+        .any(|entry| matches_allowlist(entry, first));
 
     if allowed {
         return None;
@@ -61,4 +65,26 @@ fn matches_allowlist(pattern: &str, file_name: &str) -> bool {
         return file_name.starts_with(prefix) && file_name.ends_with(suffix);
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detected_framework_entries_allow_their_root_files() {
+        let mut config = AnvilConfig::default();
+        let flagged = |config: &AnvilConfig, file: &str| {
+            check_root_hygiene(Path::new(file), file, config).is_some()
+        };
+        assert!(flagged(&config, "vite.config.ts"));
+        assert!(flagged(&config, "index.html"));
+        config.detected_root_entries = anvil_core::config::DetectedRootEntries(vec![
+            "vite.config.*".to_owned(),
+            "index.html".to_owned(),
+        ]);
+        assert!(!flagged(&config, "vite.config.ts"));
+        assert!(!flagged(&config, "index.html"));
+        assert!(flagged(&config, "notes.txt"), "anything else still needs the allowlist");
+    }
 }

@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 111,
-  "updated_at": "2026-11-30T16:56:32.831029500Z",
+  "task_count": 112,
+  "updated_at": "2026-11-30T22:09:16.515492600Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2068,6 +2068,24 @@
       "progress_file": ".harness/tasks/T-111/progress.md",
       "created_at": "2026-11-30T15:39:46.581472600Z",
       "updated_at": "2026-11-30T16:56:32.831029500Z"
+    },
+    {
+      "task_id": "T-112",
+      "request": "Root hygiene accepts the files a detected framework needs at the root (Vite, Next, Astro...), even in configs written before the framework existed",
+      "status": "in_progress",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/auto-issue"
+      ],
+      "summary": "Started task: Root hygiene accepts the files a detected framework needs at the root (Vite, Next, Astro...), even in configs written be...",
+      "entry_count": 1,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-112/progress.md",
+      "created_at": "2026-11-30T22:09:15.333464800Z",
+      "updated_at": "2026-11-30T22:09:16.515492600Z"
     }
   ]
 }

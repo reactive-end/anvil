@@ -89,18 +89,50 @@ const JS_STACKS: &[StackKind] = &[
     StackKind::TypeScript,
 ];
 
-/// Files and folders a stack keeps at the repository root, for any of the listed stacks.
+/// Files and folders a stack keeps at the repository root, for any of the listed stacks. A
+/// `*` matches any text (`vite.config.*` covers `.ts`, `.js`, `.mjs`...).
 const STACK_ROOT_ENTRIES: &[(&[StackKind], &[&str])] = &[
     (
         JS_STACKS,
         &[
             "package.json",
             "tsconfig.json",
+            "tsconfig.*.json",
             "package-lock.json",
             "pnpm-lock.yaml",
+            "pnpm-workspace.yaml",
             "yarn.lock",
             "bun.lock",
+            "bun.lockb",
+            ".npmrc",
+            ".nvmrc",
+            ".node-version",
+            "eslint.config.*",
+            ".eslintrc*",
+            ".eslintignore",
+            ".prettierrc*",
+            "prettier.config.*",
+            ".prettierignore",
+            "biome.json",
+            "biome.jsonc",
+            "vitest.config.*",
+            "jest.config.*",
+            "babel.config.*",
+            "postcss.config.*",
+            "tailwind.config.*",
+            "playwright.config.*",
         ],
+    ),
+    (&[StackKind::Vite], &["vite.config.*", "index.html", "public", "src"]),
+    (&[StackKind::NextJs], &["next.config.*", "next-env.d.ts", "public", "src", "app", "pages"]),
+    (&[StackKind::Astro], &["astro.config.*", "public", "src"]),
+    (&[StackKind::Svelte], &["svelte.config.*", "src", "static"]),
+    (&[StackKind::Vue], &["nuxt.config.*", "app.vue", "public", "src"]),
+    (&[StackKind::Angular], &["angular.json", "src"]),
+    (&[StackKind::NestJs], &["nest-cli.json", "src", "test"]),
+    (
+        &[StackKind::ExpoReactNative],
+        &["app.json", "app.config.*", "eas.json", "metro.config.*", "App.tsx", "App.js", "app"],
     ),
     (&[StackKind::Rust], &["Cargo.toml", "Cargo.lock", "clippy.toml", "crates", "src"]),
     (
@@ -128,13 +160,27 @@ const STACK_ROOT_ENTRIES: &[(&[StackKind], &[&str])] = &[
     ),
 ];
 
-fn extend_stack_root_allowlist(config: &mut AnvilConfig) {
-    let mut extras: Vec<String> = STACK_ROOT_ENTRIES
+/// Files and folders `stacks` keep at a repository root (patterns may hold one `*`).
+pub fn stack_root_entries(stacks: &[StackKind]) -> Vec<String> {
+    let mut entries: Vec<String> = STACK_ROOT_ENTRIES
         .iter()
-        .filter(|(stacks, _)| stacks.iter().any(|stack| config.stacks.contains(stack)))
+        .filter(|(kinds, _)| kinds.iter().any(|stack| stacks.contains(stack)))
         .flat_map(|(_, entries)| entries.iter().map(|entry| (*entry).to_owned()))
         .collect();
-    push_php_laravel_allowlist(&config.stacks, &mut extras);
+    push_php_laravel_allowlist(stacks, &mut entries);
+    let mut seen = FxHashSet::default();
+    entries.retain(|entry| seen.insert(entry.clone()));
+    entries
+}
+
+/// The stacks the files at `dir` itself show now (a `package.json` with `vite`, a
+/// `Cargo.toml`...), without looking into child folders. Unreadable means none.
+pub fn detect_dir_stacks(dir: &Path) -> Vec<StackKind> {
+    inspect_repo_dir(dir, ".").ok().flatten().map(|repo| repo.stacks).unwrap_or_default()
+}
+
+fn extend_stack_root_allowlist(config: &mut AnvilConfig) {
+    let mut extras = stack_root_entries(&config.stacks);
     for sub in &config.subrepos {
         if let Some(top) = sub.path.split('/').next().filter(|s| !s.is_empty() && *s != ".") {
             extras.push(top.to_owned());

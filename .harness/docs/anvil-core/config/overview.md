@@ -4,12 +4,13 @@ title: config
 description: "19 source files, 168 exported symbols."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:07.386Z"
+  by: anvil/0.10.0
+  at: "2026-11-30T22:14:29.201Z"
 x-anvil-paths:
   - crates/anvil-core/src/config/**
   - crates/anvil-core/src/config.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 832dbbd517c1
+x-anvil-synced-digest: b0b7ddfdc4a30917
 ---
 # config
 
@@ -33,21 +34,22 @@ _What this module is responsible for, and what it is not._
 - `module` `qa` - `crates/anvil-core/src/config.rs:9`
 - `module` `search` - `crates/anvil-core/src/config.rs:10`
 - `module` `security_guard` - `crates/anvil-core/src/config.rs:11`
-- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:37`
-- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:50`
-- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:79`
-- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:87`
-- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:99`
-- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:110`
-- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:119`
-- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:129`
-- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:159`
-- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:192`
-- `method` `duplication_window` - `crates/anvil-core/src/config.rs:297`
-- `method` `path` - `crates/anvil-core/src/config.rs:302`
-- `method` `load` - `crates/anvil-core/src/config.rs:307`
-- `method` `load_or_default` - `crates/anvil-core/src/config.rs:321`
-- `method` `save` - `crates/anvil-core/src/config.rs:330`
+- `module` `self_update` - `crates/anvil-core/src/config.rs:12`
+- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:38`
+- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:51`
+- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:80`
+- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:88`
+- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:100`
+- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:111`
+- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:120`
+- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:130`
+- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:160`
+- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:193`
+- `method` `duplication_window` - `crates/anvil-core/src/config.rs:298`
+- `method` `path` - `crates/anvil-core/src/config.rs:303`
+- `method` `load` - `crates/anvil-core/src/config.rs:308`
+- `method` `load_or_default` - `crates/anvil-core/src/config.rs:322`
+- `method` `save` - `crates/anvil-core/src/config.rs:331`
 - `module` `detect` - `crates/anvil-core/src/config/architecture.rs:11`
 - `module` `guidance` - `crates/anvil-core/src/config/architecture.rs:12`
 - `module` `presets` - `crates/anvil-core/src/config/architecture.rs:13`
@@ -83,8 +85,7 @@ _What this module is responsible for, and what it is not._
 - `class` `ModuleIsolation` - `crates/anvil-core/src/config/architecture/rules.rs:30`
 - `method` `describe` - `crates/anvil-core/src/config/architecture/rules.rs:45`
 - `function` `violation_message` - `crates/anvil-core/src/config/architecture/rules.rs:71`
-- `function` `violation_target` - `crates/anvil-core/src/config/architecture/rules.rs:76`
-- ... and 108 more exported symbols
+- ... and 113 more exported symbols
 <!-- anvil:outline:end -->
 
 ## Invariants

@@ -12,6 +12,7 @@ Change history of this bundle, newest first.
 - Refreshed [anvil-ast/rules](rules/overview.md).
 - Refreshed [anvil-ast/extractors](extractors/overview.md).
 - Refreshed [anvil-ast/extractors](extractors/overview.md).
+- Refreshed [anvil-ast/rules](rules/overview.md).
 
 ## 2026-11-29
 
