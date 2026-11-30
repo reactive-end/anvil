@@ -12,7 +12,7 @@ use subcmds::{
     AgySubcmd, ArchitectureSubcmd, CheckpointSubcmd, CircuitSubcmd, CodeSubcmd, ContextSubcmd,
     DaemonSubcmd, DbSubcmd, DocsSubcmd, GraphSubcmd, GuardSubcmd, MemSubcmd, OrchestratorSubcmd,
     PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd, RatchetSubcmd, ReviewSubcmd,
-    SafeModeSubcmd, SonarSubcmd, SpecSubcmd, TasksSubcmd, WorktreeSubcmd,
+    SafeModeSubcmd, SonarSubcmd, SpecSubcmd, TasksSubcmd, UpdateArgs, WorktreeSubcmd,
 };
 
 fn clap_styles() -> Styles {
@@ -278,6 +278,9 @@ pub enum Command {
     Search(SearchArgs),
     /// Fast gitignore-aware code search grouped by file, annotated with the enclosing symbol.
     Grep(GrepArgs),
+    /// Install the latest GitHub release of Anvil in place of this binary, or choose whether new
+    /// sessions do it automatically (`--mode auto|notify|off`).
+    Update(UpdateArgs),
     /// Manage the resident local `anvil-graph` TCP daemon.
     Daemon {
         #[command(subcommand)]

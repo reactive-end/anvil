@@ -12,3 +12,4 @@ Read this index first, then the concept of the module you are about to change.
 
 - [query](query/overview.md) - 2 source files, 10 exported symbols.
 - [store](store/overview.md) - 2 source files, 33 exported symbols.
+- [scoped](scoped/overview.md) - Overview of the `scoped` module.

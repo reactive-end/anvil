@@ -12,7 +12,7 @@ use anvil_docs::drift::Drift;
 use anvil_docs::{bundle, search as docs_search};
 use anvil_graph::model::{CodeGraph, NodeKind};
 use anvil_graph::{query, store};
-use anvil_memory::MemoryEngine;
+use anvil_memory::{MemoryEngine, merge_hits};
 use anvil_tasks::resolve_author_fast;
 
 use super::grep_stage;
@@ -304,18 +304,23 @@ fn is_stale(drift: &mut Drift<'_>, concept: &Concept) -> bool {
 
 fn content_memories(run: &Run<'_>, out: &mut Gathered) {
     let words = run.terms.all_words();
-    if words.is_empty() || !run.root.join(".harness/.state/anvil.db").is_file() {
+    if words.is_empty() {
         return;
     }
     let author = resolve_author_fast(run.root).unwrap_or_else(|_| "hook".to_owned());
-    let engine = match MemoryEngine::open_without_sync(run.root, author) {
-        Ok(engine) => engine,
-        Err(err) => {
-            out.problems.push(format!("memory unreadable: {err:#}"));
-            return;
-        }
+    let query = with_stems(&words);
+    let repo = if run.root.join(".harness/.state/anvil.db").is_file() {
+        MemoryEngine::open_without_sync(run.root, &author)
+            .and_then(|engine| engine.search(&query, None, CANDIDATES))
+    } else {
+        Ok(Vec::new())
     };
-    match engine.search(&with_stems(&words), None, CANDIDATES) {
+    // The user's global memory: what another repository's session set up on this machine.
+    let global = MemoryEngine::open_global_existing(&author).and_then(|engine| match engine {
+        Some(engine) => engine.search(&query, None, CANDIDATES),
+        None => Ok(Vec::new()),
+    });
+    match repo.and_then(|repo| global.map(|global| merge_hits(repo, global, CANDIDATES))) {
         Ok(hits) => {
             let strong = hits.into_iter().filter(|h| {
                 overlap(&format!("{} {} {}", h.title, h.topic_key, h.snippet), &words) >= 2
@@ -324,7 +329,11 @@ fn content_memories(run: &Run<'_>, out: &mut Gathered) {
                 out.memories.push(MemoryRef {
                     id: hit.id,
                     title: hit.title,
-                    kind: hit.kind.as_str().to_owned(),
+                    kind: if hit.scope.is_repo() {
+                        hit.kind.as_str().to_owned()
+                    } else {
+                        format!("{} global", hit.kind.as_str())
+                    },
                     stale: hit.freshness == FreshnessState::Stale,
                 });
             }

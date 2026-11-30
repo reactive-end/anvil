@@ -8,6 +8,9 @@ pub(super) fn handle_session_start(root: &Path, config: &AnvilConfig) -> HookOut
     }
     crate::commands::daemon::ensure_daemon_running_async(root);
     let mut messages = Vec::new();
+    if let Some(note) = crate::commands::update::session_notice() {
+        messages.push(InboxMessage::new("anvil-update", MessageLevel::Info, note, None));
+    }
     let author = resolve_author_fast(root).unwrap_or_else(|_| "hook".to_owned());
     append_session_memory(root, &author, &mut messages);
     append_session_sync_drift(root, &mut messages);
@@ -49,9 +52,11 @@ pub(super) fn append_session_sync_drift(root: &Path, messages: &mut Vec<InboxMes
 
 pub(super) fn append_session_memory(root: &Path, author: &str, messages: &mut Vec<InboxMessage>) {
     memory_recall::reset(root);
+    let mut hits = global_session_memory(root, author);
     match MemoryEngine::open(root, author) {
         Ok(mem) => match mem.session_context(450) {
-            Ok(hits) if !hits.is_empty() => {
+            Ok(repo) if !repo.is_empty() || !hits.is_empty() => {
+                hits.splice(0..0, repo);
                 messages.push(InboxMessage::new(
                     "anvil-memory",
                     MessageLevel::Info,
@@ -63,6 +68,21 @@ pub(super) fn append_session_memory(root: &Path, author: &str, messages: &mut Ve
             Err(err) => error_log::log_hook_error(root, "session-start:mem-context", &err),
         },
         Err(err) => error_log::log_hook_error(root, "session-start:mem-open", &err),
+    }
+}
+
+/// What the user's global memory holds about this machine and person (installed tools,
+/// preferences), so a session in one repository knows what another one set up.
+fn global_session_memory(root: &Path, author: &str) -> Vec<anvil_memory::SearchHit> {
+    match MemoryEngine::open_global_existing(author).and_then(|engine| match engine {
+        Some(engine) => engine.session_context(200),
+        None => Ok(Vec::new()),
+    }) {
+        Ok(hits) => hits,
+        Err(err) => {
+            error_log::log_hook_error(root, "session-start:global-memory", &err);
+            Vec::new()
+        }
     }
 }
 

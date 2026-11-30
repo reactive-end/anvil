@@ -34,6 +34,7 @@ pub struct McpServer {
     graph_sig: Option<GraphSig>,
     memory: Option<MemoryEngine>,
     chunks_sig: Option<DiskSig>,
+    global_memory: Option<MemoryEngine>,
     chunks_synced_once: bool,
     initialized: bool,
 }
@@ -50,6 +51,7 @@ impl McpServer {
             graph_sig: None,
             memory: None,
             chunks_sig: None,
+            global_memory: None,
             chunks_synced_once: false,
             initialized: false,
         })
@@ -111,6 +113,23 @@ impl McpServer {
     /// Lazily opens `MemoryEngine` without scanning chunks (for `mem_save`).
     pub fn ensure_memory_no_sync(&mut self) -> Result<&mut MemoryEngine> {
         self.ensure_memory_internal(false)
+    }
+
+    /// The user's global memory, synced with its chunks; `None` until one was ever saved (or
+    /// with `create`, opened and created now). Shared by every repository on this machine.
+    pub fn global_memory(&mut self, create: bool) -> Result<Option<&mut MemoryEngine>> {
+        if self.global_memory.is_none() {
+            let author = resolve_author_fast(&self.repo_root).unwrap_or_else(|_| "mcp".to_owned());
+            self.global_memory = if create {
+                MemoryEngine::open_global(author)?
+            } else {
+                MemoryEngine::open_global_existing(author)?
+            };
+        } else if let Some(engine) = self.global_memory.as_mut() {
+            // Another repository's session may have saved since: pick its chunks up.
+            engine.sync()?;
+        }
+        Ok(self.global_memory.as_mut())
     }
 
     /// Returns `true` when chunks were already synced and the chunk files match the cache.

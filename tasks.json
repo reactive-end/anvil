@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 107,
-  "updated_at": "2026-11-30T12:50:59.209532500Z",
+  "task_count": 109,
+  "updated_at": "2026-11-30T14:00:16.378613500Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1991,6 +1991,44 @@
       "progress_file": ".harness/tasks/T-107/progress.md",
       "created_at": "2026-11-30T12:49:25.467918500Z",
       "updated_at": "2026-11-30T12:50:59.209532500Z"
+    },
+    {
+      "task_id": "T-108",
+      "request": "Global memory shared by every repository on the machine",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/self-update-and-global-memory"
+      ],
+      "summary": "Global memory in ~/.anvil/memory: mem_save scope global / anvil mem save --global; every read (MCP mem_*, anvil mem, SessionStart, prompt assist, file recall) merges repo + global; reads never create it. e2e global_memory_e2e passes, templates/skill/docs synced.",
+      "evidence": "cargo clippy -p anvil-memory -p anvil-mcp -p anvil-cli -D warnings clean; anvil-memory/anvil-mcp tests pass; global_memory_e2e 2/2 pass; agent_guidelines_e2e passes after anvil sync.",
+      "entry_count": 4,
+      "files_count": 24,
+      "progress_file": ".harness/tasks/T-108/progress.md",
+      "created_at": "2026-11-30T13:40:34.247947800Z",
+      "updated_at": "2026-11-30T13:44:49.653567700Z"
+    },
+    {
+      "task_id": "T-109",
+      "request": "Self-update against GitHub releases (anvil update + automatic check)",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/self-update-and-global-memory"
+      ],
+      "summary": "anvil update + automatic daily update from SessionStart (auto default, notify, off). Download plumbing in anvil_core::self_update (sha256 verify, tar unpack, staged swap with --version check, leftovers cleanup); release/state/command in anvil-cli commands/update. README and living doc anvil-core/self_update added.",
+      "evidence": "cargo clippy --workspace -D warnings clean; cargo test --workspace all pass; manual: a 0.8.0 build outside target/ updated itself to the published 0.8.1 via `anvil update` and via SessionStart background check, next session reported it.",
+      "entry_count": 3,
+      "files_count": 17,
+      "progress_file": ".harness/tasks/T-109/progress.md",
+      "created_at": "2026-11-30T13:44:57.435400500Z",
+      "updated_at": "2026-11-30T14:00:16.378613500Z"
     }
   ]
 }

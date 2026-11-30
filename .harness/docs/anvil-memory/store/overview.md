@@ -4,12 +4,13 @@ title: store
 description: "2 source files, 33 exported symbols."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:14.739Z"
+  by: anvil/0.8.1
+  at: "2026-11-30T13:44:38.413Z"
 x-anvil-paths:
   - crates/anvil-memory/src/store/**
   - crates/anvil-memory/src/store.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 520381a454c3
+x-anvil-synced-digest: ccd757ae844e5b45
 ---
 # store
 
@@ -34,18 +35,18 @@ _What this module is responsible for, and what it is not._
 - `method` `upsert_observation` - `crates/anvil-memory/src/store.rs:66`
 - `method` `upsert_in_tx` - `crates/anvil-memory/src/store.rs:79`
 - `method` `upsert_in_tx_with_chunk` - `crates/anvil-memory/src/store.rs:87`
-- `method` `get_by_id` - `crates/anvil-memory/src/store.rs:149`
-- `method` `get_by_topic_key` - `crates/anvil-memory/src/store.rs:154`
-- `method` `list_with_relations` - `crates/anvil-memory/src/store.rs:169`
-- `method` `update_freshness` - `crates/anvil-memory/src/store.rs:184`
-- `method` `mark_files_changed` - `crates/anvil-memory/src/store.rs:198`
-- `method` `delete_expired_sessions` - `crates/anvil-memory/src/store.rs:225`
-- `method` `ingested_chunk_filenames` - `crates/anvil-memory/src/store.rs:234`
-- `method` `ingested_chunk_hashes` - `crates/anvil-memory/src/store.rs:245`
-- `method` `ingested_chunk_meta` - `crates/anvil-memory/src/store.rs:259`
-- `method` `has_expired_observations` - `crates/anvil-memory/src/store.rs:281`
-- `method` `record_ingested_chunk_in_tx` - `crates/anvil-memory/src/store.rs:289`
-- `method` `record_ingested_chunk_meta_in_tx` - `crates/anvil-memory/src/store.rs:298`
+- `method` `get_by_id` - `crates/anvil-memory/src/store.rs:150`
+- `method` `get_by_topic_key` - `crates/anvil-memory/src/store.rs:155`
+- `method` `list_with_relations` - `crates/anvil-memory/src/store.rs:170`
+- `method` `update_freshness` - `crates/anvil-memory/src/store.rs:185`
+- `method` `mark_files_changed` - `crates/anvil-memory/src/store.rs:199`
+- `method` `delete_expired_sessions` - `crates/anvil-memory/src/store.rs:226`
+- `method` `ingested_chunk_filenames` - `crates/anvil-memory/src/store.rs:235`
+- `method` `ingested_chunk_hashes` - `crates/anvil-memory/src/store.rs:246`
+- `method` `ingested_chunk_meta` - `crates/anvil-memory/src/store.rs:260`
+- `method` `has_expired_observations` - `crates/anvil-memory/src/store.rs:282`
+- `method` `record_ingested_chunk_in_tx` - `crates/anvil-memory/src/store.rs:290`
+- `method` `record_ingested_chunk_meta_in_tx` - `crates/anvil-memory/src/store.rs:299`
 - `constant` `OBS_COLUMNS` - `crates/anvil-memory/src/store/sql.rs:9`
 - `function` `find_topic_meta_in_tx` - `crates/anvil-memory/src/store/sql.rs:13`
 - `function` `insert_observation_row` - `crates/anvil-memory/src/store/sql.rs:23`

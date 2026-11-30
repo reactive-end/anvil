@@ -6,6 +6,8 @@ Change history of this bundle, newest first.
 
 - Refreshed [anvil-cli/commands](commands/overview.md).
 - Refreshed [anvil-cli/commands](commands/overview.md).
+- Refreshed [anvil-cli/cli](cli/overview.md).
+- Refreshed [anvil-cli/commands](commands/overview.md).
 
 ## 2026-11-29
 

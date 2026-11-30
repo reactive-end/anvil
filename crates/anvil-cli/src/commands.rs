@@ -37,6 +37,7 @@ pub mod spec;
 pub mod stats;
 pub mod sync;
 pub mod tasks;
+pub mod update;
 pub mod worktree;
 
 use std::fmt;
@@ -111,6 +112,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Diff { max_lines, max_tokens } => diff::execute(&root, max_lines, max_tokens),
         Command::Search(args) => search::execute(&root, &args),
         Command::Grep(args) => grep::execute(&root, &args),
+        Command::Update(args) => update::execute(args),
         Command::Daemon { sub } => daemon::execute(&root, sub),
         Command::Stats { reset, trajectories } => stats::execute(&root, reset, trajectories),
         Command::Orchestrator { sub } => orchestrator::execute(&root, sub),

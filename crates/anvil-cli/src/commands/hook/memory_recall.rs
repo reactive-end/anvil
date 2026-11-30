@@ -33,7 +33,8 @@ struct Recalled {
 /// `[gotcha] Title (key)`: the kind, the title, and the key `mem_get` opens the record with.
 fn label(hit: &SearchHit) -> String {
     let key = if hit.topic_key.is_empty() { &hit.id } else { &hit.topic_key };
-    format!("[{}] {} ({key})", hit.kind, hit.title)
+    let scope = if hit.scope.is_repo() { "" } else { " global" };
+    format!("[{}{scope}] {} ({key})", hit.kind, hit.title)
 }
 
 /// The session-start line: each record's label, then how to read one.

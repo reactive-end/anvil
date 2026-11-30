@@ -11,7 +11,7 @@ use chrono::Utc;
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::model::{MemoryChunkRecord, Observation, normalize_rel_path};
+use crate::model::{MemoryChunkRecord, MemoryScope, Observation, normalize_rel_path};
 use crate::schema;
 use sql::{
     find_topic_meta_in_tx, freshness_to_str, insert_observation_row, row_to_observation,
@@ -142,6 +142,7 @@ impl MemoryStore {
             created_at,
             updated_at: record.updated_at,
             expires_at: record.expires_at,
+            scope: MemoryScope::Repo,
         }))
     }
 

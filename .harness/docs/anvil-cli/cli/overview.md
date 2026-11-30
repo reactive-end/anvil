@@ -4,12 +4,13 @@ title: cli
 description: "5 source files, 28 exported symbols."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:05.961Z"
+  by: anvil/0.8.1
+  at: "2026-11-30T14:00:50.147Z"
 x-anvil-paths:
   - crates/anvil-cli/src/cli/**
   - crates/anvil-cli/src/cli.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: ad5ff0d547bc
+x-anvil-synced-digest: 53568ed18c0f5469
 ---
 # cli
 
@@ -31,9 +32,9 @@ _What this module is responsible for, and what it is not._
 - `class` `Command` - `crates/anvil-cli/src/cli.rs:122`
 - `class` `GraphSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:6`
 - `class` `MemSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:61`
-- `class` `TasksSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:119`
-- `class` `RatchetSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:260`
-- `class` `CircuitSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:302`
+- `class` `TasksSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:128`
+- `class` `RatchetSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:269`
+- `class` `CircuitSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:311`
 - `class` `PluginSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:6`
 - `class` `SonarSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:20`
 - `class` `CheckpointSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:49`
@@ -50,8 +51,9 @@ _What this module is responsible for, and what it is not._
 - `class` `QaSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:36`
 - `class` `ContextSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:122`
 - `class` `DaemonSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:133`
-- `class` `OrchestratorSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:150`
-- `class` `ReviewSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:195`
+- `class` `SafeModeSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:150`
+- `class` `OrchestratorSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:164`
+- `class` `ReviewSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:209`
 <!-- anvil:outline:end -->
 
 ## Invariants
