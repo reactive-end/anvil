@@ -11,6 +11,7 @@ Change history of this bundle, newest first.
 - Refreshed [anvil-graph/query](query/overview.md).
 - Refreshed [anvil-graph/impact](impact/overview.md).
 - Refreshed [anvil-graph/builder](builder/overview.md).
+- Refreshed [anvil-graph/resolvers](resolvers/overview.md).
 
 ## 2026-11-29
 

@@ -5,12 +5,11 @@ description: "17 source files, 56 exported symbols."
 status: draft
 generated:
   by: anvil/0.9.0
-  at: "2026-11-30T16:16:25.863Z"
+  at: "2026-11-30T16:50:09.204Z"
 x-anvil-paths:
   - crates/anvil-ast/src/extractors/**
   - crates/anvil-ast/src/extractors.rs
-x-anvil-synced-commit: a92014c694ec
-x-anvil-synced-digest: 6ffcb51d902c00b4
+x-anvil-synced-commit: c5892a0b13be
 ---
 # extractors
 
@@ -36,19 +35,19 @@ names import targets as written; turning them into graph nodes is the resolvers'
 - `module` `kotlin` - `crates/anvil-ast/src/extractors.rs:8`
 - `module` `php` - `crates/anvil-ast/src/extractors.rs:9`
 - `module` `python` - `crates/anvil-ast/src/extractors.rs:10`
-- `module` `rust` - `crates/anvil-ast/src/extractors.rs:11`
-- `module` `typescript` - `crates/anvil-ast/src/extractors.rs:12`
-- `class` `ExtractState` - `crates/anvil-ast/src/extractors.rs:23`
-- `method` `new` - `crates/anvil-ast/src/extractors.rs:33`
-- `method` `node_text` - `crates/anvil-ast/src/extractors.rs:38`
-- `method` `line_of` - `crates/anvil-ast/src/extractors.rs:43`
-- `method` `end_line_of` - `crates/anvil-ast/src/extractors.rs:48`
-- `method` `span_of` - `crates/anvil-ast/src/extractors.rs:55`
-- `method` `unquote` - `crates/anvil-ast/src/extractors.rs:60`
-- `method` `sanitize_call_target` - `crates/anvil-ast/src/extractors.rs:73`
-- `method` `push_symbol` - `crates/anvil-ast/src/extractors.rs:86`
-- `method` `push_edge` - `crates/anvil-ast/src/extractors.rs:112`
-- `function` `collect_file_facts` - `crates/anvil-ast/src/extractors.rs:133`
+- `module` `rust` - `crates/anvil-ast/src/extractors.rs:12`
+- `module` `typescript` - `crates/anvil-ast/src/extractors.rs:13`
+- `class` `ExtractState` - `crates/anvil-ast/src/extractors.rs:24`
+- `method` `new` - `crates/anvil-ast/src/extractors.rs:34`
+- `method` `node_text` - `crates/anvil-ast/src/extractors.rs:39`
+- `method` `line_of` - `crates/anvil-ast/src/extractors.rs:44`
+- `method` `end_line_of` - `crates/anvil-ast/src/extractors.rs:49`
+- `method` `span_of` - `crates/anvil-ast/src/extractors.rs:56`
+- `method` `unquote` - `crates/anvil-ast/src/extractors.rs:61`
+- `method` `sanitize_call_target` - `crates/anvil-ast/src/extractors.rs:74`
+- `method` `push_symbol` - `crates/anvil-ast/src/extractors.rs:87`
+- `method` `push_edge` - `crates/anvil-ast/src/extractors.rs:113`
+- `function` `collect_file_facts` - `crates/anvil-ast/src/extractors.rs:134`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/angular_html.rs:9`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/blade.rs:13`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/css.rs:9`
@@ -73,18 +72,18 @@ names import targets as written; turning them into graph nodes is the resolvers'
 - `function` `collect_route_context` - `crates/anvil-ast/src/extractors/php/laravel/routes.rs:164`
 - `function` `extract_chain_prefix_and_controller` - `crates/anvil-ast/src/extractors/php/laravel/routes.rs:220`
 - `function` `is_laravel_api_route_file` - `crates/anvil-ast/src/extractors/php/laravel/routes.rs:265`
-- `function` `visit_node` - `crates/anvil-ast/src/extractors/python.rs:10`
+- `function` `visit_node` - `crates/anvil-ast/src/extractors/python.rs:11`
 - `function` `enclosing_class` - `crates/anvil-ast/src/extractors/python_types.rs:13`
 - `function` `enclosing_class_name` - `crates/anvil-ast/src/extractors/python_types.rs:25`
 - `function` `enclosing_function` - `crates/anvil-ast/src/extractors/python_types.rs:31`
 - `function` `class_bases` - `crates/anvil-ast/src/extractors/python_types.rs:51`
 - `function` `annotation_type` - `crates/anvil-ast/src/extractors/python_types.rs:64`
 - `function` `value_type` - `crates/anvil-ast/src/extractors/python_types.rs:75`
-- `function` `local_type` - `crates/anvil-ast/src/extractors/python_types.rs:107`
-- `class` `ClassAttribute` - `crates/anvil-ast/src/extractors/python_types.rs:185`
-- `function` `class_attributes` - `crates/anvil-ast/src/extractors/python_types.rs:192`
-- `function` `return_type` - `crates/anvil-ast/src/extractors/python_types.rs:244`
-- `function` `typed_callee` - `crates/anvil-ast/src/extractors/python_types.rs:278`
+- `function` `local_type` - `crates/anvil-ast/src/extractors/python_types.rs:145`
+- `class` `ClassAttribute` - `crates/anvil-ast/src/extractors/python_types.rs:223`
+- `function` `class_attributes` - `crates/anvil-ast/src/extractors/python_types.rs:230`
+- `function` `return_type` - `crates/anvil-ast/src/extractors/python_types.rs:282`
+- `function` `typed_callee` - `crates/anvil-ast/src/extractors/python_types.rs:316`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/rust.rs:9`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/typescript.rs:14`
 - `function` `clean_callee` - `crates/anvil-ast/src/extractors/typescript/calls.rs:9`
@@ -104,6 +103,9 @@ Import targets keep what resolution needs:
   the signature (`class Foo(A, B)`), functions `def f(params) -> T` (inferred from
   `return Foo(...)` statements, `A | B` for several), and typed attributes become `Variable`
   symbols `Class.attr` with signature `attr: Type` or `attr: factory()`.
+- Calls start from the symbol that makes them, not the file: Python and Kotlin functions and
+  methods (`Class.fn`), TypeScript methods (`Class.method`, `Class.constructor`, now a symbol),
+  function declarations and top-level arrow functions. Module-level calls keep the file.
 - Terraform (`.tf`, `.tfvars`, `.hcl`) and shell (`.sh`, `.bash`, `.zsh`, `.ps1`) are read by
   the hand-written `infra` analyzers: blocks become symbols (`aws_instance.this`,
   `module.server`, `var.x`, `local.x`, `output.x`), references become `tf:` calls, local module
