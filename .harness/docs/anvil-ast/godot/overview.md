@@ -5,11 +5,12 @@ description: "7 source files, 53 exported symbols."
 status: draft
 generated:
   by: anvil/0.6.0
-  at: "2026-11-29T23:42:05.496Z"
+  at: "2026-11-30T05:29:28.527Z"
 x-anvil-paths:
   - crates/anvil-ast/src/godot/**
   - crates/anvil-ast/src/godot.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 45c495f234c7
+x-anvil-synced-digest: 996e9b70c127738d
 ---
 # godot
 
@@ -19,7 +20,12 @@ x-anvil-synced-commit: db88ea78dc1b
 
 ## Responsibilities
 
-_What this module is responsible for, and what it is not._
+Analyzes Godot files without a tree-sitter grammar: GDScript (`.gd`) by scanning lines with
+strings and comments masked, plus scenes and shaders. It extracts symbols and edges and reports
+the Godot 4 rules (tab indentation, static typing, Godot 3 syntax, `CharacterBody` velocity)
+and the shared ones: `no-todo-comments`, `no-debug-helpers` for a `breakpoint` statement, and
+`no-escape-hatches` for `@warning_ignore(...)` / `@warning_ignore_start`. Without a grammar,
+commented-out GDScript code is not detected.
 
 ## Public interface
 

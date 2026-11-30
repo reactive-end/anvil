@@ -1,0 +1,22 @@
+# A Dart command-line entry point prints its result: that is its output.
+@@ before pubspec.yaml
+name: bench
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+@@ before lib/src/math.dart
+int total(List<int> items) {
+  return items.fold(0, (a, b) => a + b);
+}
+@@ before bin/bench.dart
+import 'package:bench/src/math.dart';
+
+void main() {
+  total([1, 2]);
+}
+@@ after bin/bench.dart
+import 'package:bench/src/math.dart';
+
+void main() {
+  print(total([1, 2]));
+}
+@@ expect

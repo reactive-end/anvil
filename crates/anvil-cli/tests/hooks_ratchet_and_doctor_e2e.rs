@@ -180,10 +180,11 @@ fn ratchet_test_and_promoted_rule_live_in_anvil_check() {
     );
     assert_ok(&run_anvil(root, &["ratchet", "promote", &cand_id]), "ratchet promote");
 
-    // Modify a TS file to violate the promoted rule and run `anvil check`.
+    // Modify a TS file to violate the promoted rule and run `anvil check`. The file exports
+    // nothing: in a library module the built-in `no-debug-helpers` would block the change too.
     fs::write(
         root.join("src/core.ts"),
-        "export function compute(x: number): number {\n  console.log(x);\n  return x;\n}\n",
+        "function compute(x: number): number {\n  console.log(x);\n  return x;\n}\ncompute(1);\n",
     )
     .unwrap();
     let check_out = assert_ok(&run_anvil(root, &["check", "--tier", "0"]), "anvil check");

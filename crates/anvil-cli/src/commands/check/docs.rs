@@ -30,6 +30,7 @@ fn diag(file: &str, severity: Severity, rule: &str, message: String) -> Diagnost
         file: file.to_owned(),
         line: 1,
         column: 1,
+        end_line: None,
         message,
         suggestion: None,
     }

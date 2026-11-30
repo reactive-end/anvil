@@ -5,11 +5,12 @@ description: "15 source files, 42 exported symbols."
 status: draft
 generated:
   by: anvil/0.6.0
-  at: "2026-11-29T23:42:11.906Z"
+  at: "2026-11-30T05:25:04.110Z"
 x-anvil-paths:
   - crates/anvil-graph/src/impact/**
   - crates/anvil-graph/src/impact.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 45c495f234c7
+x-anvil-synced-digest: f10392002c28e5c9
 ---
 # impact
 

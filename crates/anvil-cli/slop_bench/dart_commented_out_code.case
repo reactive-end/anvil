@@ -1,0 +1,23 @@
+# Old Dart code left commented out.
+@@ before pubspec.yaml
+name: bench
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+@@ before lib/src/math.dart
+int total(List<int> items) {
+  return items.fold(0, (a, b) => a + b);
+}
+@@ after lib/src/math.dart
+int total(List<int> items) {
+  return items.fold(0, (a, b) => a + b);
+}
+
+// int oldTotal(List<int> items) {
+//   var sum = 0;
+//   for (final x in items) {
+//     sum += x;
+//   }
+//   return sum;
+// }
+@@ expect
+error no-commented-out-code lib/src/math.dart

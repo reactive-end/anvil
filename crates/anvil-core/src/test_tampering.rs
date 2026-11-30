@@ -91,6 +91,7 @@ pub fn check_test_tampering_diff(rel_path: &str, unified_diff: &str) -> Vec<Diag
             file: rel_path.to_owned(),
             line: 1,
             column: 1,
+            end_line: None,
             message: format!(
                 "test diff removed {removed_asserts} assertion(s) while adding only {added_asserts}"
             ),
@@ -184,6 +185,7 @@ fn collect_skip_tampering(rel_path: &str, added: &[(u32, &str)]) -> Vec<Diagnost
                 file: rel_path.to_owned(),
                 line: *line_no,
                 column: 1,
+                end_line: None,
                 message: format!("test-skipping marker `{marker}` introduced in test diff"),
                 suggestion: Some(
                     "Fix the failing test instead of skipping it, or use `anvil-allow(no-test-tampering): <reason> [<ref>]`."

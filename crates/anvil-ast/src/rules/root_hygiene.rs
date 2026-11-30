@@ -39,6 +39,7 @@ pub fn check_root_hygiene(
         file: normalized_file.to_owned(),
         line: 1,
         column: 1,
+        end_line: None,
         message: format!(
             "Root-level file `{first}` is not in `.harness/config.json` root_allowlist"
         ),

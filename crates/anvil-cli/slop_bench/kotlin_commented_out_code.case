@@ -1,0 +1,17 @@
+# Old Kotlin code left commented out.
+@@ before settings.gradle.kts
+rootProject.name = "bench"
+@@ before src/main/kotlin/com/bench/Math.kt
+package com.bench
+
+fun total(items: List<Int>): Int = items.sum()
+@@ after src/main/kotlin/com/bench/Math.kt
+package com.bench
+
+fun total(items: List<Int>): Int = items.sum()
+
+// fun oldTotal(items: List<Int>): Int {
+//     return items.fold(0) { acc, x -> acc + x }
+// }
+@@ expect
+error no-commented-out-code src/main/kotlin/com/bench/Math.kt

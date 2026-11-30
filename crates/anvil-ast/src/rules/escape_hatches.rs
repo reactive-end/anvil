@@ -207,6 +207,7 @@ fn push_escape_diag(state: &mut RuleState<'_>, line: u32, column: u32, hatch: &s
         file: state.file.to_owned(),
         line,
         column,
+        end_line: None,
         message: format!("Disallowed escape hatch `{hatch}` without structured anvil-allow"),
         suggestion: Some(
             "Fix the underlying issue or document with `anvil-allow(<rule>): <reason> [<ref>]`"

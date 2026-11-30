@@ -45,6 +45,7 @@ fn check_markers(node: Node<'_>, text: &str, state: &mut RuleState<'_>) {
             file: state.file.to_owned(),
             line,
             column: col,
+            end_line: None,
             message: format!("Disallowed `{}` marker in comment", mat.as_str()),
             suggestion: Some(
                 "Resolve the work item or track it in `.harness/tasks/` instead of comments"
@@ -86,6 +87,7 @@ fn check_narrative(node: Node<'_>, text: &str, state: &mut RuleState<'_>) {
             file: state.file.to_owned(),
             line,
             column: col,
+            end_line: None,
             message: "Long narrative or changelog comment adds noise without contract value"
                 .to_owned(),
             suggestion: Some(

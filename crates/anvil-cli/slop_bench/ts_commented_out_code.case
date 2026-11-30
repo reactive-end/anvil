@@ -26,5 +26,4 @@ export function total(items: number[]): number {
 //   return items.reduce((a, b) => a + b, 0);
 // }
 @@ expect
-@@ known-gap
 error no-commented-out-code src/math.ts

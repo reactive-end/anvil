@@ -13,7 +13,7 @@ use anvil_ast::rules::retain_new_code_findings;
 use anvil_core::config::AnvilConfig;
 use anvil_core::diff_classifier::{ChangedFile, DiffClassification, classify_files};
 use anvil_core::duplication::check_added_duplication;
-use anvil_core::git::{self, AddedLines, DiffScope};
+use anvil_core::git::{self, DiffScope, LineChanges};
 use anvil_core::orchestrator_mode::scope_allows;
 use anvil_core::ratchet::{compile_promoted_rules, evaluate_compiled, load_promoted_rules};
 use anvil_core::sonar::check_cognitive_complexity;
@@ -56,8 +56,9 @@ pub fn execute(root: &Path, opts: CheckOptions, scope: &[String]) -> Result<()> 
         classify_repo_diff(root, &keep)
     }
     .map_err(git_unavailable)?;
-    let mut added_lines = git::added_line_ranges(root, opts.staged).map_err(git_unavailable)?;
-    added_lines.retain(|path, _| keep(path));
+    let mut changes = git::line_changes(root, opts.staged).map_err(git_unavailable)?;
+    changes.added.retain(|path, _| keep(path));
+    changes.removed_at.retain(|path, _| keep(path));
     let base_tier = resolve_tier(opts.full, opts.tier_override, classification.minimum_tier);
     let raise = api_tier::raises_to_tier2(&config, opts.tier_override, base_tier, &changed_paths);
     let effective_tier = if raise.is_some() { Tier::Tier2 } else { base_tier };
@@ -74,8 +75,7 @@ pub fn execute(root: &Path, opts: CheckOptions, scope: &[String]) -> Result<()> 
         println!("  tier raised to Tier2: {why} (--tier 0|1 opts out)");
     }
 
-    let tier0_errors =
-        run_timed_tier0(root, &config, &changed_paths, opts, run_sonar, &added_lines)?;
+    let tier0_errors = run_timed_tier0(root, &config, &changed_paths, opts, run_sonar, &changes)?;
     let mut tier1_failed = false;
 
     if effective_tier >= Tier::Tier1 && (opts.full || !changed_paths.is_empty()) {
@@ -85,7 +85,7 @@ pub fn execute(root: &Path, opts: CheckOptions, scope: &[String]) -> Result<()> 
             &config,
             &changed_paths,
             &added_paths,
-            &added_lines,
+            &changes.added,
             &classification,
             Tier1Options {
                 full: opts.full,
@@ -115,10 +115,10 @@ fn run_timed_tier0(
     changed: &[String],
     opts: CheckOptions,
     run_sonar: bool,
-    added_lines: &AddedLines,
+    changes: &LineChanges,
 ) -> Result<usize> {
     let started = std::time::Instant::now();
-    let errors = run_tier0(root, config, changed, opts.full, opts.staged, run_sonar, added_lines)?;
+    let errors = run_tier0(root, config, changed, opts.full, opts.staged, run_sonar, changes)?;
     let elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     if elapsed_ms > config.tier_budgets.tier0_ms {
         println!(
@@ -234,8 +234,9 @@ fn run_tier0(
     full: bool,
     staged: bool,
     run_sonar: bool,
-    added_lines: &AddedLines,
+    changes: &LineChanges,
 ) -> Result<usize> {
+    let added_lines = &changes.added;
     let targets: Vec<String> = if full {
         collect_source_files(root).into_iter().map(|(_, rel)| rel).collect()
     } else if !changed.is_empty() {
@@ -264,7 +265,7 @@ fn run_tier0(
 
     for ((rel, source), ast_res) in loaded.iter().zip(ast_results) {
         let mut diagnostics = ast_res?.diagnostics;
-        retain_new_code_findings(rel, &mut diagnostics, Some(added_lines));
+        retain_new_code_findings(rel, &mut diagnostics, Some(changes));
         print_diagnostics(&diagnostics, &mut errors);
         if !compiled_rules.is_empty() {
             let rule_diags = evaluate_compiled(&compiled_rules, rel, source);

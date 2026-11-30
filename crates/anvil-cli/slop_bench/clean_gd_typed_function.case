@@ -1,0 +1,29 @@
+# A new GDScript function with static types and tab indentation is clean.
+@@ before project.godot
+config_version=5
+
+[application]
+config/name="bench"
+@@ before scripts/score.gd
+extends Node
+
+
+func total(items: Array[int]) -> int:
+	var sum: int = 0
+	for item in items:
+		sum += item
+	return sum
+@@ after scripts/score.gd
+extends Node
+
+
+func total(items: Array[int]) -> int:
+	var sum: int = 0
+	for item in items:
+		sum += item
+	return sum
+
+
+func average(items: Array[int]) -> float:
+	return float(total(items)) / items.size()
+@@ expect

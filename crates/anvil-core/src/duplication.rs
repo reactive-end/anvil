@@ -186,6 +186,7 @@ fn report(hits: &[Hit], window: usize) -> Vec<Diagnostic> {
             file: hit.file.clone(),
             line: hit.line,
             column: 1,
+            end_line: None,
             message: format!("{window}+ new lines duplicate `{}:{}`", hit.other_file, hit.other_line),
             suggestion: Some(
                 "reuse the existing code, extract a shared helper, or add anvil-allow(duplication): <reason> [<ref>]"

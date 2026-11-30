@@ -181,6 +181,7 @@ fn build_diagnostic(rule: &CompiledRule, norm_path: &str, line: u32, column: u32
         file: norm_path.to_owned(),
         line,
         column,
+        end_line: None,
         message: rule.description.clone(),
         suggestion: Some(format!("Remove or suppress with `anvil-allow({}): <reason>`", rule.id)),
     }

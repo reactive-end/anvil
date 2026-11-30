@@ -1,0 +1,10 @@
+# A `breakpoint()` left behind after debugging.
+@@ before app/math.py
+def total(items):
+    return sum(items)
+@@ after app/math.py
+def total(items):
+    breakpoint()
+    return sum(items)
+@@ expect
+error no-debug-helpers app/math.py

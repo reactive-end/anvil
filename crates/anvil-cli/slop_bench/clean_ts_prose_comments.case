@@ -1,0 +1,21 @@
+# Explanations, links and labels in comments are prose, not commented-out code.
+@@ before src/math.ts
+export function total(items: number[]): number {
+  let sum = 0;
+  for (const item of items) {
+    sum += item;
+  }
+  return sum;
+}
+@@ after src/math.ts
+// Sums the items; callers pass prices in cents.
+// See https://example.com/pricing for the rounding rules.
+export function total(items: number[]): number {
+  let sum = 0;
+  // Note: an empty list sums to 0.
+  for (const item of items) {
+    sum += item;
+  }
+  return sum;
+}
+@@ expect

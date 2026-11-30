@@ -138,6 +138,7 @@ fn emit_diag(node: Node<'_>, state: &mut RuleState<'_>, message: &str, suggestio
         file: state.file.to_owned(),
         line,
         column: node.start_position().column as u32 + 1,
+        end_line: None,
         message: message.to_owned(),
         suggestion: Some(suggestion.to_owned()),
     });

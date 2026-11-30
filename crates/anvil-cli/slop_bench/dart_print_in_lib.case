@@ -1,0 +1,16 @@
+# A debugging `print` left in Dart library code.
+@@ before pubspec.yaml
+name: bench
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+@@ before lib/src/math.dart
+int total(List<int> items) {
+  return items.fold(0, (a, b) => a + b);
+}
+@@ after lib/src/math.dart
+int total(List<int> items) {
+  print(items);
+  return items.fold(0, (a, b) => a + b);
+}
+@@ expect
+error no-debug-helpers lib/src/math.dart

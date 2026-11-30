@@ -94,22 +94,56 @@ pub fn parse_added_lines(raw_diff: &str) -> AddedLines {
 
 /// Added line ranges of each already-split per-file diff.
 pub fn added_lines_of(diffs: &FxHashMap<String, String>) -> AddedLines {
-    diffs
-        .iter()
-        .filter_map(|(path, diff)| {
-            let ranges = hunk_ranges(diff);
-            (!ranges.is_empty()).then(|| (path.clone(), ranges))
-        })
-        .collect()
+    line_changes_of(diffs).added
 }
 
-fn hunk_ranges(diff: &str) -> Vec<(u32, u32)> {
+/// Per file, the new-side line after which the pending change removed lines (`0`: before the
+/// first line). A removal between two kept lines leaves no added line to point at.
+pub type RemovedAt = FxHashMap<String, Vec<u32>>;
+
+/// Where the pending change touched each file: the lines it added and where it removed lines.
+#[derive(Debug, Clone, Default)]
+pub struct LineChanges {
+    pub added: AddedLines,
+    pub removed_at: RemovedAt,
+}
+
+impl LineChanges {
+    /// `true` when the change added a line in `start..=end` of `rel`, or removed lines between
+    /// two of those lines (so a construct emptied by a deletion counts as changed).
+    pub fn touches(&self, rel: &str, start: u32, end: u32) -> bool {
+        let rel = rel.replace('\\', "/");
+        let added = self.added.get(&rel).map_or(&[][..], Vec::as_slice);
+        let removed = self.removed_at.get(&rel).map_or(&[][..], Vec::as_slice);
+        added.iter().any(|(from, to)| *from <= end && start <= *to)
+            || removed.iter().any(|at| (start..end).contains(at))
+    }
+}
+
+/// Added ranges and removal points of each already-split per-file diff.
+pub fn line_changes_of(diffs: &FxHashMap<String, String>) -> LineChanges {
+    let mut changes = LineChanges::default();
+    for (path, diff) in diffs {
+        let (added, removed_at) = hunk_changes(diff);
+        if !added.is_empty() {
+            changes.added.insert(path.clone(), added);
+        }
+        if !removed_at.is_empty() {
+            changes.removed_at.insert(path.clone(), removed_at);
+        }
+    }
+    changes
+}
+
+fn hunk_changes(diff: &str) -> (Vec<(u32, u32)>, Vec<u32>) {
     let mut ranges: Vec<(u32, u32)> = Vec::new();
+    let mut removed_at: Vec<u32> = Vec::new();
     let mut next_line = 0u32;
     let mut in_hunk = false;
     for line in diff.lines() {
         if let Some(start) = line.strip_prefix("@@ ").and_then(new_start) {
-            next_line = start;
+            // A pure removal's header names the line before the gap (`+6,0`), not the next one.
+            next_line = if hunk_adds_nothing(line) { start + 1 } else { start };
             in_hunk = true;
         } else if !in_hunk {
             continue;
@@ -119,11 +153,25 @@ fn hunk_ranges(diff: &str) -> Vec<(u32, u32)> {
                 _ => ranges.push((next_line, next_line)),
             }
             next_line += 1;
+        } else if line.starts_with('-') {
+            let at = next_line.saturating_sub(1);
+            if removed_at.last() != Some(&at) {
+                removed_at.push(at);
+            }
         } else if line.starts_with(' ') || line.is_empty() {
             next_line += 1;
         }
     }
-    ranges
+    (ranges, removed_at)
+}
+
+/// `true` for a `@@ -a,b +c,0 @@` header: the hunk only removes lines.
+fn hunk_adds_nothing(header: &str) -> bool {
+    header
+        .split_whitespace()
+        .find(|part| part.starts_with('+'))
+        .and_then(|plus| plus.split_once(','))
+        .is_some_and(|(_, count)| count == "0")
 }
 
 /// The `c` of a hunk header `-a,b +c,d @@`.

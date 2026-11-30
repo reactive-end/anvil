@@ -1,0 +1,14 @@
+# A Kotlin `@Suppress` hiding a compiler warning.
+@@ before settings.gradle.kts
+rootProject.name = "bench"
+@@ before src/main/kotlin/com/bench/Math.kt
+package com.bench
+
+fun total(items: List<Int>): Int = items.sum()
+@@ after src/main/kotlin/com/bench/Math.kt
+package com.bench
+
+@Suppress("UNCHECKED_CAST")
+fun total(items: List<Any>): Int = (items as List<Int>).sum()
+@@ expect
+error no-escape-hatches src/main/kotlin/com/bench/Math.kt

@@ -58,6 +58,7 @@ pub(super) fn collect_violations(
                 file: import.file.clone(),
                 line: import.line,
                 column: 1,
+                end_line: None,
                 message: violation_message(import.target.text(), &rule.name),
                 suggestion: Some(rule.reason.clone()),
             });

@@ -5,11 +5,12 @@ description: "2 source files, 25 exported symbols."
 status: draft
 generated:
   by: anvil/0.6.0
-  at: "2026-11-29T23:42:09.502Z"
+  at: "2026-11-30T05:25:03.862Z"
 x-anvil-paths:
   - crates/anvil-core/src/sonar/**
   - crates/anvil-core/src/sonar.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 45c495f234c7
+x-anvil-synced-digest: 785bcab5d344a952
 ---
 # sonar
 

@@ -2,7 +2,9 @@
 
 pub mod assumptions;
 pub mod barrels;
+pub mod commented_code;
 pub mod comments;
+pub mod debug_helpers;
 pub mod escape_hatches;
 pub mod php_hygiene;
 pub mod root_hygiene;
@@ -13,33 +15,34 @@ use std::path::Path;
 
 use anvil_core::allow_marker;
 use anvil_core::config::AnvilConfig;
-use anvil_core::git::AddedLines;
-use anvil_core::traits::{Diagnostic, Language};
+use anvil_core::git::LineChanges;
+use anvil_core::traits::{Diagnostic, Language, Severity};
 use tree_sitter::{Node, Point};
 
 /// Rules reported only on lines the pending change adds, so existing code does not block an edit
 /// next to it.
-pub const NEW_CODE_ONLY_RULES: &[&str] = &[swallowed_errors::RULE];
+pub const NEW_CODE_ONLY_RULES: &[&str] =
+    &[swallowed_errors::RULE, debug_helpers::RULE, commented_code::RULE];
 
 /// `true` when any finding belongs to a rule that only applies to added lines.
 pub fn has_new_code_only_findings(diagnostics: &[Diagnostic]) -> bool {
     diagnostics.iter().any(|d| NEW_CODE_ONLY_RULES.contains(&d.rule.as_str()))
 }
 
-/// Drops findings of [`NEW_CODE_ONLY_RULES`] whose line the pending change did not add to `rel`.
-/// With `added` unknown (`None`) every finding is kept.
+/// Drops findings of [`NEW_CODE_ONLY_RULES`] whose lines (`line..=end_line`) the pending change
+/// did not touch in `rel`: no line added there and no line removed inside them. With `changes`
+/// unknown (`None`) every finding is kept.
 pub fn retain_new_code_findings(
     rel: &str,
     diagnostics: &mut Vec<Diagnostic>,
-    added: Option<&AddedLines>,
+    changes: Option<&LineChanges>,
 ) {
-    let Some(added) = added else {
+    let Some(changes) = changes else {
         return;
     };
-    let ranges = added.get(&rel.replace('\\', "/")).map_or(&[][..], Vec::as_slice);
     diagnostics.retain(|d| {
         !NEW_CODE_ONLY_RULES.contains(&d.rule.as_str())
-            || ranges.iter().any(|(start, end)| (*start..=*end).contains(&d.line))
+            || changes.touches(rel, d.line, d.end_line.unwrap_or(d.line).max(d.line))
     });
 }
 
@@ -117,6 +120,32 @@ pub fn has_anvil_allow(state: &RuleState<'_>, line_1based: u32, rule_id: &str) -
     })
 }
 
+/// What [`report_error`] reports: the rule, where the flagged construct ends, and the advice.
+pub struct Finding<'r> {
+    pub rule: &'r str,
+    pub end_line: Option<u32>,
+    pub message: String,
+    pub suggestion: &'r str,
+}
+
+/// Reports `finding` as an error at `node` unless an `anvil-allow(<rule>)` covers its line.
+pub fn report_error(node: Node<'_>, state: &mut RuleState<'_>, finding: Finding<'_>) {
+    let line = node.start_position().row as u32 + 1;
+    if has_anvil_allow(state, line, finding.rule) {
+        return;
+    }
+    state.diagnostics.push(Diagnostic {
+        rule: finding.rule.to_owned(),
+        severity: Severity::Error,
+        file: state.file.to_owned(),
+        line,
+        column: node.start_position().column as u32 + 1,
+        end_line: finding.end_line,
+        message: finding.message,
+        suggestion: Some(finding.suggestion.to_owned()),
+    });
+}
+
 fn is_in_comment_node(root: Option<Node<'_>>, line_1based: u32, col_bytes: usize) -> bool {
     let Some(root_node) = root else {
         return false;
@@ -141,6 +170,7 @@ fn is_in_comment_node(root: Option<Node<'_>>, line_1based: u32, col_bytes: usize
 pub fn check_node(node: Node<'_>, state: &mut RuleState<'_>) {
     if is_comment_kind(node.kind()) {
         comments::check_comment_node(node, state);
+        commented_code::check_comment_node(node, state);
         escape_hatches::check_comment_escape(node, state);
         return;
     }
@@ -149,6 +179,7 @@ pub fn check_node(node: Node<'_>, state: &mut RuleState<'_>) {
     strict_types::check_node(node, state);
     assumptions::check_node(node, state);
     php_hygiene::check_node(node, state);
+    debug_helpers::check_node(node, state);
     swallowed_errors::check_node(node, state);
 }
 
