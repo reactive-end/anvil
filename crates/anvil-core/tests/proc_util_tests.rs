@@ -96,3 +96,32 @@ fn compressed_output_names_timeouts_explicitly() -> Result<()> {
     assert!(!ordinary.summary.contains("TIMEOUT"));
     Ok(())
 }
+
+/// Gradle's wrapper exits while the daemon it started keeps the inherited stdout/stderr open; the
+/// run must return once the command itself exits instead of waiting for that pipe to close.
+#[test]
+fn a_command_that_leaves_a_child_holding_its_output_returns_when_it_exits() {
+    #[cfg(windows)]
+    let mut cmd = {
+        let mut c = Command::new("cmd");
+        c.args(["/C", "start /B ping -n 20 127.0.0.1 >nul & echo launched"]);
+        c
+    };
+    #[cfg(not(windows))]
+    let mut cmd = {
+        let mut c = Command::new("sh");
+        c.args(["-c", "sleep 20 & echo launched"]);
+        c
+    };
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(run_command_with_timeout(&mut cmd, Duration::from_secs(60)));
+    });
+    let out = rx
+        .recv_timeout(Duration::from_secs(12))
+        .expect("waited on the grandchild's pipe instead of the command")
+        .expect("runs");
+    assert!(!out.timed_out);
+    assert_eq!(out.status_code, 0);
+    assert!(String::from_utf8_lossy(&out.stdout).contains("launched"));
+}

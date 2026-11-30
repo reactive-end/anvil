@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8P81KJTB304WFA4A6SDM9GC",
+  "task_id": "T-107",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "run_command_with_timeout joined its pipe readers with no limit after the child exited; a daemon the command left behind holds the pipes open forever. Read until EOF or 2 s of silence.",
+  "files_touched": [],
+  "timestamp": "2026-11-30T12:49:28.706321Z"
+}

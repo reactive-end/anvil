@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 106,
-  "updated_at": "2026-11-30T05:47:02.590201Z",
+  "task_count": 107,
+  "updated_at": "2026-11-30T12:50:59.209532500Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1972,6 +1972,25 @@
       "progress_file": ".harness/tasks/T-106/progress.md",
       "created_at": "2026-11-30T05:32:43.713137700Z",
       "updated_at": "2026-11-30T05:39:16.678640Z"
+    },
+    {
+      "task_id": "T-107",
+      "request": "Stop waiting on a command's pipes once it exits (Gradle daemon kept anvil check hanging)",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "run_command_with_timeout no longer waits forever for EOF after the command exits: it reads its pipes until EOF or 2 s of silence, so a daemon the command leaves behind (Gradle on Windows) cannot hang anvil check or CI.",
+      "evidence": "new proc_util test failed (12 s guard) before the fix, passes after; cargo test -p anvil-core -p anvil-graph: pass; clippy -p anvil-core -D warnings: ok",
+      "entry_count": 3,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-107/progress.md",
+      "created_at": "2026-11-30T12:49:25.467918500Z",
+      "updated_at": "2026-11-30T12:50:59.209532500Z"
     }
   ]
 }
