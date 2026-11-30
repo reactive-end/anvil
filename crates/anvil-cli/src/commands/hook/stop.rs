@@ -9,6 +9,8 @@ pub(super) fn handle_stop(
     bypass_stop: bool,
     adapter: AdapterKind,
 ) -> HookOutcome {
+    // The reports this turn made are filed now, whether or not a gate keeps the turn going.
+    crate::commands::issue::after_turn();
     if bypass_stop {
         return HookOutcome::allow();
     }

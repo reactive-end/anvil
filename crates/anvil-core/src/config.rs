@@ -3,6 +3,7 @@
 pub mod architecture;
 pub mod db;
 pub mod docs;
+pub mod issues;
 pub mod orchestrator;
 pub mod prereqs;
 pub mod prompt_assist;

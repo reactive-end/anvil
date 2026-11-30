@@ -11,6 +11,9 @@ pub(super) fn handle_session_start(root: &Path, config: &AnvilConfig) -> HookOut
     if let Some(note) = crate::commands::update::session_notice() {
         messages.push(InboxMessage::new("anvil-update", MessageLevel::Info, note, None));
     }
+    if let Some(note) = crate::commands::issue::session_notice() {
+        messages.push(InboxMessage::new("anvil-issues", MessageLevel::Info, note, None));
+    }
     let author = resolve_author_fast(root).unwrap_or_else(|_| "hook".to_owned());
     append_session_memory(root, &author, &mut messages);
     append_session_sync_drift(root, &mut messages);

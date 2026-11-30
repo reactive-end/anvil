@@ -4,13 +4,13 @@ title: cli
 description: "5 source files, 28 exported symbols."
 status: draft
 generated:
-  by: anvil/0.8.1
-  at: "2026-11-30T14:00:50.147Z"
+  by: anvil/0.10.0
+  at: "2026-11-30T22:25:16.301Z"
 x-anvil-paths:
   - crates/anvil-cli/src/cli/**
   - crates/anvil-cli/src/cli.rs
-x-anvil-synced-commit: ad5ff0d547bc
-x-anvil-synced-digest: 53568ed18c0f5469
+x-anvil-synced-commit: 781e82fb9346
+x-anvil-synced-digest: 9459594865fc6cfc
 ---
 # cli
 
@@ -47,6 +47,7 @@ _What this module is responsible for, and what it is not._
 - `class` `PromptSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:225`
 - `class` `DbSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:251`
 - `class` `AgySubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:287`
+- `class` `UpdateArgs` - `crates/anvil-cli/src/cli/subcmds/project.rs:338`
 - `class` `GuardSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:6`
 - `class` `QaSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:36`
 - `class` `ContextSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:122`

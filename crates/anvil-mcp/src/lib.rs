@@ -7,6 +7,7 @@ pub mod search_cascade;
 pub mod task_memory;
 pub mod tools_codemode;
 pub mod tools_graph;
+pub mod tools_issue;
 pub mod tools_memory;
 pub mod tools_review;
 pub mod tools_search;

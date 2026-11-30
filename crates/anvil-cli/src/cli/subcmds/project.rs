@@ -347,3 +347,47 @@ pub struct UpdateArgs {
     #[arg(long, hide = true, conflicts_with_all = ["check", "mode"])]
     pub background: bool,
 }
+
+/// `anvil issue`: defects of Anvil itself, reported by agents and filed as GitHub issues.
+#[derive(Debug, Subcommand)]
+pub enum IssueSubcmd {
+    /// Queue a report about Anvil misbehaving (sanitized: no paths, project names or secrets).
+    Report {
+        /// `false_positive`, `wrong_block`, `bug`, `crash`, or `docs`.
+        #[arg(long, default_value = "bug")]
+        kind: String,
+        /// The part of Anvil at fault: a rule id (`root-hygiene`), a command, a hook.
+        #[arg(long)]
+        component: String,
+        #[arg(long)]
+        title: String,
+        /// What happened, with the exact message.
+        #[arg(long)]
+        what_happened: String,
+        #[arg(long)]
+        expected: Option<String>,
+        /// One reproduction step per flag, in order.
+        #[arg(long = "step")]
+        steps: Vec<String>,
+        /// The exact output that shows the defect.
+        #[arg(long)]
+        evidence: Option<String>,
+    },
+    /// List queued and filed reports.
+    List,
+    /// File the queued reports on GitHub with the signed-in `gh` account.
+    Send {
+        /// Print what would be filed, file nothing.
+        #[arg(long)]
+        dry_run: bool,
+        /// The run a turn's end starts (quiet when another one is sending).
+        #[arg(long, hide = true)]
+        background: bool,
+    },
+    /// Show or set, for every project of this user, what happens to reports: `auto` (filed when
+    /// the turn ends, default), `confirm` (wait for `anvil issue send`), or `off`.
+    Mode {
+        #[arg(value_parser = ["auto", "confirm", "off"])]
+        mode: Option<String>,
+    },
+}
