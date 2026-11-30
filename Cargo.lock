@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-adapters"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-core",
  "anyhow",
@@ -117,7 +117,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-ast"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-core",
  "anyhow",
@@ -139,7 +139,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-cli"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-adapters",
  "anvil-ast",
@@ -168,7 +168,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-codemode"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anyhow",
  "boa_engine",
@@ -179,7 +179,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-core"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anyhow",
  "blake3",
@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-deps"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-core",
  "anyhow",
@@ -217,7 +217,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-docs"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-core",
  "anvil-graph",
@@ -234,7 +234,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-graph"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-ast",
  "anvil-core",
@@ -251,7 +251,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-hooks"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-adapters",
  "anvil-core",
@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-mcp"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-codemode",
  "anvil-core",
@@ -281,7 +281,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-memory"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-core",
  "anyhow",
@@ -298,7 +298,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-prereqs"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-core",
  "anyhow",
@@ -312,7 +312,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-qa"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-core",
  "anyhow",
@@ -327,7 +327,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-tasks"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anvil-core",
  "anyhow",
