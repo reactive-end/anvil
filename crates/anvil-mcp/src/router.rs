@@ -92,6 +92,8 @@ fn dispatch_tool_call(
         call_memory_tool(server, name, args)
     } else if name.starts_with("task_") {
         call_task_tool(server, name, args)
+    } else if name == "issue_report" {
+        crate::tools_issue::handle_issue_report(server, args)
     } else {
         return JsonRpcResponse::err(id, METHOD_NOT_FOUND, format!("unknown tool: {name}"));
     };

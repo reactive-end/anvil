@@ -4,13 +4,13 @@ title: commands
 description: "105 source files, 330 exported symbols."
 status: draft
 generated:
-  by: anvil/0.8.1
-  at: "2026-11-30T14:00:50.354Z"
+  by: anvil/0.10.0
+  at: "2026-11-30T22:25:16.019Z"
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: ad5ff0d547bc
-x-anvil-synced-digest: 14703bcc831a29f3
+x-anvil-synced-commit: 781e82fb9346
+x-anvil-synced-digest: fa6ae894117a65ae
 ---
 # commands
 
@@ -62,12 +62,13 @@ _What this module is responsible for, and what it is not._
 - `module` `stats` - `crates/anvil-cli/src/commands.rs:37`
 - `module` `sync` - `crates/anvil-cli/src/commands.rs:38`
 - `module` `tasks` - `crates/anvil-cli/src/commands.rs:39`
-- `module` `worktree` - `crates/anvil-cli/src/commands.rs:40`
-- `class` `ExitCodeError` - `crates/anvil-cli/src/commands.rs:52`
-- `method` `silent` - `crates/anvil-cli/src/commands.rs:58`
-- `method` `with_message` - `crates/anvil-cli/src/commands.rs:62`
-- `function` `dispatch` - `crates/anvil-cli/src/commands.rs:79`
-- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:146`
+- `module` `update` - `crates/anvil-cli/src/commands.rs:40`
+- `module` `worktree` - `crates/anvil-cli/src/commands.rs:41`
+- `class` `ExitCodeError` - `crates/anvil-cli/src/commands.rs:53`
+- `method` `silent` - `crates/anvil-cli/src/commands.rs:59`
+- `method` `with_message` - `crates/anvil-cli/src/commands.rs:63`
+- `function` `dispatch` - `crates/anvil-cli/src/commands.rs:80`
+- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:148`
 - `function` `execute` - `crates/anvil-cli/src/commands/agy.rs:20`
 - `typealias` `Snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:13`
 - `function` `snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:16`
@@ -84,8 +85,7 @@ _What this module is responsible for, and what it is not._
 - `function` `result` - `crates/anvil-cli/src/commands/agy/run.rs:105`
 - `function` `execute` - `crates/anvil-cli/src/commands/architecture.rs:17`
 - `function` `run` - `crates/anvil-cli/src/commands/architecture/check.rs:34`
-- `function` `run` - `crates/anvil-cli/src/commands/architecture/show.rs:53`
-- ... and 289 more exported symbols
+- ... and 300 more exported symbols
 <!-- anvil:outline:end -->
 
 ## Invariants

@@ -1,8 +1,8 @@
-//! JSON Schema definitions for all 27 unified `search`, `graph_*`, `context_pack`, `grep`, `code_exec`, `mem_*`, `task_*`, and `review_*` MCP tools.
+//! JSON Schema definitions for all 28 unified `search`, `graph_*`, `context_pack`, `grep`, `code_exec`, `mem_*`, `task_*`, `review_*`, and `issue_report` MCP tools.
 
 use serde_json::{Value, json};
 
-/// Returns JSON Schema definitions for all 27 unified `search`, `graph_*`, `context_pack`, `grep`, `code_exec`, `mem_*`, `task_*`, and `review_*` tools.
+/// Returns JSON Schema definitions for all 28 unified `search`, `graph_*`, `context_pack`, `grep`, `code_exec`, `mem_*`, `task_*`, `review_*`, and `issue_report` tools.
 pub fn tool_definitions() -> Vec<Value> {
     let mut tools = graph_core_schemas();
     tools.extend(graph_inspect_schemas());
@@ -13,7 +13,28 @@ pub fn tool_definitions() -> Vec<Value> {
     tools.extend(task_tool_schemas());
     tools.push(review_log_schema());
     tools.extend(review_gate_schemas());
+    tools.push(issue_report_schema());
     tools
+}
+
+fn issue_report_schema() -> Value {
+    tool_schema(
+        "issue_report",
+        "Report a defect of Anvil itself, not of the project: a check or rule that flags valid code, a guard or gate that blocks a legitimate step, a crash or internal error, a misleading message. Report it instead of silently working around it; one report per defect. It is sanitized (paths, project names, e-mails, secrets removed) and filed as a GitHub issue on Anvil's repository with the user's `gh` account when this turn ends. Give the exact message as evidence and minimal steps a maintainer can reproduce without the project.",
+        json!({
+            "type": "object",
+            "properties": {
+                "kind": { "type": "string", "enum": ["false_positive", "wrong_block", "bug", "crash", "docs"], "default": "bug" },
+                "component": { "type": "string", "description": "The part of Anvil at fault: a rule id (root-hygiene), a command (anvil check), a hook (PreToolUse token guard)." },
+                "title": { "type": "string", "description": "One line, about Anvil's behaviour, without project names." },
+                "what_happened": { "type": "string" },
+                "expected": { "type": "string" },
+                "steps": { "type": "array", "items": { "type": "string" }, "description": "Minimal reproduction from an empty folder." },
+                "evidence": { "type": "string", "description": "The exact message or output." }
+            },
+            "required": ["component", "title", "what_happened"]
+        }),
+    )
 }
 
 fn search_schema() -> Value {

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, anyhow};
 use serde::{Deserialize, Serialize};
 
+use crate::config::issues::IssuesConfig;
 use crate::config::prompt_assist::PromptAssistConfig;
 use crate::config::self_update::UpdateConfig;
 use crate::fs_util::atomic_write;
@@ -25,6 +26,9 @@ pub struct UserConfig {
     /// Whether new sessions install newer Anvil releases (`anvil update`); automatic by default.
     #[serde(default, skip_serializing_if = "UpdateConfig::is_default")]
     pub update: UpdateConfig,
+    /// Whether defects agents report about Anvil are filed as GitHub issues (`anvil issue`).
+    #[serde(default, skip_serializing_if = "IssuesConfig::is_default")]
+    pub issues: IssuesConfig,
 }
 
 /// The user's home directory: `USERPROFILE`, else `HOME`.

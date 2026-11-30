@@ -93,6 +93,12 @@ On Windows the installer stops the daemon and renames a running `anvil.exe` to `
 
 New sessions keep Anvil current on their own: once a day the `SessionStart` hook starts a background check, and in the default `auto` mode it installs a newer release; the next session says which version it moved to. `anvil update --mode notify` only reports a newer release, `--mode off` stops checking (stored in `~/.anvil/config.json` for every project). Development builds under cargo's `target/` folder are never replaced, and `CI` or `ANVIL_NO_UPDATE` turns the automatic check off.
 
+### Reporting Anvil defects (auto-issue)
+
+When Anvil itself misbehaves (a rule flags valid code, a guard blocks a legitimate step, a crash, a misleading message), the agent reports it with the MCP tool `issue_report` (CLI `anvil issue report`) instead of working around it silently. Reports wait in `~/.anvil/issues/pending/`, already sanitized: absolute paths, the project's and its parent folder's names, e-mail addresses and secrets are removed, because the issue repository is public. When the agent's turn ends, the `Stop` hook files them in the background on `reactive-end/anvil` with the account `gh` is signed in with, labelled `auto-report`; a defect already filed (same report id) gets a comment instead of a second issue, and at most 5 are filed a day. The next session lists what was filed, with links.
+
+`anvil issue list` shows queued and filed reports, `anvil issue send [--dry-run]` files them by hand, and `anvil issue mode auto|confirm|off` chooses what happens (stored in `~/.anvil/config.json`): `confirm` keeps them until you run `anvil issue send`. `CI` or `ANVIL_NO_ISSUES` stops the automatic filing.
+
 Release targets (archives are named `anvil-<tag>-<target>.zip` on Windows and `.tar.gz` elsewhere, each with a `.sha256` file):
 
 | Platform | Targets |

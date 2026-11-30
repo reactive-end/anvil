@@ -24,3 +24,4 @@ Read this index first, then the concept of the module you are about to change.
 - [stack_detector](stack_detector/overview.md) - 2 source files, 10 exported symbols.
 - [stats](stats/overview.md) - 2 source files, 25 exported symbols.
 - [self_update](self_update/overview.md) - Overview of the `self_update` module.
+- [issue_report](issue_report/overview.md) - Overview of the `issue_report` module.

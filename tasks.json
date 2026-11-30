@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 111,
-  "updated_at": "2026-11-30T16:56:32.831029500Z",
+  "task_count": 113,
+  "updated_at": "2026-11-30T22:33:20.329228600Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2068,6 +2068,44 @@
       "progress_file": ".harness/tasks/T-111/progress.md",
       "created_at": "2026-11-30T15:39:46.581472600Z",
       "updated_at": "2026-11-30T16:56:32.831029500Z"
+    },
+    {
+      "task_id": "T-112",
+      "request": "Root hygiene accepts the files a detected framework needs at the root (Vite, Next, Astro...), even in configs written before the framework existed",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/auto-issue"
+      ],
+      "summary": "Root hygiene now also allows the root entries of the stacks detected at the repository root when the config is loaded (DetectedRootEntries, never saved); stack table extended with Vite/Next/Astro/Svelte/Vue/Angular/Nest/Expo configs and common JS tooling files.",
+      "evidence": "stack_detector_tests (2 new) and root_hygiene unit test pass; anvil-core/anvil-ast/anvil-adapters tests and clippy -D warnings clean.",
+      "entry_count": 2,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-112/progress.md",
+      "created_at": "2026-11-30T22:09:15.333464800Z",
+      "updated_at": "2026-11-30T22:14:34.035105200Z"
+    },
+    {
+      "task_id": "T-113",
+      "request": "Auto-issue: the agent reports Anvil defects and they are filed on reactive-end/anvil after the turn",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/auto-issue"
+      ],
+      "summary": "Auto-issue shipped: agents report Anvil defects (issue_report / anvil issue report), reports are sanitized and queued per user, the Stop hook files them with gh on reactive-end/anvil, deduplicated by report id, max 5/day, announced at next session; mode auto|confirm|off.",
+      "evidence": "Workspace clippy/tests green; real run in an isolated Vite project: anvil 0.10.0 reproduced the 5 root-hygiene errors, new build passes; a sonnet subagent following CLAUDE.md reported it on its own; Stop hook filed reactive-end/anvil#17 (sanitized, author reactive-end); gh search by report id finds it; next SessionStart announced it.",
+      "entry_count": 3,
+      "files_count": 20,
+      "progress_file": ".harness/tasks/T-113/progress.md",
+      "created_at": "2026-11-30T22:14:51.689982600Z",
+      "updated_at": "2026-11-30T22:33:20.329228600Z"
     }
   ]
 }

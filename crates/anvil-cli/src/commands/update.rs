@@ -5,7 +5,6 @@ mod release;
 mod state;
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use anvil_core::config::self_update::UpdateMode;
 use anvil_core::self_update as install;
@@ -182,34 +181,8 @@ fn is_cargo_build(exe: &Path) -> bool {
     in_profile && dirs.any(|name| name == "target")
 }
 
-#[cfg(windows)]
 fn spawn_background(exe: &Path) -> Result<()> {
-    // Start-Process starts it outside this hook's console and without its pipes.
-    let ps_cmd = "Start-Process -FilePath $env:ANVIL_UPDATE_EXE -ArgumentList @('update', \
-                  '--background') -WindowStyle Hidden";
-    Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", ps_cmd])
-        .env("ANVIL_UPDATE_EXE", exe)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .context("failed to start the background update check")?;
-    Ok(())
-}
-
-#[cfg(not(windows))]
-fn spawn_background(exe: &Path) -> Result<()> {
-    use std::os::unix::process::CommandExt;
-    Command::new(exe)
-        .args(["update", "--background"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .process_group(0)
-        .spawn()
-        .context("failed to start the background update check")?;
-    Ok(())
+    crate::commands::background::spawn_detached(exe, &["update", "--background"])
 }
 
 #[cfg(test)]

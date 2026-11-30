@@ -3,6 +3,7 @@
 pub mod architecture;
 pub mod db;
 pub mod docs;
+pub mod issues;
 pub mod orchestrator;
 pub mod prereqs;
 pub mod prompt_assist;
@@ -188,6 +189,19 @@ impl Default for TokenGuardConfig {
 /// Keys that now live elsewhere (`prompt_assist` is a user setting); dropped on load, not kept.
 const RETIRED_KEYS: &[&str] = &["prompt_assist"];
 
+/// Root entries detected when a config is loaded. Derived from the files on disk, so two configs
+/// with the same settings are equal whatever was detected.
+#[derive(Debug, Clone, Default)]
+pub struct DetectedRootEntries(pub Vec<String>);
+
+impl PartialEq for DetectedRootEntries {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for DetectedRootEntries {}
+
 /// Top-level `.harness/config.json` configuration.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AnvilConfig {
@@ -257,6 +271,10 @@ pub struct AnvilConfig {
     /// Keys this version does not know; `save` writes them back unchanged.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
+    /// Root entries the stacks found at load time need (`vite.config.*` for a Vite app the
+    /// repository gained after `anvil init`); allowed by the root rule, never saved.
+    #[serde(skip)]
+    pub detected_root_entries: DetectedRootEntries,
 }
 
 impl Default for AnvilConfig {
@@ -289,6 +307,7 @@ impl Default for AnvilConfig {
             orchestrator: None,
             language: None,
             extra: serde_json::Map::new(),
+            detected_root_entries: DetectedRootEntries::default(),
         }
     }
 }
@@ -315,6 +334,14 @@ impl AnvilConfig {
         for retired in RETIRED_KEYS {
             config.extra.remove(*retired);
         }
+        let mut stacks = config.stacks.clone();
+        for stack in crate::stack_detector::detect_dir_stacks(repo_root) {
+            if !stacks.contains(&stack) {
+                stacks.push(stack);
+            }
+        }
+        config.detected_root_entries =
+            DetectedRootEntries(crate::stack_detector::stack_root_entries(&stacks));
         Ok(config)
     }
 

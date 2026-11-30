@@ -2,6 +2,7 @@
 
 pub mod agy;
 pub mod architecture;
+pub mod background;
 pub mod check;
 pub mod checkpoint;
 pub mod circuit;
@@ -19,6 +20,7 @@ pub mod guard;
 pub mod hook;
 pub mod impact;
 pub mod init;
+pub mod issue;
 pub mod mcp;
 pub mod mem;
 pub mod orchestrator;
@@ -113,6 +115,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Search(args) => search::execute(&root, &args),
         Command::Grep(args) => grep::execute(&root, &args),
         Command::Update(args) => update::execute(args),
+        Command::Issue { sub } => issue::execute(&root, sub),
         Command::Daemon { sub } => daemon::execute(&root, sub),
         Command::Stats { reset, trajectories } => stats::execute(&root, reset, trajectories),
         Command::Orchestrator { sub } => orchestrator::execute(&root, sub),

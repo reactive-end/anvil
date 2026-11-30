@@ -10,9 +10,9 @@ use clap::{Args, Parser, Subcommand};
 use crate::ui::PLAIN_ANVIL_BANNER;
 use subcmds::{
     AgySubcmd, ArchitectureSubcmd, CheckpointSubcmd, CircuitSubcmd, CodeSubcmd, ContextSubcmd,
-    DaemonSubcmd, DbSubcmd, DocsSubcmd, GraphSubcmd, GuardSubcmd, MemSubcmd, OrchestratorSubcmd,
-    PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd, RatchetSubcmd, ReviewSubcmd,
-    SafeModeSubcmd, SonarSubcmd, SpecSubcmd, TasksSubcmd, UpdateArgs, WorktreeSubcmd,
+    DaemonSubcmd, DbSubcmd, DocsSubcmd, GraphSubcmd, GuardSubcmd, IssueSubcmd, MemSubcmd,
+    OrchestratorSubcmd, PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd, RatchetSubcmd,
+    ReviewSubcmd, SafeModeSubcmd, SonarSubcmd, SpecSubcmd, TasksSubcmd, UpdateArgs, WorktreeSubcmd,
 };
 
 fn clap_styles() -> Styles {
@@ -281,6 +281,12 @@ pub enum Command {
     /// Install the latest GitHub release of Anvil in place of this binary, or choose whether new
     /// sessions do it automatically (`--mode auto|notify|off`).
     Update(UpdateArgs),
+    /// Defects of Anvil itself that agents report, filed as GitHub issues with the signed-in `gh`
+    /// account (`report`, `list`, `send`, `mode auto|confirm|off`).
+    Issue {
+        #[command(subcommand)]
+        sub: IssueSubcmd,
+    },
     /// Manage the resident local `anvil-graph` TCP daemon.
     Daemon {
         #[command(subcommand)]

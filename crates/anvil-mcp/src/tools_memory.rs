@@ -136,7 +136,7 @@ fn handle_context(server: &mut McpServer, args: &Value) -> Result<Value> {
     }))
 }
 
-fn required_str<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
+pub(crate) fn required_str<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
     args.get(key)
         .and_then(Value::as_str)
         .map(str::trim)
@@ -144,11 +144,11 @@ fn required_str<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
         .with_context(|| format!("missing or empty required string argument `{key}`"))
 }
 
-fn optional_str<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
+pub(crate) fn optional_str<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
     args.get(key).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty())
 }
 
-fn string_array_arg(args: &Value, key: &str) -> Vec<String> {
+pub(crate) fn string_array_arg(args: &Value, key: &str) -> Vec<String> {
     args.get(key)
         .and_then(Value::as_array)
         .map(|arr| {

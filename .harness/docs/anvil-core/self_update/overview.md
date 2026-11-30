@@ -4,15 +4,15 @@ title: self_update
 description: "anvil update: install the latest GitHub release in place of the running binary, by hand or once a day from SessionStart."
 status: draft
 generated:
-  by: anvil/0.9.0
-  at: "2026-11-30T15:05:55.437Z"
+  by: anvil/0.10.0
+  at: "2026-11-30T22:25:17.024Z"
 x-anvil-paths:
   - crates/anvil-core/src/self_update.rs
   - crates/anvil-core/src/config/self_update.rs
   - crates/anvil-cli/src/commands/update.rs
   - crates/anvil-cli/src/commands/update/**
-x-anvil-synced-commit: 5e6fd6e3be22
-x-anvil-synced-digest: f1901889b6abe9ef
+x-anvil-synced-commit: 781e82fb9346
+x-anvil-synced-digest: dce60bb6885df080
 ---
 # self_update
 
@@ -32,14 +32,16 @@ Anvil ships as GitHub releases (`reactive-end/anvil`). Without a self update eve
 <!-- anvil:outline:start -->
 - `function` `execute` - `crates/anvil-cli/src/commands/update.rs:27`
 - `function` `session_notice` - `crates/anvil-cli/src/commands/update.rs:65`
-- `constant` `BIN_NAME` - `crates/anvil-cli/src/commands/update/install.rs:16`
-- `function` `agent` - `crates/anvil-cli/src/commands/update/install.rs:19`
-- `function` `fetch` - `crates/anvil-cli/src/commands/update/install.rs:28`
-- `function` `sha256_hex` - `crates/anvil-cli/src/commands/update/install.rs:47`
-- `function` `verify` - `crates/anvil-cli/src/commands/update/install.rs:52`
-- `function` `unpack` - `crates/anvil-cli/src/commands/update/install.rs:61`
-- `function` `replace_exe` - `crates/anvil-cli/src/commands/update/install.rs:87`
-- `function` `remove_leftovers` - `crates/anvil-cli/src/commands/update/install.rs:114`
+- `class` `Version` - `crates/anvil-cli/src/commands/update/release.rs:9`
+- `method` `parse` - `crates/anvil-cli/src/commands/update/release.rs:13`
+- `method` `current` - `crates/anvil-cli/src/commands/update/release.rs:27`
+- `class` `Asset` - `crates/anvil-cli/src/commands/update/release.rs:40`
+- `class` `Release` - `crates/anvil-cli/src/commands/update/release.rs:47`
+- `method` `version` - `crates/anvil-cli/src/commands/update/release.rs:54`
+- `method` `assets_for` - `crates/anvil-cli/src/commands/update/release.rs:59`
+- `function` `current_target` - `crates/anvil-cli/src/commands/update/release.rs:71`
+- `function` `archive_name` - `crates/anvil-cli/src/commands/update/release.rs:93`
+- `function` `parse_checksum` - `crates/anvil-cli/src/commands/update/release.rs:99`
 - `constant` `CHECK_INTERVAL_SECS` - `crates/anvil-cli/src/commands/update/state.rs:14`
 - `class` `Installed` - `crates/anvil-cli/src/commands/update/state.rs:18`
 - `class` `UpdateState` - `crates/anvil-cli/src/commands/update/state.rs:24`
@@ -47,6 +49,10 @@ Anvil ships as GitHub releases (`reactive-end/anvil`). Without a self update eve
 - `method` `save` - `crates/anvil-cli/src/commands/update/state.rs:52`
 - `method` `check_due` - `crates/anvil-cli/src/commands/update/state.rs:59`
 - `function` `now_secs` - `crates/anvil-cli/src/commands/update/state.rs:64`
+- `class` `UpdateMode` - `crates/anvil-core/src/config/self_update.rs:8`
+- `method` `as_str` - `crates/anvil-core/src/config/self_update.rs:20`
+- `class` `UpdateConfig` - `crates/anvil-core/src/config/self_update.rs:44`
+- `method` `is_default` - `crates/anvil-core/src/config/self_update.rs:51`
 - `constant` `BIN_NAME` - `crates/anvil-core/src/self_update.rs:18`
 - `function` `agent` - `crates/anvil-core/src/self_update.rs:21`
 - `function` `fetch` - `crates/anvil-core/src/self_update.rs:30`
