@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8QBPFSMX44XF5B99RXE9BKR",
+  "task_id": "T-114",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/sanitize-canonical-paths",
+  "summary": "Started task: Sanitizer hides resolved macOS temp roots (/private/var) as <repo>",
+  "files_touched": [],
+  "timestamp": "2026-11-30T23:12:33.106147400Z"
+}

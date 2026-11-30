@@ -5,7 +5,7 @@ description: "Auto-issue: defects of Anvil that agents report are sanitized, que
 status: draft
 generated:
   by: anvil/0.10.0
-  at: "2026-11-30T22:25:15.740Z"
+  at: "2026-11-30T23:12:38.066Z"
 x-anvil-paths:
   - crates/anvil-core/src/issue_report.rs
   - crates/anvil-core/src/issue_report/**
@@ -13,8 +13,8 @@ x-anvil-paths:
   - crates/anvil-cli/src/commands/issue.rs
   - crates/anvil-cli/src/commands/issue/**
   - crates/anvil-mcp/src/tools_issue.rs
-x-anvil-synced-commit: 781e82fb9346
-x-anvil-synced-digest: 6c1cd2b2e2e5209c
+x-anvil-synced-commit: b4af80bb32a8
+x-anvil-synced-digest: 3bbf4593b7fa0f7c
 ---
 # issue_report
 
@@ -25,7 +25,7 @@ Agents hit Anvil's own defects (a Vite app's root files flagged by root hygiene,
 ## Responsibilities
 
 - `anvil_core::issue_report`: `IssueDraft` to `QueuedIssue` (sanitize, validate, fingerprint), `IssueStore` (`~/.anvil/issues/pending|sent/<id>.json`), `report` (honours `issues.mode`), the issue title, body and repeat comment.
-- `anvil_core::issue_report::sanitize`: removes secrets (the memory redactor, passed in), the repository and home paths, other absolute paths (keeps the file name), the project and parent folder names (unless generic), e-mail addresses; caps every field.
+- `anvil_core::issue_report::sanitize`: removes secrets (the memory redactor, passed in), the repository and home paths (as given, resolved, and without macOS's `/private` prefix), other absolute paths (keeps the file name), the project and parent folder names (unless generic), e-mail addresses; caps every field.
 - `anvil_core::config::issues`: `IssuesConfig` (`mode` auto|confirm|off, `max_per_day` 5, `repo` reactive-end/anvil) in `~/.anvil/config.json`.
 - `anvil-cli` `commands/issue`: `anvil issue report|list|send|mode`, `after_turn()` for the `Stop` hook (starts `anvil issue send --background` detached in `auto` mode), `session_notice()` for `SessionStart`; `issue/gh.rs` files through the GitHub CLI.
 - `anvil-mcp` `tools_issue`: the `issue_report` tool.
@@ -35,39 +35,49 @@ Agents hit Anvil's own defects (a Vite app's root files flagged by root hygiene,
 
 <!-- anvil:outline:start -->
 - `function` `execute` - `crates/anvil-cli/src/commands/issue.rs:21`
-- `function` `project_stacks` - `crates/anvil-cli/src/commands/issue.rs:49`
-- `function` `after_turn` - `crates/anvil-cli/src/commands/issue.rs:134`
-- `function` `session_notice` - `crates/anvil-cli/src/commands/issue.rs:149`
+- `function` `project_stacks` - `crates/anvil-cli/src/commands/issue.rs:57`
+- `function` `after_turn` - `crates/anvil-cli/src/commands/issue.rs:149`
+- `function` `session_notice` - `crates/anvil-cli/src/commands/issue.rs:165`
 - `class` `Filed` - `crates/anvil-cli/src/commands/issue/gh.rs:15`
 - `method` `url` - `crates/anvil-cli/src/commands/issue/gh.rs:21`
 - `function` `file` - `crates/anvil-cli/src/commands/issue/gh.rs:29`
+- `class` `IssueMode` - `crates/anvil-core/src/config/issues.rs:8`
+- `method` `as_str` - `crates/anvil-core/src/config/issues.rs:19`
+- `constant` `DEFAULT_ISSUE_REPO` - `crates/anvil-core/src/config/issues.rs:42`
+- `constant` `DEFAULT_MAX_PER_DAY` - `crates/anvil-core/src/config/issues.rs:44`
+- `class` `IssuesConfig` - `crates/anvil-core/src/config/issues.rs:48`
+- `method` `is_default` - `crates/anvil-core/src/config/issues.rs:66`
+- `method` `repo` - `crates/anvil-core/src/config/issues.rs:71`
 - `module` `sanitize` - `crates/anvil-core/src/issue_report.rs:7`
-- `class` `IssueKind` - `crates/anvil-core/src/issue_report.rs:24`
-- `method` `as_str` - `crates/anvil-core/src/issue_report.rs:38`
-- `method` `label` - `crates/anvil-core/src/issue_report.rs:49`
-- `class` `IssueDraft` - `crates/anvil-core/src/issue_report.rs:79`
-- `class` `QueuedIssue` - `crates/anvil-core/src/issue_report.rs:93`
-- `class` `QueueOutcome` - `crates/anvil-core/src/issue_report.rs:122`
-- `class` `IssueStore` - `crates/anvil-core/src/issue_report.rs:133`
-- `method` `user` - `crates/anvil-core/src/issue_report.rs:139`
-- `method` `at` - `crates/anvil-core/src/issue_report.rs:144`
-- `method` `queue` - `crates/anvil-core/src/issue_report.rs:150`
-- `method` `pending` - `crates/anvil-core/src/issue_report.rs:173`
-- `method` `sent` - `crates/anvil-core/src/issue_report.rs:180`
-- `method` `mark_sent` - `crates/anvil-core/src/issue_report.rs:187`
-- `method` `mark_failed` - `crates/anvil-core/src/issue_report.rs:199`
-- `method` `filed_last_day` - `crates/anvil-core/src/issue_report.rs:206`
-- `method` `take_unannounced` - `crates/anvil-core/src/issue_report.rs:217`
-- `method` `dir` - `crates/anvil-core/src/issue_report.rs:229`
-- `function` `fingerprint` - `crates/anvil-core/src/issue_report.rs:302`
+- `class` `IssueKind` - `crates/anvil-core/src/issue_report.rs:25`
+- `method` `as_str` - `crates/anvil-core/src/issue_report.rs:39`
+- `method` `label` - `crates/anvil-core/src/issue_report.rs:50`
+- `class` `IssueDraft` - `crates/anvil-core/src/issue_report.rs:80`
+- `class` `QueuedIssue` - `crates/anvil-core/src/issue_report.rs:94`
+- `class` `QueueOutcome` - `crates/anvil-core/src/issue_report.rs:123`
+- `class` `IssueStore` - `crates/anvil-core/src/issue_report.rs:134`
+- `method` `user` - `crates/anvil-core/src/issue_report.rs:140`
+- `method` `at` - `crates/anvil-core/src/issue_report.rs:145`
+- `method` `queue` - `crates/anvil-core/src/issue_report.rs:151`
+- `method` `pending` - `crates/anvil-core/src/issue_report.rs:174`
+- `method` `sent` - `crates/anvil-core/src/issue_report.rs:181`
+- `method` `mark_sent` - `crates/anvil-core/src/issue_report.rs:188`
+- `method` `mark_failed` - `crates/anvil-core/src/issue_report.rs:200`
+- `method` `filed_last_day` - `crates/anvil-core/src/issue_report.rs:207`
+- `method` `take_unannounced` - `crates/anvil-core/src/issue_report.rs:218`
+- `method` `dir` - `crates/anvil-core/src/issue_report.rs:230`
+- `function` `report` - `crates/anvil-core/src/issue_report.rs:261`
+- `function` `outcome_message` - `crates/anvil-core/src/issue_report.rs:276`
+- `function` `fingerprint` - `crates/anvil-core/src/issue_report.rs:342`
 - `function` `issue_title` - `crates/anvil-core/src/issue_report/render.rs:6`
 - `function` `render_body` - `crates/anvil-core/src/issue_report/render.rs:11`
-- `function` `render_repeat_comment` - `crates/anvil-core/src/issue_report/render.rs:46`
+- `function` `render_repeat_comment` - `crates/anvil-core/src/issue_report/render.rs:49`
 - `constant` `MAX_FIELD_CHARS` - `crates/anvil-core/src/issue_report/sanitize.rs:10`
 - `constant` `MAX_TITLE_CHARS` - `crates/anvil-core/src/issue_report/sanitize.rs:12`
 - `class` `Sanitizer` - `crates/anvil-core/src/issue_report/sanitize.rs:16`
-- `method` `for_repo` - `crates/anvil-core/src/issue_report/sanitize.rs:33`
-- `method` `clean` - `crates/anvil-core/src/issue_report/sanitize.rs:67`
+- `method` `for_repo` - `crates/anvil-core/src/issue_report/sanitize.rs:51`
+- `method` `clean` - `crates/anvil-core/src/issue_report/sanitize.rs:88`
+- `function` `handle_issue_report` - `crates/anvil-mcp/src/tools_issue.rs:12`
 <!-- anvil:outline:end -->
 
 ## Invariants

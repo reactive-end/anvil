@@ -19,6 +19,7 @@ Change history of this bundle, newest first.
 - Created [issue_report](issue_report/overview.md).
 - Refreshed [anvil-core/issue_report](issue_report/overview.md).
 - Refreshed [anvil-core/self_update](self_update/overview.md).
+- Refreshed [anvil-core/issue_report](issue_report/overview.md).
 
 ## 2026-11-29
 
