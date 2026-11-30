@@ -152,6 +152,10 @@ fn extract_method(node: Node<'_>, state: &mut ExtractState<'_>) {
 
     if method_name == "constructor" {
         frameworks::extract_di_params(node, class_name.as_deref(), span.0, state);
+        if let Some(cls) = &class_name {
+            let qualified = format!("{cls}.constructor");
+            state.push_symbol(method_name, qualified, SymbolKind::Method, span, None, false);
+        }
         return;
     }
 
@@ -222,8 +226,47 @@ fn extract_call(node: Node<'_>, state: &mut ExtractState<'_>) {
     }
     if let Some(callee) = calls::clean_callee(fn_node, state) {
         http_calls::extract_http_call(node, &callee, state);
-        state.push_edge(None, callee, EdgeKind::Calls, line);
+        let caller = enclosing_symbol(node, state);
+        state.push_edge(caller, callee, EdgeKind::Calls, line);
     }
+}
+
+/// The qualified name of the symbol a call sits in, as its own extraction records it: a method
+/// (`Class.method`, `Class.constructor`), a function declaration, or a top-level arrow function
+/// constant. `None` for code at module level or in anything without a symbol of its own.
+fn enclosing_symbol(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> {
+    let mut cur = node.parent();
+    while let Some(parent) = cur {
+        match parent.kind() {
+            "method_definition" => {
+                let name = state.node_text(parent.child_by_field_name("name")?).to_owned();
+                let class = enclosing_class_node(parent)
+                    .and_then(|c| c.child_by_field_name("name"))
+                    .map(|n| state.node_text(n).to_owned());
+                return Some(match class {
+                    Some(cls) => format!("{cls}.{name}"),
+                    None => name,
+                });
+            }
+            "function_declaration" | "generator_function_declaration" => {
+                return parent.child_by_field_name("name").map(|n| state.node_text(n).to_owned());
+            }
+            "variable_declarator"
+                if parent
+                    .parent()
+                    .and_then(|decl| decl.parent())
+                    .is_some_and(|stmt| matches!(stmt.kind(), "program" | "export_statement"))
+                    && parent.child_by_field_name("value").is_some_and(|v| {
+                        matches!(v.kind(), "arrow_function" | "function_expression")
+                    }) =>
+            {
+                return parent.child_by_field_name("name").map(|n| state.node_text(n).to_owned());
+            }
+            _ => {}
+        }
+        cur = parent.parent();
+    }
+    None
 }
 
 fn extract_jsx(node: Node<'_>, state: &mut ExtractState<'_>) {

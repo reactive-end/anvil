@@ -119,14 +119,18 @@ fn run_reverse_bfs(
             if !edge.is_resolved() {
                 continue;
             }
-            let next_depth = if edge.kind == GraphEdgeKind::Contains { depth } else { depth + 1 };
-            if next_depth > max_depth {
-                continue;
-            }
             let Some(src_node) = graph.get_node(edge.source) else {
                 continue;
             };
+            // A method calling another of its own file stays at that file's depth.
+            let same_file = graph.get_node(edge.target).is_some_and(|t| t.file == src_node.file);
+            let next_depth =
+                if edge.kind == GraphEdgeKind::Contains || same_file { depth } else { depth + 1 };
+            if next_depth > max_depth {
+                continue;
+            }
             if edge.kind != GraphEdgeKind::Contains
+                && !same_file
                 && !src_node.file.is_empty()
                 && !changed_set.contains(src_node.file.as_str())
             {

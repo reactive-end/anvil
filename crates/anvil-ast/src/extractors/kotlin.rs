@@ -231,6 +231,24 @@ fn extract_type_alias(node: Node<'_>, state: &mut ExtractState<'_>) {
 fn extract_call(node: Node<'_>, state: &mut ExtractState<'_>) {
     if let Some(target_node) = node.named_child(0) {
         let callee = state.node_text(target_node).trim().to_owned();
-        state.push_edge(None, callee, EdgeKind::Calls, ExtractState::line_of(node));
+        let caller = enclosing_function(node, state);
+        state.push_edge(caller, callee, EdgeKind::Calls, ExtractState::line_of(node));
     }
+}
+
+/// The qualified name (`Class.fn` or `fn`) of the innermost named function a call sits in, as
+/// `extract_function` records it; `None` at the top level or in a property initializer.
+fn enclosing_function(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> {
+    let mut cur = node.parent();
+    while let Some(parent) = cur {
+        if parent.kind() == "function_declaration" {
+            let name = state.node_text(parent.child_by_field_name("name")?).to_owned();
+            return Some(match enclosing_class(parent, state) {
+                Some(class) => format!("{class}.{name}"),
+                None => name,
+            });
+        }
+        cur = parent.parent();
+    }
+    None
 }

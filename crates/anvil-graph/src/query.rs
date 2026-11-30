@@ -37,7 +37,10 @@ struct QueryScan {
 
 /// Searches symbols, files, and semantic nodes using BM25/token scoring within `limit`.
 pub fn query(graph: &CodeGraph, term: &str, limit: usize) -> Vec<QueryHit> {
-    let query_tokens = collect_tokens(term);
+    let all_tokens = collect_tokens(term);
+    let content: Vec<String> =
+        all_tokens.iter().filter(|t| !STOPWORDS.contains(&t.as_str())).cloned().collect();
+    let query_tokens = if content.is_empty() { all_tokens } else { content };
     if query_tokens.is_empty() || limit == 0 || graph.nodes.is_empty() {
         return Vec::new();
     }
@@ -82,7 +85,7 @@ fn scan_query_candidates(graph: &CodeGraph, query_tokens: &[String]) -> QuerySca
             for_each_token(text, &mut tok_buf, |tok| {
                 dl += 1;
                 for (qi, qt) in query_tokens.iter().enumerate() {
-                    if qt == tok {
+                    if tokens_match(qt, tok) {
                         tfs[qi] += 1;
                         seen[qi] = true;
                         matched_any = true;
@@ -92,6 +95,9 @@ fn scan_query_candidates(graph: &CodeGraph, query_tokens: &[String]) -> QuerySca
         };
         match_field(&node.label);
         match_field(&node.file);
+        if let Some(signature) = &node.signature {
+            match_field(signature);
+        }
 
         total_dl += dl;
         if matched_any {
@@ -110,6 +116,7 @@ fn score_candidates(graph: &CodeGraph, term: &str, scan: &QueryScan) -> Vec<Quer
     let n_docs = scan.live_docs.max(1) as f64;
     let avg_len = (scan.total_dl as f64 / n_docs).max(1.0);
     let term_lower = term.trim().to_ascii_lowercase();
+    let wants_tests = collect_tokens(term).iter().any(|t| TEST_WORDS.contains(&t.as_str()));
 
     scan.candidates
         .iter()
@@ -126,6 +133,10 @@ fn score_candidates(graph: &CodeGraph, term: &str, scan: &QueryScan) -> Vec<Quer
             }
             if node.exported {
                 score += 0.5;
+            }
+            // Implementation answers a question about behaviour; tests only when asked for.
+            if !wants_tests && is_test_path(&node.file) {
+                score *= 0.35;
             }
             Some(QueryHit {
                 id: node.id.clone(),
@@ -184,6 +195,54 @@ pub fn resolve_target_node(graph: &CodeGraph, query_str: &str) -> Option<NodeId>
                     || (n.kind == NodeKind::File && n.file.ends_with(&norm)))
         })
         .map(|(idx, _)| idx as u32)
+}
+
+/// Words that carry no meaning in a code question, in Spanish and English.
+const STOPWORDS: &[&str] = &[
+    "a", "al", "ante", "antes", "como", "con", "cual", "cuando", "de", "del", "desde", "donde",
+    "dónde", "el", "en", "es", "esta", "este", "esto", "hay", "la", "las", "lo", "los", "me",
+    "para", "pero", "por", "que", "qué", "se", "si", "sin", "son", "su", "sus", "un", "una", "y",
+    "o", "an", "and", "are", "as", "at", "be", "by", "does", "do", "for", "from", "how", "in",
+    "is", "it", "of", "on", "or", "the", "this", "to", "what", "where", "which", "who", "with",
+];
+
+/// Query words that ask for tests, so test files keep their full score.
+const TEST_WORDS: &[&str] = &["test", "tests", "testing", "spec", "prueba", "pruebas"];
+
+/// Characters two words must share to count as the same stem (`valida` and `validacion`).
+const STEM_CHARS: usize = 5;
+
+/// Equal words, or words of at least [`STEM_CHARS`] characters sharing that many leading ones.
+fn tokens_match(query: &str, token: &str) -> bool {
+    if query == token {
+        return true;
+    }
+    let mut shared = 0usize;
+    for (a, b) in query.chars().zip(token.chars()) {
+        if a != b {
+            return false;
+        }
+        shared += 1;
+        if shared == STEM_CHARS {
+            return true;
+        }
+    }
+    false
+}
+
+/// A test file by its name or folder (`test_x.py`, `x.spec.ts`, `tests/`, `pruebas/`).
+fn is_test_path(file: &str) -> bool {
+    let lower = file.to_ascii_lowercase();
+    let name = lower.rsplit('/').next().unwrap_or(&lower);
+    name.starts_with("test_")
+        || name.contains("_test.")
+        || name.contains(".test.")
+        || name.contains(".spec.")
+        || name.ends_with("test.kt")
+        || name.ends_with("test.java")
+        || lower
+            .split('/')
+            .any(|seg| matches!(seg, "test" | "tests" | "__tests__" | "spec" | "pruebas"))
 }
 
 fn collect_tokens(input: &str) -> Vec<String> {

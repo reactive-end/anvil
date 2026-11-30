@@ -50,6 +50,8 @@ pub enum Language {
     GdScript,
     GodotScene,
     GdShader,
+    Terraform,
+    Shell,
     Json,
     Yaml,
     Markdown,

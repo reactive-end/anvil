@@ -2,6 +2,7 @@
 
 pub mod extractors;
 pub mod godot;
+pub mod infra;
 pub mod parser;
 pub mod rules;
 pub mod sfc;
@@ -45,6 +46,8 @@ pub fn detect_language(path: &Path) -> Language {
         "gd" => Language::GdScript,
         "tscn" | "tres" => Language::GodotScene,
         "gdshader" => Language::GdShader,
+        "tf" | "tfvars" | "hcl" => Language::Terraform,
+        "sh" | "bash" | "zsh" | "ps1" => Language::Shell,
         "json" => Language::Json,
         "yaml" | "yml" => Language::Yaml,
         "md" | "mdx" => Language::Markdown,
@@ -74,6 +77,17 @@ fn analyze_file_unguarded(path: &Path, source: &str, config: &AnvilConfig) -> Re
     let language = detect_language(path);
     if matches!(language, Language::GdScript | Language::GodotScene | Language::GdShader) {
         return Ok(godot::analyze_godot(
+            path,
+            &normalized_file,
+            source,
+            blake3_hash,
+            language,
+            config,
+        ));
+    }
+
+    if matches!(language, Language::Terraform | Language::Shell) {
+        return Ok(infra::analyze_infra(
             path,
             &normalized_file,
             source,

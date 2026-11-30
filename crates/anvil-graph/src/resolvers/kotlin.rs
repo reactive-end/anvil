@@ -69,10 +69,38 @@ pub fn resolve_kotlin_edge(
             {
                 candidates.extend(same_pkg_files.iter().cloned());
             }
+            let bare_call =
+                edge.kind == EdgeKind::Calls && !edge.target_path_or_symbol.contains('.');
+            if bare_call {
+                return bare_call_target(sym, &edge.source_file, &candidates, graph);
+            }
             pick_preferred_symbol(sym, &edge.source_file, &candidates, graph)
         }
         _ => None,
     }
+}
+
+/// A bare `name(...)`: a member of the caller's own file first (its class's methods), then a
+/// top-level function or class of an imported or same-package file. Another class's method of
+/// the same name (often `private`) is never what a bare call reaches.
+fn bare_call_target(
+    name: &str,
+    source_file: &str,
+    candidates: &[String],
+    graph: &CodeGraph,
+) -> Option<NodeId> {
+    let ids = graph.symbol_index.get(name)?;
+    let nodes = || ids.iter().filter_map(|&nid| graph.get_node(nid).map(|n| (nid, n)));
+    nodes()
+        .find(|(_, n)| n.label == name && n.file == source_file)
+        .or_else(|| {
+            nodes().find(|(_, n)| {
+                n.label == name
+                    && n.id.ends_with(&format!("::{name}"))
+                    && candidates.contains(&n.file)
+            })
+        })
+        .map(|(nid, _)| nid)
 }
 
 /// Every other file of the package a Kotlin `import pkg.*` names: the importer can use any of

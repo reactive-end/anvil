@@ -5,11 +5,13 @@ pub mod css;
 pub mod dart;
 pub mod godot;
 pub mod http_routes;
+pub mod infra;
 pub mod kotlin;
 pub mod nestjs;
 mod path;
 pub mod php;
 pub mod python;
+pub mod python_modules;
 pub mod rust;
 pub(crate) mod rust_cargo;
 pub mod tsconfig;
@@ -32,12 +34,19 @@ pub struct ResolutionContext {
     pub rust_crates: FxHashMap<String, String>,
     pub php_psr4: Vec<php::Psr4Mapping>,
     pub godot: godot::GodotProjectContext,
+    pub python_modules: python_modules::PythonModules,
+    pub infra: infra::InfraIndex,
 }
 
 impl ResolutionContext {
     /// Loads language/framework resolution configs from `repo_root`, with the `tsconfig` scopes
-    /// the repository-relative `files` about to be resolved need.
-    pub fn load<'a>(repo_root: &Path, files: impl IntoIterator<Item = &'a str>) -> Self {
+    /// the repository-relative `files` about to be resolved need, and the Python modules of
+    /// `graph`.
+    pub fn load<'a>(
+        repo_root: &Path,
+        files: impl IntoIterator<Item = &'a str>,
+        graph: &CodeGraph,
+    ) -> Self {
         Self {
             tsconfig: tsconfig::TsConfigScopes::load(repo_root, files),
             dart_packages: dart::load_dart_packages(repo_root),
@@ -45,6 +54,8 @@ impl ResolutionContext {
             rust_crates: rust::load_rust_crates(repo_root),
             php_psr4: php::load_php_psr4(repo_root),
             godot: godot::GodotProjectContext::load(repo_root),
+            python_modules: python_modules::PythonModules::from_graph(graph),
+            infra: infra::InfraIndex::from_graph(graph),
         }
     }
 }
@@ -122,6 +133,7 @@ fn resolve_import_targets(
 ) -> Vec<NodeId> {
     let fan_out = match language {
         Language::Kotlin => kotlin::wildcard_import_files(edge, graph),
+        Language::Terraform | Language::Shell => infra::resolve_infra_edge(edge, graph, &ctx.infra),
         _ => Vec::new(),
     };
     if !fan_out.is_empty() {
@@ -229,7 +241,9 @@ pub fn resolve_single_edge(
         }
         Language::Html => angular::resolve_angular_edge(edge, file_imports, graph),
         Language::Css | Language::Scss => css::resolve_css_import(edge, graph),
-        Language::Python => python::resolve_python_edge(edge, file_imports, graph),
+        Language::Python => {
+            python::resolve_python_edge(edge, file_imports, graph, &ctx.python_modules)
+        }
         Language::Kotlin => {
             kotlin::resolve_kotlin_edge(edge, file_imports, graph, &ctx.gradle_subprojects)
         }
@@ -239,6 +253,9 @@ pub fn resolve_single_edge(
         Language::Blade => php::resolve_blade_edge(edge, graph, &ctx.php_psr4),
         Language::GdScript | Language::GodotScene => {
             godot::resolve_godot_edge(edge, graph, &ctx.godot)
+        }
+        Language::Terraform | Language::Shell => {
+            infra::resolve_infra_edge(edge, graph, &ctx.infra).into_iter().next()
         }
         _ => None,
     }

@@ -106,6 +106,8 @@ pub(crate) fn is_supported_source(path: &Path) -> bool {
             | Language::GdScript
             | Language::GodotScene
             | Language::GdShader
+            | Language::Terraform
+            | Language::Shell
     ) {
         return true;
     }

@@ -1,0 +1,38 @@
+{
+  "entry_id": "01M8PJVJCJK7X037JJHEPZ31QW",
+  "task_id": "T-111",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Python: PYTHONPATH-root module index, calls attributed to methods and resolved through typed receivers (self attrs, locals, params, factories with union return types, base classes), no guesses for unknown receivers. Terraform (.tf/.tfvars/.hcl) and shell/PowerShell analyzers + resolvers. explain aggregates member edges, no 20 cap; outline lists all members of small files; search: stopwords, stem matching, test penalty; impact ignores same-file edges. New tests python_types_and_infra.rs pass.",
+  "files_touched": [
+    "crates/anvil-ast/src/extractors.rs",
+    "crates/anvil-ast/src/extractors/python.rs",
+    "crates/anvil-ast/src/extractors/python_types.rs",
+    "crates/anvil-ast/src/infra.rs",
+    "crates/anvil-ast/src/infra/shell.rs",
+    "crates/anvil-ast/src/infra/terraform.rs",
+    "crates/anvil-ast/src/lib.rs",
+    "crates/anvil-ast/src/parser.rs",
+    "crates/anvil-cli/src/commands/graph.rs",
+    "crates/anvil-core/src/traits.rs",
+    "crates/anvil-graph/src/builder.rs",
+    "crates/anvil-graph/src/builder/collect.rs",
+    "crates/anvil-graph/src/impact.rs",
+    "crates/anvil-graph/src/query.rs",
+    "crates/anvil-graph/src/query/outline.rs",
+    "crates/anvil-graph/src/query/trace.rs",
+    "crates/anvil-graph/src/resolvers.rs",
+    "crates/anvil-graph/src/resolvers/infra.rs",
+    "crates/anvil-graph/src/resolvers/python.rs",
+    "crates/anvil-graph/src/resolvers/python_modules.rs",
+    "crates/anvil-graph/tests/python_types_and_infra.rs"
+  ],
+  "next_steps": [
+    "workspace clippy/tests",
+    "docs",
+    "benchmark 3 projects vs graphify",
+    "commit/PR"
+  ],
+  "timestamp": "2026-11-30T15:58:25.213060800Z"
+}

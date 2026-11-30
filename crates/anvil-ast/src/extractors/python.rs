@@ -5,6 +5,7 @@ use tree_sitter::Node;
 
 use super::ExtractState;
 use super::http_route::normalize_route_target;
+use super::python_types;
 
 /// Visits a single Python AST node to extract symbols, imports, inheritance, and calls.
 pub fn visit_node(node: Node<'_>, state: &mut ExtractState<'_>) {
@@ -19,14 +20,7 @@ pub fn visit_node(node: Node<'_>, state: &mut ExtractState<'_>) {
 }
 
 fn enclosing_class(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> {
-    let mut cur = node.parent();
-    while let Some(parent) = cur {
-        if parent.kind() == "class_definition" {
-            return parent.child_by_field_name("name").map(|n| state.node_text(n).to_owned());
-        }
-        cur = parent.parent();
-    }
-    None
+    python_types::enclosing_class_name(node, state)
 }
 
 fn extract_import(node: Node<'_>, state: &mut ExtractState<'_>) {
@@ -90,7 +84,26 @@ fn extract_function(node: Node<'_>, state: &mut ExtractState<'_>) {
         None => (SymbolKind::Function, name.clone()),
     };
     extract_route_decorators(node, &qualified, state);
-    state.push_symbol(name, qualified, kind, span, None, exported);
+    let signature = function_signature(node, &name, state);
+    state.push_symbol(name, qualified, kind, span, Some(signature), exported);
+}
+
+/// `def name(params) -> Type`, with the return type inferred from `return Foo(...)` when the
+/// function states none, so calls on what it returns can be resolved.
+fn function_signature(node: Node<'_>, name: &str, state: &ExtractState<'_>) -> String {
+    let params = node
+        .child_by_field_name("parameters")
+        .map(|p| state.node_text(p).split_whitespace().collect::<Vec<_>>().join(" "))
+        .unwrap_or_else(|| "()".to_owned());
+    let params = if params.chars().count() > 160 {
+        format!("{}...)", params.chars().take(156).collect::<String>())
+    } else {
+        params
+    };
+    match python_types::return_type(node, state) {
+        Some(ret) => format!("def {name}{params} -> {ret}"),
+        None => format!("def {name}{params}"),
+    }
 }
 
 fn extract_route_decorators(fn_node: Node<'_>, qualified_fn: &str, state: &mut ExtractState<'_>) {
@@ -224,14 +237,31 @@ fn extract_class(node: Node<'_>, state: &mut ExtractState<'_>) {
     let exported = !class_name.starts_with('_');
     let span = ExtractState::span_of(node);
     let line = span.0;
+    let bases = python_types::class_bases(node, state);
+    let signature = if bases.is_empty() {
+        format!("class {class_name}")
+    } else {
+        format!("class {class_name}({})", bases.join(", "))
+    };
     state.push_symbol(
         class_name.clone(),
         class_name.clone(),
         SymbolKind::Class,
         span,
-        None,
+        Some(signature),
         exported,
     );
+    for attr in python_types::class_attributes(node, state) {
+        let exported = !attr.name.starts_with('_');
+        state.push_symbol(
+            attr.name.clone(),
+            format!("{class_name}.{}", attr.name),
+            SymbolKind::Variable,
+            attr.span,
+            Some(format!("{}: {}", attr.name, attr.type_spec)),
+            exported,
+        );
+    }
 
     if let Some(supers) = node.child_by_field_name("superclasses") {
         let mut cursor = supers.walk();
@@ -249,5 +279,43 @@ fn extract_call(node: Node<'_>, state: &mut ExtractState<'_>) {
         return;
     };
     let callee = state.node_text(fn_node).trim().to_owned();
-    state.push_edge(None, callee, EdgeKind::Calls, ExtractState::line_of(node));
+    let caller = python_types::enclosing_function(node, state).map(|(_, qualified)| qualified);
+    let target = python_types::typed_callee(&callee, node, state).unwrap_or(callee);
+    let line = ExtractState::line_of(node);
+    state.push_edge(caller.clone(), target, EdgeKind::Calls, line);
+    extract_callback_arguments(node, caller, line, state);
+}
+
+/// Functions and methods handed over as arguments (`run_in_executor(pool, self.stt.transcribe)`,
+/// `Thread(target=worker)`): the callee runs them, so the caller depends on them. Emitted as
+/// `ref:<target>`, which resolves only to a function or method.
+fn extract_callback_arguments(
+    call: Node<'_>,
+    caller: Option<String>,
+    line: u32,
+    state: &mut ExtractState<'_>,
+) {
+    let Some(args) = call.child_by_field_name("arguments") else {
+        return;
+    };
+    let mut cursor = args.walk();
+    let values: Vec<Node<'_>> = args
+        .named_children(&mut cursor)
+        .map(|arg| match arg.kind() {
+            "keyword_argument" => arg.child_by_field_name("value").unwrap_or(arg),
+            _ => arg,
+        })
+        .filter(|arg| matches!(arg.kind(), "identifier" | "attribute"))
+        .collect();
+    for value in values {
+        let text = state.node_text(value).trim().to_owned();
+        let target = match value.kind() {
+            "attribute" => match python_types::typed_callee(&text, call, state) {
+                Some(typed) => typed,
+                None => continue,
+            },
+            _ => text,
+        };
+        state.push_edge(caller.clone(), format!("ref:{target}"), EdgeKind::Calls, line);
+    }
 }
