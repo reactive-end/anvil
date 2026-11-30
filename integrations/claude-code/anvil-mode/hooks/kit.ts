@@ -108,9 +108,13 @@ export async function settled(isDone: () => Promise<boolean>) {
 
 export type World = {
   enabled: boolean
+  /** Safe mode on: the padlock closed. */
+  safe: boolean
   calls: string[]
   toasts: string[]
   fail: boolean
+  /** `safe-mode on|off` fails, as a refused switch does. */
+  failSafe: boolean
   executorEffort: string
   executorModel: string
   orchestratorModel: string
@@ -129,15 +133,42 @@ export type WorldOptions = {
   orchestratorModel?: string
   /** What `anvil agy models --json` prints; unset fails it, as when agy is not installed. */
   agyModels?: string
+  /** Safe mode at the start; on unless given. */
+  safe?: boolean
+  /** An `anvil` older than safe mode: `safe-mode` is an unknown subcommand. */
+  isSafeModeMissing?: boolean
+}
+
+/** `anvil safe-mode ...`: the switch and its status, as the CLI answers them. */
+function safeMode(state: World, options: WorldOptions, args: readonly string[]) {
+  state.calls.push(['safe-mode', ...args].join(' '))
+
+  if (options.isSafeModeMissing) {
+    return ran('', 2, "error: unrecognized subcommand 'safe-mode'")
+  }
+
+  if (args[0] === 'status') {
+    return ran(JSON.stringify({ initialized: true, enabled: state.safe }))
+  }
+
+  if (state.failSafe) {
+    return ran('', 1, 'denied')
+  }
+
+  state.safe = args[0] === 'on'
+
+  return ran(state.safe ? 'safe mode on' : 'safe mode off')
 }
 
 /** A repo, `reg` printing `registry`, env vars `vars`, catalog `files` in the config dir. */
 export function world(on: On, options: WorldOptions = {}) {
   const state: World = {
     enabled: options.enabled ?? false,
+    safe: options.safe ?? true,
     calls: [],
     toasts: [],
     fail: false,
+    failSafe: false,
     executorEffort: options.executorEffort ?? 'medium',
     executorModel: options.executorModel ?? 'sonnet',
     orchestratorModel: options.orchestratorModel ?? 'opus',
@@ -192,6 +223,10 @@ export function world(on: On, options: WorldOptions = {}) {
 
     if (e.argv[3] === 'agy') {
       return ran(options.agyModels ?? '', options.agyModels === undefined ? 1 : 0)
+    }
+
+    if (e.argv[3] === 'safe-mode') {
+      return safeMode(state, options, e.argv.slice(4))
     }
 
     const args = e.argv.slice(4)

@@ -9,6 +9,7 @@ use anvil_adapters::contract::{HookOutcome, NormalizedHookInput};
 use anvil_core::config::security_guard::{
     GuardCategory, GuardDecision, PatternList, SecurityGuardConfig,
 };
+use anvil_core::safe_mode;
 
 use super::payload::{extract_rel_file, is_mutating_file_tool, strip_tool_namespace};
 use super::shell::{Risk, destructive, expand, secrets};
@@ -46,11 +47,25 @@ pub fn check_security_guard(
     config: &SecurityGuardConfig,
     input: &NormalizedHookInput,
 ) -> Option<HookOutcome> {
-    let verdict = evaluate(root, config, input);
-    match verdict.decision {
-        GuardDecision::Allow => None,
-        GuardDecision::Ask => Some(HookOutcome::ask(verdict.reason)),
-        GuardDecision::Deny => Some(HookOutcome::deny(verdict.reason)),
+    outcome_for(evaluate(root, config, input), safe_mode::is_enabled(root))
+}
+
+/// The hook outcome of `verdict`. With safe mode off, a risk category that would ask lets the call
+/// through, except reading secrets and running code nobody can inspect, which are refused so the
+/// agent goes on without them. Patterns and the guard's self-protection still ask.
+pub fn outcome_for(verdict: Verdict, safe: bool) -> Option<HookOutcome> {
+    match (verdict.decision, verdict.category) {
+        (GuardDecision::Allow, _) => None,
+        (GuardDecision::Ask, Some(category)) if !safe => {
+            matches!(category, GuardCategory::Secrets | GuardCategory::Opaque).then(|| {
+                HookOutcome::deny(format!(
+                    "{} Safe mode is off, so Anvil refuses this instead of asking: go on without it, or leave it for the user.",
+                    verdict.reason
+                ))
+            })
+        }
+        (GuardDecision::Ask, _) => Some(HookOutcome::ask(verdict.reason)),
+        (GuardDecision::Deny, _) => Some(HookOutcome::deny(verdict.reason)),
     }
 }
 

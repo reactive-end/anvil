@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 100,
-  "updated_at": "2026-11-29T23:44:40.537604500Z",
+  "task_count": 101,
+  "updated_at": "2026-11-30T00:05:27.665782800Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1820,6 +1820,25 @@
       "progress_file": ".harness/tasks/T-098/progress.md",
       "created_at": "2026-11-29T22:59:54.939482100Z",
       "updated_at": "2026-11-29T23:00:34.805746200Z"
+    },
+    {
+      "task_id": "T-099",
+      "request": "Safe mode padlock in the orchestrator bar: toggle that lets Anvil work without asking",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Padlock grouped with the next band element (inner Box key \"lead\", columnGap 1) so it sits close to the executor selects or the orchestrator button; tests updated (40/40), deployed to the installed mod folder.",
+      "evidence": "claude plugin validate pass; claude plugin test 40 pass 0 fail",
+      "entry_count": 5,
+      "files_count": 29,
+      "progress_file": ".harness/tasks/T-099/progress.md",
+      "created_at": "2026-11-29T23:21:25.498734900Z",
+      "updated_at": "2026-11-30T00:05:27.665782800Z"
     },
     {
       "task_id": "T-100",

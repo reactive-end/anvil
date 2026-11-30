@@ -14,7 +14,7 @@ mod token_guard_shell;
 pub(crate) use anvil_hooks::error_log;
 pub use anvil_hooks::security_guard;
 use anvil_hooks::{
-    executors, payload, roles, roles_shell, session_scope, shell, token_guard_media,
+    executors, payload, roles, roles_shell, safe_mode, session_scope, shell, token_guard_media,
 };
 
 use anyhow::Result;
@@ -244,6 +244,12 @@ fn handle_prompt(
     let mut outcome = task_auto::handle_prompt_hook(root, input);
     if event == HookEvent::UserPromptSubmit && adapter == AdapterKind::ClaudeCode {
         outcome.messages.extend(roles::mode_reminder(root));
+    }
+    // Both adapters: an Antigravity prompt is the PreInvocation that carries the user's text.
+    let from_user = (event == HookEvent::UserPromptSubmit || input.user_prompt.is_some())
+        && !input.user_prompt.as_deref().is_some_and(assist::is_injected);
+    if from_user {
+        outcome.messages.extend(safe_mode::reminder(root));
     }
     let assist = assist::on_prompt(root, config, input);
     outcome.messages.extend(assist.messages);

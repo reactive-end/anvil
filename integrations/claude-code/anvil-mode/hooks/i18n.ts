@@ -13,6 +13,9 @@ export type Strings = {
   modeOn: string
   modeOff: string
   noChange: string
+  safeCommandDescription: string
+  safeOn: string
+  safeOff: string
 }
 
 export const STRINGS: Record<Lang, Strings> = {
@@ -29,6 +32,9 @@ export const STRINGS: Record<Lang, Strings> = {
     modeOn: 'Modo orquestador activado.',
     modeOff: 'Modo orquestador desactivado.',
     noChange: 'el cambio falló',
+    safeCommandDescription: 'Activa o desactiva el modo seguro de Anvil',
+    safeOn: 'Modo seguro activado: Anvil pregunta antes de comandos riesgosos.',
+    safeOff: 'Modo seguro desactivado: Anvil trabaja sin preguntar.',
   },
   en: {
     turnOn: 'Turn on orchestrator',
@@ -43,6 +49,9 @@ export const STRINGS: Record<Lang, Strings> = {
     modeOn: 'Orchestrator mode on.',
     modeOff: 'Orchestrator mode off.',
     noChange: 'the change failed',
+    safeCommandDescription: 'Turn Anvil safe mode on or off',
+    safeOn: 'Safe mode on: Anvil asks before risky commands.',
+    safeOff: 'Safe mode off: Anvil works without asking.',
   },
 }
 

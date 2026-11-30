@@ -194,6 +194,8 @@ fn global_options_cannot_hide_a_reserved_anvil_subcommand() {
         for reserved in [
             "orchestrator off",
             "orchestrator on",
+            "safe-mode off",
+            "safe-mode on",
             "plugin install",
             "init",
             "sync",

@@ -30,6 +30,7 @@ pub mod ratchet;
 pub mod readiness;
 pub mod review;
 pub mod run;
+pub mod safe_mode;
 pub mod search;
 pub mod sonar;
 pub mod spec;
@@ -113,6 +114,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Daemon { sub } => daemon::execute(&root, sub),
         Command::Stats { reset, trajectories } => stats::execute(&root, reset, trajectories),
         Command::Orchestrator { sub } => orchestrator::execute(&root, sub),
+        Command::SafeMode { sub } => safe_mode::execute(&root, sub),
         Command::Plugin { sub } => plugin::execute(sub),
         Command::Review { sub } => review::execute(&root, sub),
         Command::Sonar { sub } => sonar::execute(&root, sub),

@@ -118,8 +118,11 @@ anvil orchestrator on               # enforce roles: the orchestrator judges, ex
 anvil orchestrator tools            # choose which of your MCP servers executors load (or --add postgres,chrome-devtools)
 anvil agy models                    # Antigravity models an executor can use (agy:<id>), when the agy CLI is installed
 
-# Executor model and effort selector above the Claude Code prompt (the orchestrator uses the native picker)
+# Band above the Claude Code prompt: safe-mode padlock, orchestrator switch, executor model and effort
 anvil plugin install
+
+# Let the agent work without Anvil's questions (or press the band's padlock); back with `anvil safe-mode on`
+anvil safe-mode off
 
 # Record problems review finds after `anvil check` was green; `anvil stats` reports the escape rate per category
 anvil review log "unchecked input" --category error-handling --severity high --file src/a.rs:10
@@ -460,6 +463,20 @@ anvil guard test "aws s3 rb s3://b"    # decision, category, and reason; runs no
 The writers keep every other key of `.harness/config.json` and refresh `permissions.deny` / `permissions.ask` in `.claude/settings.json` (`anvil sync` does the same) with a fixed list of Anvil-managed `Bash(<command>:*)` rules, for example `Bash(aws ec2 terminate-instances:*)` or `Bash(terraform destroy:*)`. Rules outside that list are never touched.
 
 The agent cannot relax its own guard: `anvil guard set|add|remove|reset` and edits of `.harness/config.json` that touch `security_guard` always ask, whatever the configuration says, and in orchestrator mode those subcommands are reserved (`guard list` and `guard test` stay readable). The guard inspects command text only, so scripts on disk and dynamically built commands escape it. Only Claude Code and Antigravity run the hook; Codex, Cursor, and Windsurf have no hooks, so there the guard does nothing.
+
+## Safe Mode
+
+Safe mode is on by default: the guard asks as configured above. Switch it off when you want the agent to keep working without you:
+
+```bash
+anvil safe-mode off             # Anvil stops asking; denied commands, secret files and guard changes still need you
+anvil safe-mode on              # ask again (the default)
+anvil safe-mode status --json   # {"initialized":true,"enabled":true}
+```
+
+While it is off, a category set to `ask` (by default `git`, `filesystem`, `database` and `containers`) lets the command run without a question from Anvil, except `secrets` and `opaque`, which are refused instead of asked, since nobody is there to look. `deny` decisions, `deny_patterns` and `ask_patterns` stay as configured, and the guard still asks before changing itself, before `anvil safe-mode off`, and before writes to its state file. Every prompt carries a `[safe-mode]: OFF` notice telling the agent to take the reasonable choice instead of stopping to ask, and to say what it assumed; locking it again sends one `[safe-mode]: ON again` notice. Anvil still never approves a tool call, so the host's own permission system keeps deciding: in Claude Code, pick a permission mode that does not prompt (Auto, for example) for an unattended run, and the container `Bash(...)` ask rules Anvil writes into `.claude/settings.json` still ask.
+
+The state is local to the repository (`.harness/.state/safe-mode.json`, ignored by Git) and covers Claude Code and Antigravity alike. An agent may run `anvil safe-mode off` only when you ask, and the guard asks you to confirm it; in orchestrator mode the subcommand is reserved for you. In Claude Code the band above the prompt (`anvil plugin install`) starts with a padlock: closed while Anvil asks, open while it works unasked, and a press flips it; `/anvil-safe` does the same.
 
 ## Orchestrator Mode
 

@@ -12,7 +12,7 @@ async function options(ui: Awaited<ReturnType<typeof mount>>['ui'], key: string)
 const prop = async (ui: Awaited<ReturnType<typeof mount>>['ui'], key: string, name: string) =>
   ((await ui.find({ key }))?.props as Record<string, unknown> | undefined)?.[name]
 
-test('mode off, in Spanish: one button and nothing else', async ($, on) => {
+test('mode off, in Spanish: the padlock and one button, nothing else', async ($, on) => {
   const { state, ui } = await mount($, on, { registry: REG_LANGUAGES })
   expect((await ui.find({ key: 'mode' }))?.text).toBe('Activar orquestador')
   expect(await ui.find({ type: 'Select' })).toBeUndefined()

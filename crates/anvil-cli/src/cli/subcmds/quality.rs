@@ -147,6 +147,20 @@ pub enum DaemonSubcmd {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum SafeModeSubcmd {
+    /// Show whether safe mode is on (the guard asks before risky commands) or off.
+    Status {
+        /// Print machine-readable JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Ask before risky commands again (the default).
+    On,
+    /// Let Anvil work without asking; denied commands, secret files and guard changes still need you.
+    Off,
+}
+
+#[derive(Debug, Subcommand)]
 pub enum OrchestratorSubcmd {
     /// Choose both models and efforts (interactive without flags) and generate the agents.
     Setup {

@@ -15,8 +15,10 @@ use super::super::shell::expand::{self, Invocation};
 const MCP_SHELL_FIELDS: &[&str] = &["cli_command", "command", "cmd", "script"];
 const MCP_QUERY_FIELDS: &[&str] = &["sql", "query", "statement"];
 const GUARD_WRITERS: &[&str] = &["set", "add", "remove", "reset"];
-/// Files that decide what the guard allows: the repository config and the MCP proxy policy.
-const PROTECTED_FILES: &[&str] = &[".harness/config.json", ".harness/mcp-proxy.json"];
+/// Files that decide what the guard allows: the repository config, the MCP proxy policy, and the
+/// safe-mode switch.
+const PROTECTED_FILES: &[&str] =
+    &[".harness/config.json", ".harness/mcp-proxy.json", anvil_core::safe_mode::STATE_FILE];
 /// Programs that only read the files named in their arguments.
 const READERS: &[&str] = &[
     "cat",
@@ -106,6 +108,9 @@ pub fn protects_config(
     if shell.iter().any(|t| runs_docs_verify(t.text)) {
         return Some("recording a human review of the documentation");
     }
+    if shell.iter().any(|t| runs_safe_mode_off(t.text)) {
+        return Some("turning safe mode off, which lets Anvil work without asking");
+    }
     let shell_hit = shell.iter().any(|t| runs_guard_writer(t.text) || shell_edits_config(t.text));
     (shell_hit || file_edits_config(root, input)).then_some("changing the security guard settings")
 }
@@ -123,8 +128,24 @@ fn is_docs_verify(inv: &Invocation) -> bool {
 }
 
 fn names_docs_verify(code: &str) -> bool {
-    let flat = code.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase();
-    flat.contains("anvil docs verify")
+    mentions(code, "anvil docs verify")
+}
+
+/// Returns `true` when `cmd` runs `anvil safe-mode off`: only the user may stop the guard asking.
+fn runs_safe_mode_off(cmd: &str) -> bool {
+    let expansion = expand::expand(cmd);
+    expansion.invocations.iter().any(is_safe_mode_off)
+        || expansion.inline_code.iter().any(|code| mentions(code, "anvil safe-mode off"))
+}
+
+fn is_safe_mode_off(inv: &Invocation) -> bool {
+    matches!(inv.name.as_str(), "anvil" | "cargo")
+        && inv.args.windows(2).any(|w| w[0] == "safe-mode" && w[1] == "off")
+}
+
+/// `code`, its whitespace collapsed and lowercased, contains `phrase`.
+fn mentions(code: &str, phrase: &str) -> bool {
+    code.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase().contains(phrase)
 }
 
 /// Returns `true` when `cmd` runs `anvil guard set|add|remove|reset` in a form the expander sees.
@@ -140,8 +161,7 @@ fn is_guard_writer(inv: &Invocation) -> bool {
 }
 
 fn names_guard_writer(code: &str) -> bool {
-    let flat = code.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase();
-    GUARD_WRITERS.iter().any(|verb| flat.contains(&format!("anvil guard {verb}")))
+    GUARD_WRITERS.iter().any(|verb| mentions(code, &format!("anvil guard {verb}")))
 }
 
 /// `true` when a shell command may write a protected file: it redirects into one, or a program

@@ -1,10 +1,11 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Effort, Mode } from '../types'
+import type { Effort, Mode, Safe } from '../types'
 import { isAgyModel, parseAgyModels, withAgy } from './agy'
 import { FALLBACK, setupFor } from './catalog'
 import { STRINGS } from './i18n'
+import type { Strings } from './i18n'
 import { detectLang } from './language'
 import { loadCatalog } from './models'
 import { band } from './view'
@@ -13,11 +14,15 @@ import type { Actions } from './view'
 const mode = atom({ plugin: 'anvil-mode', key: 'mode' } as const, null, {
   shape: 'mode-1',
 })
+const safe = atom({ plugin: 'anvil-mode', key: 'safe' } as const, null, { shape: 'safe-1' })
 const lang = atom({ plugin: 'anvil-mode', key: 'lang' } as const, null)
 const catalog = atom({ plugin: 'anvil-mode', key: 'catalog' } as const, null, {
   shape: 'catalog-1',
 })
 const agy = atom({ plugin: 'anvil-mode', key: 'agy' } as const, null, { shape: 'agy-2' })
+
+/** A shell command that switches safe mode: the agent's, once the user allowed it. */
+const SWITCHES_SAFE_MODE = /\bsafe-mode\s+(on|off)\b/
 
 /** The language is detected detached; English until it lands. */
 const strings = async ($: EngineInterface) => STRINGS[(await read($, lang)) ?? 'en']
@@ -81,42 +86,37 @@ async function localize($: EngineInterface) {
     await update($, lang, () => detected)
 
     if (detected !== 'en') {
-      await $.command.register({
-        name: 'anvil-mode',
-        description: STRINGS[detected].commandDescription,
-      })
+      await registerCommands($, STRINGS[detected])
     }
   } catch {
     // the band stays in English
   }
 }
 
+async function registerCommands($: EngineInterface, t: Strings) {
+  await $.command.register({ name: 'anvil-mode', description: t.commandDescription })
+  await $.command.register({ name: 'anvil-safe', description: t.safeCommandDescription })
+}
+
 async function anvil($: EngineInterface, args: readonly string[]) {
   const root = await $.session.root()
 
-  return $.process.run(['anvil', '--root', root, 'orchestrator', ...args], {
-    cwd: root,
-    timeoutMs: 10_000,
-  })
+  return $.process.run(['anvil', '--root', root, ...args], { cwd: root, timeoutMs: 10_000 })
 }
 
-/** Anvil owns the mode; the mod only mirrors what `status` reports. */
-async function refresh($: EngineInterface): Promise<Mode | null> {
-  let next: Mode | null = null
-
+/** What `anvil <noun> status --json` prints, or `null` when Anvil cannot say. */
+async function status<T>($: EngineInterface, noun: string): Promise<T | null> {
   try {
-    const ran = await anvil($, ['status', '--json'])
-    next = ran.exitCode === 0 ? (JSON.parse(ran.stdout) as Mode) : null
+    const ran = await anvil($, [noun, 'status', '--json'])
+
+    return ran.exitCode === 0 ? (JSON.parse(ran.stdout) as T) : null
   } catch {
-    next = null
+    return null
   }
-
-  await update($, mode, () => next)
-
-  return next
 }
 
-async function apply($: EngineInterface, args: readonly string[]) {
+/** Runs a change; a failure is a toast, never a throw. */
+async function change($: EngineInterface, args: readonly string[]) {
   try {
     const ran = await anvil($, args)
 
@@ -127,8 +127,44 @@ async function apply($: EngineInterface, args: readonly string[]) {
   } catch {
     $.ui.toast((await strings($)).unavailable)
   }
+}
 
+/** Anvil owns the mode; the mod only mirrors what `status` reports. */
+async function refresh($: EngineInterface): Promise<Mode | null> {
+  const next = await status<Mode>($, 'orchestrator')
+  await update($, mode, () => next)
+
+  return next
+}
+
+/** Safe mode is Anvil's too: the padlock mirrors `safe-mode status`. */
+async function refreshSafe($: EngineInterface): Promise<Safe | null> {
+  const next = await status<Safe>($, 'safe-mode')
+  await update($, safe, () => next)
+
+  return next
+}
+
+async function apply($: EngineInterface, args: readonly string[]) {
+  await change($, ['orchestrator', ...args])
   await refresh($)
+}
+
+/** Shows the padlock's new state at once, then lets Anvil confirm or correct it. */
+async function lock($: EngineInterface, enabled: boolean): Promise<Safe | null> {
+  await update($, safe, now => (now === null ? null : { ...now, enabled }))
+  await change($, ['safe-mode', enabled ? 'on' : 'off'])
+
+  return refreshSafe($)
+}
+
+/** After a shell command that switched safe mode, the padlock shows the new state. */
+async function follow<R>($: EngineInterface, command: string, ran: R): Promise<R> {
+  if (SWITCHES_SAFE_MODE.test(command)) {
+    await refreshSafe($)
+  }
+
+  return ran
 }
 
 /** Shows the pick at once, then lets Anvil confirm or correct it. */
@@ -139,14 +175,12 @@ async function pick($: EngineInterface, next: Mode, args: readonly string[]) {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({
-      name: 'anvil-mode',
-      description: STRINGS.en.commandDescription,
-    })
+    await registerCommands($, STRINGS.en)
     void localize($)
     reloadCatalog($)
     loadAgy($)
     void refresh($)
+    void refreshSafe($)
 
     return next(e)
   })
@@ -164,12 +198,37 @@ export const register: Register = on => {
     return { text: now.enabled ? t.modeOff : t.modeOn }
   })
 
+  on('command.run', { command: 'anvil-safe' }, async $ => {
+    const t = await strings($)
+    const now = await refreshSafe($)
+
+    if (!now?.initialized) {
+      return { text: t.notInitialized }
+    }
+
+    const after = await lock($, !now.enabled)
+
+    if (after === null || after.enabled === now.enabled) {
+      return { text: t.failed(t.noChange) }
+    }
+
+    return { text: after.enabled ? t.safeOn : t.safeOff }
+  })
+
   on('prompt.submit', async ($, e, next) => {
     reloadCatalog($)
-    await refresh($)
+    await Promise.all([refresh($), refreshSafe($)])
 
     return next(e)
   })
+
+  // Observers only: a failure replays the call's own result, never runs it twice.
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) =>
+    follow($, e.command, await next(e)),
+  ).catch(($, e, next) => next(e))
+  on('tool.call', { tool: 'PowerShell' }, async ($, e, next) =>
+    follow($, e.command, await next(e)),
+  ).catch(($, e, next) => next(e))
 
   on('agent.spawn', async ($, e, next) => {
     const now = await read($, mode)
@@ -193,14 +252,15 @@ export const register: Register = on => {
     // Neither of these waits on detection or on the catalog: they redraw when they land.
     const t = await strings($)
     const known = withAgy((await read($, catalog)) ?? FALLBACK, (await read($, agy)) ?? [])
-    const change = (what: { model?: string; effort?: Effort }) => {
+    const setup = (what: { model?: string; effort?: Effort }) => {
       const made = setupFor(known, now, what)
       void pick($, made.next, made.args)
     }
     const act: Actions = {
+      safe: enabled => void lock($, enabled),
       mode: enabled => void pick($, { ...now, enabled }, [enabled ? 'on' : 'off']),
-      model: model => change({ model }),
-      level: effort => change({ effort }),
+      model: model => setup({ model }),
+      level: effort => setup({ effort }),
     }
 
     return band({
@@ -208,6 +268,7 @@ export const register: Register = on => {
       t,
       catalog: known,
       now,
+      safe: await read($, safe),
       act,
     })
   })

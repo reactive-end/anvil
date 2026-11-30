@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code'
 
-import type { Catalog, Effort, Mode } from '../types'
+import type { Catalog, Effort, Mode, Safe } from '../types'
 import { findModel, levelsOf, resolveModel } from './catalog'
 import { effortName, modelName } from './i18n'
 import type { Strings } from './i18n'
@@ -8,12 +8,34 @@ import type { Strings } from './i18n'
 type Ui = ReturnType<EngineInterface['ui']['resolve']>
 
 export type Actions = {
+  safe: (enabled: boolean) => void
   mode: (enabled: boolean) => void
   model: (model: string) => void
   level: (effort: Effort) => void
 }
 
-type Props = { ui: Ui; t: Strings; catalog: Catalog; now: Mode; act: Actions }
+type Props = { ui: Ui; t: Strings; catalog: Catalog; now: Mode; safe: Safe | null; act: Actions }
+
+/**
+ * Monochrome padlocks: the text-presentation selector keeps them out of color emoji. A Button
+ * carries only text, so the glyph is the host font's (filled on Windows), never an SVG outline.
+ */
+export const LOCKED = '\u{1F512}\u{FE0E}'
+export const UNLOCKED = '\u{1F513}\u{FE0E}'
+
+/** The padlock, closed while Anvil asks before risky commands; a press flips it. */
+function padlock(ui: Ui, safe: Safe, act: Actions) {
+  const { Button } = ui
+
+  return (
+    <Button
+      key="safe-mode"
+      plain
+      label={safe.enabled ? LOCKED : UNLOCKED}
+      onPress={() => act.safe(!safe.enabled)}
+    />
+  )
+}
 
 /** The catalog in order, main then overflow; a current model it lacks is listed too. */
 function modelOptions(catalog: Catalog, t: Strings, current: string) {
@@ -61,15 +83,29 @@ function executor({ ui, t, catalog, now, act }: Props) {
 
 export function band(p: Props) {
   const { Box, Button } = p.ui
-  const { t, now, act } = p
+  const { t, now, safe, act } = p
+  const mode = (
+    <Button key="mode" onPress={() => act.mode(!now.enabled)}>
+      {now.enabled ? t.turnOff : t.turnOn}
+    </Button>
+  )
+  const first = now.enabled ? executor(p) : mode
+  // The padlock hugs what follows it instead of taking the band's wide gap.
+  const lead =
+    safe?.initialized === true ? (
+      <Box key="lead" alignItems="center" columnGap={1}>
+        {padlock(p.ui, safe, act)}
+        {first}
+      </Box>
+    ) : (
+      first
+    )
 
   return (
     // Numeric gaps: the named steps are refused by the engine this was tested on.
     <Box flexWrap="wrap" alignItems="center" columnGap={4} rowGap={1}>
-      {now.enabled && executor(p)}
-      <Button key="mode" onPress={() => act.mode(!now.enabled)}>
-        {now.enabled ? t.turnOff : t.turnOn}
-      </Button>
+      {lead}
+      {now.enabled && mode}
     </Box>
   )
 }

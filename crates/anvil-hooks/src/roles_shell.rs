@@ -169,7 +169,7 @@ fn is_reserved_anvil(sub: &str, rest: &[String]) -> bool {
         return false;
     }
     let mentions = |words: &[&str]| rest.iter().any(|a| words.contains(&a.as_str()));
-    matches!(sub, "orchestrator" | "init" | "sync" | "hook")
+    matches!(sub, "orchestrator" | "safe-mode" | "init" | "sync" | "hook")
         || (sub == "plugin" && rest.first().is_none_or(|a| a != "status"))
         || (sub == "guard" && rest.first().is_some_and(|a| GUARD_WRITERS.contains(&a.as_str())))
         || (sub == "docs" && is_docs_verify(rest))

@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8MWAMY64WDZEKP9V5XDCW5G",
+  "task_id": "T-099",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Padlock grouped with the next band element (inner Box key \"lead\", columnGap 1) so it sits close to the executor selects or the orchestrator button; tests updated (40/40), deployed to the installed mod folder.",
+  "evidence": "claude plugin validate pass; claude plugin test 40 pass 0 fail",
+  "files_touched": [
+    "integrations/claude-code/anvil-mode/hooks/safe.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/view.tsx"
+  ],
+  "timestamp": "2026-11-30T00:05:27.665782800Z"
+}

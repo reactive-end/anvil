@@ -11,8 +11,8 @@ use crate::ui::PLAIN_ANVIL_BANNER;
 use subcmds::{
     AgySubcmd, ArchitectureSubcmd, CheckpointSubcmd, CircuitSubcmd, CodeSubcmd, ContextSubcmd,
     DaemonSubcmd, DbSubcmd, DocsSubcmd, GraphSubcmd, GuardSubcmd, MemSubcmd, OrchestratorSubcmd,
-    PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd, RatchetSubcmd, ReviewSubcmd, SonarSubcmd,
-    SpecSubcmd, TasksSubcmd, WorktreeSubcmd,
+    PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd, RatchetSubcmd, ReviewSubcmd,
+    SafeModeSubcmd, SonarSubcmd, SpecSubcmd, TasksSubcmd, WorktreeSubcmd,
 };
 
 fn clap_styles() -> Styles {
@@ -296,6 +296,11 @@ pub enum Command {
     Orchestrator {
         #[command(subcommand)]
         sub: OrchestratorSubcmd,
+    },
+    /// Safe mode (on by default): off lets Anvil work without asking before risky commands.
+    SafeMode {
+        #[command(subcommand)]
+        sub: SafeModeSubcmd,
     },
     /// Record and list review findings that surfaced after `anvil check` was green.
     Review {
