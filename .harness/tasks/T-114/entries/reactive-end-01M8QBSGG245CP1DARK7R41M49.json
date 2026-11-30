@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8QBSGG245CP1DARK7R41M49",
+  "task_id": "T-114",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/sanitize-canonical-paths",
+  "summary": "Sanitizer adds the resolved and /private-stripped repo root, so macOS temp paths become <repo>; fixes the aarch64-apple-darwin release test",
+  "files_touched": [],
+  "timestamp": "2026-11-30T23:14:12.127564700Z"
+}

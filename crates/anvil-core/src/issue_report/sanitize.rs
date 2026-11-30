@@ -1,7 +1,7 @@
 //! What leaves the machine in an issue: no secrets, no absolute paths, no project or
 //! organisation names, no e-mail addresses. The issue repository is public.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use regex::Regex;
@@ -68,9 +68,12 @@ impl Sanitizer {
     }
 
     fn add_path(&mut self, path: &Path, placeholder: &'static str) {
-        let text = path.to_string_lossy().trim_end_matches(['/', '\\']).to_owned();
-        if text.len() > 3 {
-            self.paths.push((text.replace('\\', "/"), placeholder));
+        for variant in path_variants(path) {
+            let text = variant.to_string_lossy().replace('\\', "/");
+            let text = text.strip_prefix("//?/").unwrap_or(&text).trim_end_matches('/').to_owned();
+            if text.len() > 3 && !self.paths.iter().any(|(known, _)| known == &text) {
+                self.paths.push((text, placeholder));
+            }
         }
     }
 
@@ -98,6 +101,19 @@ impl Sanitizer {
         }
         truncate(out.trim(), max)
     }
+}
+
+/// `path` as given and as resolved, with and without macOS's `/private` prefix: a process's
+/// working directory comes back resolved (`/private/var/...`) while the text may hold either.
+fn path_variants(path: &Path) -> Vec<PathBuf> {
+    let mut out = vec![path.to_path_buf()];
+    out.extend(path.canonicalize());
+    for known in out.clone() {
+        if let Ok(rest) = known.strip_prefix("/private") {
+            out.push(Path::new("/").join(rest));
+        }
+    }
+    out
 }
 
 /// Absolute Windows or Unix paths left after the known ones: only the file name is kept.
@@ -165,6 +181,13 @@ mod tests {
         assert!(clean.contains("<repo>/vite.config.ts"), "{clean}");
         assert!(clean.contains("<path>/notes.md"), "{clean}");
         assert!(clean.contains("<project> app (<org>)"), "{clean}");
+    }
+
+    #[test]
+    fn a_resolved_macos_temp_root_also_hides_the_path_as_written() {
+        let s = Sanitizer::for_repo(Some(Path::new("/private/var/folders/ab/T/acme-shop")), None);
+        let clean = s.clean("flags /var/folders/ab/T/acme-shop/index.html", MAX_FIELD_CHARS);
+        assert_eq!(clean, "flags <repo>/index.html");
     }
 
     #[test]
