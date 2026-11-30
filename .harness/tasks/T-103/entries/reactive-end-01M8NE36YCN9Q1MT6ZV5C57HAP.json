@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8NE36YCN9Q1MT6ZV5C57HAP",
+  "task_id": "T-103",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Close the three slop benchmark gaps: no-swallowed-errors sees deletions inside a handler (Diagnostic end_line + deletion points), no-debug-helpers covers TS/JS console.log/debugger in modules, new no-commented-out-code rule; all three judge only the pending change.",
+  "files_touched": [],
+  "timestamp": "2026-11-30T05:15:58.320363800Z"
+}

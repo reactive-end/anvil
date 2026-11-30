@@ -2,6 +2,11 @@
 
 Change history of this bundle, newest first.
 
+## 2026-11-30
+
+- Refreshed [anvil-cli/commands](commands/overview.md).
+- Refreshed [anvil-cli/commands](commands/overview.md).
+
 ## 2026-11-29
 
 - Initialised the bundle.

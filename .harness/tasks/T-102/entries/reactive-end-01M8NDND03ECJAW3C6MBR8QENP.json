@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8NDND03ECJAW3C6MBR8QENP",
+  "task_id": "T-102",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Graph resolver gaps: bare super/crate glob imports (inline modules aware), relative Python imports of submodules, Kotlin pkg.* fan-out to every package file, per-directory tsconfig scopes.",
+  "files_touched": [],
+  "timestamp": "2026-11-30T05:08:25.767343600Z"
+}

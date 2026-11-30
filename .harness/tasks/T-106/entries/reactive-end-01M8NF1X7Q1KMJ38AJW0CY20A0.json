@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8NF1X7Q1KMJ38AJW0CY20A0",
+  "task_id": "T-106",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "The anvil binary registers itself as the Code Mode worker; each script runs in a child process (Job Object memory limit on Windows, RLIMIT_AS on Unix) speaking line JSON to the host for tool calls; the host kills the child at the deadline, so a huge native call can neither exhaust the MCP server's memory nor keep computing.",
+  "files_touched": [],
+  "timestamp": "2026-11-30T05:32:44.187223900Z"
+}
