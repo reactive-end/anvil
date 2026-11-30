@@ -1,6 +1,7 @@
 //! Self update plumbing for `anvil update`: downloading a release archive, checking its digest,
 //! and putting its binary in place of the running one.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -58,19 +59,72 @@ pub fn verify(bytes: &[u8], expected: &str) -> Result<()> {
     Ok(())
 }
 
-/// Unpacks `archive` (zip or tar.gz, through the system `tar`) into `into` and returns the binary.
+/// Unpacks `archive` into `into` and returns the binary it holds.
+///
+/// A `.tar.gz` (Linux and macOS releases) goes through `tar -xzf`, which both systems ship. A
+/// `.zip` (Windows releases) never trusts the first `tar` on `PATH`: under Git Bash or MSYS that
+/// is GNU tar, which cannot read zip. It tries Windows' own `System32\tar.exe` (bsdtar), then
+/// PowerShell's `Expand-Archive`, then `unzip` and `tar` for a zip opened elsewhere.
 pub fn unpack(archive: &Path, into: &Path) -> Result<PathBuf> {
-    let output = Command::new("tar")
-        .arg("-xf")
-        .arg(archive)
-        .arg("-C")
-        .arg(into)
-        .stdin(Stdio::null())
-        .output()
-        .context("failed to run `tar` to unpack the release")?;
-    if !output.status.success() {
-        bail!("`tar` could not unpack the release: {}", String::from_utf8_lossy(&output.stderr));
+    let is_zip = archive.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("zip"));
+    let attempts = if is_zip {
+        zip_unpackers(archive, into)
+    } else {
+        vec![tar_command("tar".as_ref(), "-xzf", archive, into)]
+    };
+    let mut failures = Vec::new();
+    for mut command in attempts {
+        let program = command.get_program().to_string_lossy().into_owned();
+        match command.stdin(Stdio::null()).output() {
+            // bsdtar exits 0 on some input it cannot read, so success means the binary is there.
+            Ok(out) if out.status.success() => match find_binary(into) {
+                Ok(bin) => return Ok(bin),
+                Err(err) => failures.push(format!("{program}: {err}")),
+            },
+            Ok(out) => {
+                failures.push(format!("{program}: {}", String::from_utf8_lossy(&out.stderr).trim()))
+            }
+            Err(err) => failures.push(format!("{program}: {err}")),
+        }
     }
+    bail!("could not unpack {}: {}", archive.display(), failures.join("; "))
+}
+
+fn tar_command(program: &OsStr, flags: &str, archive: &Path, into: &Path) -> Command {
+    let mut command = Command::new(program);
+    command.arg(flags).arg(archive).arg("-C").arg(into);
+    command
+}
+
+/// The tools that can open a zip, most reliable first.
+fn zip_unpackers(archive: &Path, into: &Path) -> Vec<Command> {
+    let mut commands = Vec::new();
+    if let Some(root) = std::env::var_os("SystemRoot") {
+        let tar = PathBuf::from(root).join("System32").join("tar.exe");
+        if tar.is_file() {
+            commands.push(tar_command(tar.as_os_str(), "-xf", archive, into));
+        }
+    }
+    if cfg!(windows) {
+        let mut expand = Command::new("powershell");
+        expand
+            .args(["-NoProfile", "-NonInteractive", "-Command"])
+            .arg(
+                "Expand-Archive -LiteralPath $env:ANVIL_UNPACK_ARCHIVE                  -DestinationPath $env:ANVIL_UNPACK_DIR -Force",
+            )
+            .env("ANVIL_UNPACK_ARCHIVE", archive)
+            .env("ANVIL_UNPACK_DIR", into);
+        commands.push(expand);
+    }
+    let mut unzip = Command::new("unzip");
+    unzip.args(["-o", "-q"]).arg(archive).arg("-d").arg(into);
+    commands.push(unzip);
+    commands.push(tar_command("tar".as_ref(), "-xf", archive, into));
+    commands
+}
+
+/// The binary at the top of the unpacked archive, or one folder down.
+fn find_binary(into: &Path) -> Result<PathBuf> {
     let direct = into.join(BIN_NAME);
     if direct.is_file() {
         return Ok(direct);
@@ -159,6 +213,77 @@ fn make_executable(_path: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A folder holding a fake binary, packed the way the release workflow packs this platform.
+    fn release_archive(dir: &Path) -> PathBuf {
+        let content = dir.join("content");
+        fs::create_dir(&content).unwrap();
+        fs::write(content.join(BIN_NAME), b"binary").unwrap();
+        if cfg!(windows) {
+            let zip = dir.join("anvil.zip");
+            let status = Command::new("powershell")
+                .args(["-NoProfile", "-NonInteractive", "-Command"])
+                .arg("Compress-Archive -Path $env:SRC -DestinationPath $env:DST")
+                .env("SRC", content.join(BIN_NAME))
+                .env("DST", &zip)
+                .status()
+                .unwrap();
+            assert!(status.success());
+            zip
+        } else {
+            let tgz = dir.join("anvil.tar.gz");
+            let status = Command::new("tar")
+                .arg("-C")
+                .arg(&content)
+                .arg("-czf")
+                .arg(&tgz)
+                .arg(BIN_NAME)
+                .status()
+                .unwrap();
+            assert!(status.success());
+            tgz
+        }
+    }
+
+    #[test]
+    fn this_platforms_release_archive_unpacks_to_its_binary() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let archive = release_archive(tmp.path());
+        let into = tmp.path().join("unpacked");
+        fs::create_dir(&into).unwrap();
+        let bin = unpack(&archive, &into).unwrap();
+        assert_eq!(bin, into.join(BIN_NAME));
+        assert_eq!(fs::read(bin).unwrap(), b"binary");
+    }
+
+    #[test]
+    fn a_zip_never_relies_on_the_first_tar_on_path() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let commands = zip_unpackers(&tmp.path().join("a.zip"), tmp.path());
+        let programs: Vec<_> =
+            commands.iter().map(|c| c.get_program().to_string_lossy().into_owned()).collect();
+        assert_eq!(
+            programs.last().map(String::as_str),
+            Some("tar"),
+            "plain tar is the last resort"
+        );
+        if cfg!(windows) {
+            assert!(
+                programs[0].to_ascii_lowercase().ends_with(r"system32\tar.exe"),
+                "{programs:?}"
+            );
+            assert_eq!(programs[1], "powershell");
+        }
+    }
+
+    #[test]
+    fn a_broken_archive_names_every_tool_that_failed() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let archive = tmp.path().join("broken.zip");
+        fs::write(&archive, b"not a zip").unwrap();
+        let err = format!("{:#}", unpack(&archive, tmp.path()).unwrap_err());
+        assert!(err.contains("could not unpack") && err.contains("unzip"), "{err}");
+    }
 
     #[test]
     fn the_digest_must_match_the_published_checksum() {

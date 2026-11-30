@@ -4,15 +4,15 @@ title: self_update
 description: "anvil update: install the latest GitHub release in place of the running binary, by hand or once a day from SessionStart."
 status: draft
 generated:
-  by: anvil/0.8.1
-  at: "2026-11-30T14:00:01.558Z"
+  by: anvil/0.9.0
+  at: "2026-11-30T15:05:55.437Z"
 x-anvil-paths:
   - crates/anvil-core/src/self_update.rs
   - crates/anvil-core/src/config/self_update.rs
   - crates/anvil-cli/src/commands/update.rs
   - crates/anvil-cli/src/commands/update/**
-x-anvil-synced-commit: 520381a454c3
-x-anvil-synced-digest: 0f35a520b96e74ca
+x-anvil-synced-commit: 5e6fd6e3be22
+x-anvil-synced-digest: f1901889b6abe9ef
 ---
 # self_update
 
@@ -22,7 +22,7 @@ Anvil ships as GitHub releases (`reactive-end/anvil`). Without a self update eve
 
 ## Responsibilities
 
-- `anvil_core::self_update`: HTTP fetch with timeouts and a size cap, SHA-256 verification, unpacking through the system `tar` (zip on Windows, tar.gz elsewhere), and the staged binary swap with cleanup of binaries moved aside.
+- `anvil_core::self_update`: HTTP fetch with timeouts and a size cap, SHA-256 verification, unpacking (tar.gz with `tar -xzf` on Linux and macOS; zip with Windows' own `System32	ar.exe`, then PowerShell `Expand-Archive`, `unzip`, and plain `tar`, never trusting the first `tar` on `PATH`, which under Git Bash is GNU tar and cannot read zip), and the staged binary swap with cleanup of binaries moved aside.
 - `anvil_core::config::self_update`: `UpdateMode` (`auto` default, `notify`, `off`) stored as `update.mode` in `~/.anvil/config.json`.
 - `anvil-cli` `commands/update`: release JSON, version comparison, this platform's target triple and asset names (`release.rs`), `~/.anvil/update-state.json` (`state.rs`), the `anvil update [--check|--mode]` command, the hidden `--background` run, and `session_notice()` for `SessionStart`.
 - Not responsible for building or publishing releases (the CI `release` job does that).
@@ -47,6 +47,14 @@ Anvil ships as GitHub releases (`reactive-end/anvil`). Without a self update eve
 - `method` `save` - `crates/anvil-cli/src/commands/update/state.rs:52`
 - `method` `check_due` - `crates/anvil-cli/src/commands/update/state.rs:59`
 - `function` `now_secs` - `crates/anvil-cli/src/commands/update/state.rs:64`
+- `constant` `BIN_NAME` - `crates/anvil-core/src/self_update.rs:18`
+- `function` `agent` - `crates/anvil-core/src/self_update.rs:21`
+- `function` `fetch` - `crates/anvil-core/src/self_update.rs:30`
+- `function` `sha256_hex` - `crates/anvil-core/src/self_update.rs:49`
+- `function` `verify` - `crates/anvil-core/src/self_update.rs:54`
+- `function` `unpack` - `crates/anvil-core/src/self_update.rs:68`
+- `function` `replace_exe` - `crates/anvil-core/src/self_update.rs:142`
+- `function` `remove_leftovers` - `crates/anvil-core/src/self_update.rs:169`
 <!-- anvil:outline:end -->
 
 ## Invariants
@@ -59,7 +67,7 @@ Anvil ships as GitHub releases (`reactive-end/anvil`). Without a self update eve
 
 ## Dependencies
 
-`ureq` for HTTPS, `sha2` for the digest, the system `tar` (bundled with Windows 10 and later), `user_config::anvil_dir` for the config and state files. `ANVIL_UPDATE_URL` replaces the release API URL.
+`ureq` for HTTPS, `sha2` for the digest, `tar` (Windows 10 and later ship bsdtar in System32; Linux and macOS ship one), `user_config::anvil_dir` for the config and state files. `ANVIL_UPDATE_URL` replaces the release API URL.
 
 ## Related
 

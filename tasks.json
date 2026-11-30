@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 109,
-  "updated_at": "2026-11-30T14:00:16.378613500Z",
+  "task_count": 110,
+  "updated_at": "2026-11-30T15:08:51.519641200Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2029,6 +2029,25 @@
       "progress_file": ".harness/tasks/T-109/progress.md",
       "created_at": "2026-11-30T13:44:57.435400500Z",
       "updated_at": "2026-11-30T14:00:16.378613500Z"
+    },
+    {
+      "task_id": "T-110",
+      "request": "Self update unpacks zips without trusting the first tar on PATH",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/self-update-unpack"
+      ],
+      "summary": "unpack: tar.gz via tar -xzf; zip via System32\\tar.exe, PowerShell Expand-Archive, unzip, then tar; a tool that exits 0 without producing the binary falls through to the next. Tests unpack this platform's real archive format.",
+      "evidence": "clippy -D warnings clean; anvil-core and anvil-cli tests pass on Windows; Linux/macOS covered by CI.",
+      "entry_count": 2,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-110/progress.md",
+      "created_at": "2026-11-30T15:05:56.183479500Z",
+      "updated_at": "2026-11-30T15:08:51.519641200Z"
     }
   ]
 }

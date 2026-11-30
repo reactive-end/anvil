@@ -13,6 +13,7 @@ Change history of this bundle, newest first.
 - Refreshed [anvil-core/stats](stats/overview.md).
 - Created [self_update](self_update/overview.md).
 - Refreshed [anvil-core/self_update](self_update/overview.md).
+- Refreshed [anvil-core/self_update](self_update/overview.md).
 
 ## 2026-11-29
 
