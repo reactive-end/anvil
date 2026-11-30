@@ -14,6 +14,9 @@ pub const TIMEOUT_EXIT_CODE: i32 = 124;
 pub const TIMEOUT_MARKER: &str = "[anvil] process timed out after ";
 
 const KILLED_PIPE_GRACE: Duration = Duration::from_secs(2);
+/// After the command exits, how long its pipes may stay silent before reading stops. A process it
+/// left behind (Gradle's daemon) can hold them open for good, so EOF cannot be awaited.
+const EXITED_PIPE_IDLE: Duration = Duration::from_secs(2);
 
 /// Captured output and exit status of a timeout-bounded subprocess run.
 #[derive(Debug, Clone)]
@@ -39,8 +42,8 @@ pub fn run_command_with_timeout(cmd: &mut Command, timeout: Duration) -> Result<
 
     loop {
         if let Some(status) = child.try_wait().context("failed to poll subprocess")? {
-            let stdout = stdout_reader.finish(None);
-            let stderr = stderr_reader.finish(None);
+            let stdout = stdout_reader.finish_idle(EXITED_PIPE_IDLE);
+            let stderr = stderr_reader.finish_idle(EXITED_PIPE_IDLE);
             return Ok(TimedOutput {
                 status_code: status.code().unwrap_or(1),
                 stdout,
@@ -59,8 +62,8 @@ pub fn run_command_with_timeout(cmd: &mut Command, timeout: Duration) -> Result<
     }
 
     kill_process_tree(&mut child);
-    let stdout = stdout_reader.finish(Some(KILLED_PIPE_GRACE));
-    let mut stderr = stderr_reader.finish(Some(KILLED_PIPE_GRACE));
+    let stdout = stdout_reader.finish(KILLED_PIPE_GRACE);
+    let mut stderr = stderr_reader.finish(KILLED_PIPE_GRACE);
     stderr.extend_from_slice(format!("\n{TIMEOUT_MARKER}{}ms\n", timeout.as_millis()).as_bytes());
     Ok(TimedOutput { status_code: TIMEOUT_EXIT_CODE, stdout, stderr, timed_out: true })
 }
@@ -139,15 +142,26 @@ impl PipeReader {
         Self { buf, handle }
     }
 
-    /// Returns the captured bytes, waiting for EOF or at most `grace` when one is given.
-    fn finish(self, grace: Option<Duration>) -> Vec<u8> {
-        if let Some(grace) = grace {
-            let deadline = Instant::now() + grace;
-            while !self.handle.is_finished() && Instant::now() < deadline {
-                thread::sleep(Duration::from_millis(5));
+    /// Returns the captured bytes, waiting for EOF or at most `grace`.
+    fn finish(self, grace: Duration) -> Vec<u8> {
+        let deadline = Instant::now() + grace;
+        while !self.handle.is_finished() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(5));
+        }
+        std::mem::take(&mut *lock_buf(&self.buf))
+    }
+
+    /// Returns the captured bytes once the pipe reaches EOF or stays silent for `idle`.
+    fn finish_idle(self, idle: Duration) -> Vec<u8> {
+        let mut seen = lock_buf(&self.buf).len();
+        let mut quiet_since = Instant::now();
+        while !self.handle.is_finished() && quiet_since.elapsed() < idle {
+            thread::sleep(Duration::from_millis(5));
+            let len = lock_buf(&self.buf).len();
+            if len != seen {
+                seen = len;
+                quiet_since = Instant::now();
             }
-        } else {
-            let _ = self.handle.join();
         }
         std::mem::take(&mut *lock_buf(&self.buf))
     }
