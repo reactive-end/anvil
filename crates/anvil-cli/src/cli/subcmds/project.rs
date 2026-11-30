@@ -332,3 +332,18 @@ pub enum AgySubcmd {
         json: bool,
     },
 }
+
+/// `anvil update`: install the latest GitHub release in place of this binary.
+#[derive(Debug, clap::Args)]
+pub struct UpdateArgs {
+    /// Only report whether a newer release exists.
+    #[arg(long, conflicts_with = "mode")]
+    pub check: bool,
+    /// What new sessions do about newer releases, for every project of this user: `auto`
+    /// (default: install in the background once a day), `notify` (only say so), or `off`.
+    #[arg(long, value_parser = ["auto", "notify", "off"])]
+    pub mode: Option<String>,
+    /// The daily check a session starts in the background.
+    #[arg(long, hide = true, conflicts_with_all = ["check", "mode"])]
+    pub background: bool,
+}

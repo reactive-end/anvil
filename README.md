@@ -32,6 +32,8 @@ Combines local SQLite FTS5 indexing with Git-friendly JSONL chunks (`.harness/me
 
 Memory reaches the agent without being asked for. `SessionStart` lists recent records as `[kind] title (key)` with how to open one (`mem_get <key>`). Reading or editing a file adds the records linked to it, once per session. Each prompt gets the memories that match it (prompt assist `memory` mode, the default). Closing a task (`task_done` / `anvil tasks done`) saves a `session` work record, `session:task:<id>`, with the summary, the evidence, and the files it touched. Lessons stay a deliberate act: the agent is reminded to `mem_save` the decisions, root causes, and constraints worth keeping.
 
+Memory has two scopes. Repository memory (the default) is shared with the team through the chunks. Global memory (`mem_save` with `scope: "global"`, `anvil mem save --global`) lives in `~/.anvil/memory`, is never committed, and holds what every repository on the machine should know: a tool or MCP server installed in one session (MCP Toolbox for Databases, say), where a runtime lives, the user's preferences. Every read (search, timeline, get, session start, prompts) covers both scopes and marks global hits.
+
 ### 5. Sandboxed Code Mode (`anvil-codemode`)
 Embeds a pure-Rust JavaScript engine (`boa_engine`) enabling agents and CLI users to batch, filter, and transform multiple read-only Anvil MCP calls in a single round-trip (`code_exec`, `anvil code exec`), or compress external stdio MCP servers via `anvil mcp --proxy` (`proxy_search` + `proxy_exec` with mutation guards and secret redaction). A tool counts as mutating from its MCP annotations when the upstream server sends them (`readOnlyHint`, `destructiveHint`), else from its name; mutating tools need `allow_mutations` for that server in `.harness/mcp-proxy.json`. Scripts stop at `timeout_ms` even in pure computation, and the `anvil` bridge globals are read-only.
 
@@ -84,6 +86,12 @@ scripts/install.ps1 -FromRelease -Version v0.1.0       # a specific tag
 Both release modes use `gh release download`, so run `gh auth login` first while the repository is private. `install.sh` falls back to `curl` when `gh` is missing, which only works for public repositories. Set `ANVIL_REPO=owner/name` to install from a fork, and use `--install-dir` / `-InstallDir` to change the destination.
 
 On Windows the installer stops the daemon and renames a running `anvil.exe` to `anvil.exe.old` before copying the new one. An `anvil mcp` server that is already running keeps the old version until its client restarts it.
+
+### Updates
+
+`anvil update` installs the latest GitHub release in place of the running binary: it downloads the archive for this platform, checks its published SHA-256, makes sure the new binary starts and reports the new version, and only then swaps it in (the old one is moved aside and removed later). `anvil update --check` only reports whether a newer release exists.
+
+New sessions keep Anvil current on their own: once a day the `SessionStart` hook starts a background check, and in the default `auto` mode it installs a newer release; the next session says which version it moved to. `anvil update --mode notify` only reports a newer release, `--mode off` stops checking (stored in `~/.anvil/config.json` for every project). Development builds under cargo's `target/` folder are never replaced, and `CI` or `ANVIL_NO_UPDATE` turns the automatic check off.
 
 Release targets (archives are named `anvil-<tag>-<target>.zip` on Windows and `.tar.gz` elsewhere, each with a `.sha256` file):
 

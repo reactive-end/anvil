@@ -10,6 +10,7 @@ use anyhow::{Context, Result, anyhow};
 use serde::{Deserialize, Serialize};
 
 use crate::config::prompt_assist::PromptAssistConfig;
+use crate::config::self_update::UpdateConfig;
 use crate::fs_util::atomic_write;
 
 /// Environment variable that replaces the `.anvil` directory.
@@ -21,6 +22,9 @@ pub struct UserConfig {
     /// What the prompt hook adds to each prompt (`anvil prompt assist`); off until turned on.
     #[serde(default, skip_serializing_if = "PromptAssistConfig::is_default")]
     pub prompt_assist: PromptAssistConfig,
+    /// Whether new sessions install newer Anvil releases (`anvil update`); automatic by default.
+    #[serde(default, skip_serializing_if = "UpdateConfig::is_default")]
+    pub update: UpdateConfig,
 }
 
 /// The user's home directory: `USERPROFILE`, else `HOME`.

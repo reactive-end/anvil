@@ -16,6 +16,7 @@ pub mod proc_util;
 pub mod ratchet;
 pub mod review_gate;
 pub mod safe_mode;
+pub mod self_update;
 pub mod sonar;
 pub mod stack_detector;
 pub mod stats;

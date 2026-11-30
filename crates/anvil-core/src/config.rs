@@ -9,6 +9,7 @@ pub mod prompt_assist;
 pub mod qa;
 pub mod search;
 pub mod security_guard;
+pub mod self_update;
 
 use std::fs;
 use std::path::{Path, PathBuf};

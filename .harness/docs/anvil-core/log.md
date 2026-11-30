@@ -11,6 +11,8 @@ Change history of this bundle, newest first.
 - Refreshed [anvil-core/fs_util](fs_util/overview.md).
 - Refreshed [anvil-core/orchestrator_mode](orchestrator_mode/overview.md).
 - Refreshed [anvil-core/stats](stats/overview.md).
+- Created [self_update](self_update/overview.md).
+- Refreshed [anvil-core/self_update](self_update/overview.md).
 
 ## 2026-11-29
 

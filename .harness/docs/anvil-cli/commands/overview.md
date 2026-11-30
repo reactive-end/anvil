@@ -4,13 +4,13 @@ title: commands
 description: "105 source files, 330 exported symbols."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-30T05:31:43.358Z"
+  by: anvil/0.8.1
+  at: "2026-11-30T14:00:50.354Z"
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: 45c495f234c7
-x-anvil-synced-digest: 61f76652c8de5685
+x-anvil-synced-commit: ad5ff0d547bc
+x-anvil-synced-digest: 14703bcc831a29f3
 ---
 # commands
 
@@ -85,7 +85,7 @@ _What this module is responsible for, and what it is not._
 - `function` `execute` - `crates/anvil-cli/src/commands/architecture.rs:17`
 - `function` `run` - `crates/anvil-cli/src/commands/architecture/check.rs:34`
 - `function` `run` - `crates/anvil-cli/src/commands/architecture/show.rs:53`
-- ... and 272 more exported symbols
+- ... and 289 more exported symbols
 <!-- anvil:outline:end -->
 
 ## Invariants

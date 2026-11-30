@@ -8,6 +8,9 @@ pub(super) fn handle_session_start(root: &Path, config: &AnvilConfig) -> HookOut
     }
     crate::commands::daemon::ensure_daemon_running_async(root);
     let mut messages = Vec::new();
+    if let Some(note) = crate::commands::update::session_notice() {
+        messages.push(InboxMessage::new("anvil-update", MessageLevel::Info, note, None));
+    }
     let author = resolve_author_fast(root).unwrap_or_else(|_| "hook".to_owned());
     append_session_memory(root, &author, &mut messages);
     append_session_sync_drift(root, &mut messages);

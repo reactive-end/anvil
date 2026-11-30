@@ -18,6 +18,7 @@ rustc-hash.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 ulid.workspace = true
+tempfile.workspace = true
 anvil-core.workspace = true
 anvil-ast.workspace = true
 anvil-codemode.workspace = true

@@ -1,0 +1,28 @@
+{
+  "entry_id": "01M8PBN642164MAZGC451ZTHHH",
+  "task_id": "T-109",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/self-update-and-global-memory",
+  "summary": "anvil update implemented: GitHub latest release, per-target archive + .sha256 verification, system tar unpack, staged swap with --version check, leftovers cleanup; --check, --mode auto|notify|off (UserConfig.update), hidden --background; SessionStart reports installed/available updates and spawns a daily background check. Real test: fake 0.8.0 copy updated itself to 0.8.1 both by command and through the hook.",
+  "files_touched": [
+    "crates/anvil-cli/Cargo.toml",
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/hook/session.rs",
+    "crates/anvil-cli/src/commands/update.rs",
+    "crates/anvil-cli/src/commands/update/install.rs",
+    "crates/anvil-cli/src/commands/update/release.rs",
+    "crates/anvil-cli/src/commands/update/state.rs",
+    "crates/anvil-core/src/config.rs",
+    "crates/anvil-core/src/config/self_update.rs",
+    "crates/anvil-core/src/user_config.rs"
+  ],
+  "next_steps": [
+    "docs (README, anvil-cli/commands concept)",
+    "workspace fmt/clippy/tests",
+    "commit + PR"
+  ],
+  "timestamp": "2026-11-30T13:52:36.027954200Z"
+}

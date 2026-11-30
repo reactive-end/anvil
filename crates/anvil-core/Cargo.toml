@@ -19,6 +19,7 @@ grep-searcher.workspace = true
 chrono.workspace = true
 ulid.workspace = true
 ureq = "2"
+sha2 = "0.10"
 sys-locale = "0.3"
 
 [dev-dependencies]

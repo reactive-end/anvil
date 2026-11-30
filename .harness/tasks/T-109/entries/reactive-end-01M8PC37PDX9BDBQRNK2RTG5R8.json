@@ -1,0 +1,29 @@
+{
+  "entry_id": "01M8PC37PDX9BDBQRNK2RTG5R8",
+  "task_id": "T-109",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/self-update-and-global-memory",
+  "summary": "anvil update + automatic daily update from SessionStart (auto default, notify, off). Download plumbing in anvil_core::self_update (sha256 verify, tar unpack, staged swap with --version check, leftovers cleanup); release/state/command in anvil-cli commands/update. README and living doc anvil-core/self_update added.",
+  "evidence": "cargo clippy --workspace -D warnings clean; cargo test --workspace all pass; manual: a 0.8.0 build outside target/ updated itself to the published 0.8.1 via `anvil update` and via SessionStart background check, next session reported it.",
+  "files_touched": [
+    "Cargo.lock",
+    "README.md",
+    "crates/anvil-cli/Cargo.toml",
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/hook/session.rs",
+    "crates/anvil-cli/src/commands/update.rs",
+    "crates/anvil-cli/src/commands/update/install.rs",
+    "crates/anvil-cli/src/commands/update/release.rs",
+    "crates/anvil-cli/src/commands/update/state.rs",
+    "crates/anvil-core/Cargo.toml",
+    "crates/anvil-core/src/config.rs",
+    "crates/anvil-core/src/config/self_update.rs",
+    "crates/anvil-core/src/lib.rs",
+    "crates/anvil-core/src/self_update.rs",
+    "crates/anvil-core/src/user_config.rs"
+  ],
+  "timestamp": "2026-11-30T14:00:16.378613500Z"
+}
