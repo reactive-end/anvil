@@ -72,6 +72,12 @@ impl Drop for LockGuard {
     }
 }
 
+/// How long a writer of state that must not be lost waits for its lock. Hooks of parallel tool
+/// calls contend for the same files and the lock is polled, so on a slow disk (CI, antivirus
+/// scans) one caller can wait several seconds; giving up drops what it was saving. Best-effort
+/// caches and per-turn hook state keep shorter waits and skip their write instead.
+pub const STATE_LOCK_TIMEOUT_MS: u64 = 10_000;
+
 /// Acquires a cross-process OS advisory lock at `lock_path`, runs `f`, and releases via RAII.
 pub fn with_file_lock<T, F: FnOnce() -> Result<T>>(
     lock_path: &Path,

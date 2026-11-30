@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::fs_util::{atomic_write, with_file_lock};
 
-const LOCK_TIMEOUT_MS: u64 = 2_000;
+const LOCK_TIMEOUT_MS: u64 = crate::fs_util::STATE_LOCK_TIMEOUT_MS;
 const STATS_JSONL_COMPACT_BYTES: u64 = 64 * 1024;
 const MAX_LATENCY_SAMPLES: usize = 200;
 

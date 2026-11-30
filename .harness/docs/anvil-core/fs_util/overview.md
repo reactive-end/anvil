@@ -5,11 +5,12 @@ description: "3 source files, 13 exported symbols."
 status: draft
 generated:
   by: anvil/0.6.0
-  at: "2026-11-29T23:42:08.316Z"
+  at: "2026-11-30T05:31:43.603Z"
 x-anvil-paths:
   - crates/anvil-core/src/fs_util/**
   - crates/anvil-core/src/fs_util.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 45c495f234c7
+x-anvil-synced-digest: 528447cd5f20e825
 ---
 # fs_util
 
@@ -41,7 +42,10 @@ _What this module is responsible for, and what it is not._
 
 ## Invariants
 
-_What must always hold, and what callers rely on._
+- `with_file_lock` polls an OS advisory lock until its timeout. State that must not be lost
+  (stats, circuit breaker, orchestrator and safe mode, active task, task ids, inbox, the hook's
+  graph update) waits `STATE_LOCK_TIMEOUT_MS` (10 s); best-effort caches and per-turn hook state
+  wait 0.5-2 s and skip their write.
 
 ## Dependencies
 

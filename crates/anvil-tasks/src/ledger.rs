@@ -23,7 +23,7 @@ mod migrate;
 pub use ids::*;
 pub use migrate::*;
 
-const ID_LOCK_TIMEOUT_MS: u64 = 5000;
+const ID_LOCK_TIMEOUT_MS: u64 = anvil_core::fs_util::STATE_LOCK_TIMEOUT_MS;
 
 /// Returns `.harness/tasks`.
 pub fn tasks_root(repo: &Path) -> PathBuf {

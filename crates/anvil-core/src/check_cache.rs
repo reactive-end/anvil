@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::fs_util::{atomic_write, with_file_lock};
 
 const MAX_CACHE_ENTRIES: usize = 64;
+/// A cache write that cannot get the lock in time is skipped; the next check recomputes.
 const LOCK_TIMEOUT_MS: u64 = 2_000;
 const MANIFEST_FILES: [&str; 14] = [
     "Cargo.toml",

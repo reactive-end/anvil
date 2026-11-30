@@ -5,11 +5,12 @@ description: "105 source files, 330 exported symbols."
 status: draft
 generated:
   by: anvil/0.6.0
-  at: "2026-11-29T23:42:06.185Z"
+  at: "2026-11-30T05:31:43.358Z"
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 45c495f234c7
+x-anvil-synced-digest: 61f76652c8de5685
 ---
 # commands
 
@@ -54,18 +55,19 @@ _What this module is responsible for, and what it is not._
 - `module` `readiness` - `crates/anvil-cli/src/commands.rs:30`
 - `module` `review` - `crates/anvil-cli/src/commands.rs:31`
 - `module` `run` - `crates/anvil-cli/src/commands.rs:32`
-- `module` `search` - `crates/anvil-cli/src/commands.rs:33`
-- `module` `sonar` - `crates/anvil-cli/src/commands.rs:34`
-- `module` `spec` - `crates/anvil-cli/src/commands.rs:35`
-- `module` `stats` - `crates/anvil-cli/src/commands.rs:36`
-- `module` `sync` - `crates/anvil-cli/src/commands.rs:37`
-- `module` `tasks` - `crates/anvil-cli/src/commands.rs:38`
-- `module` `worktree` - `crates/anvil-cli/src/commands.rs:39`
-- `class` `ExitCodeError` - `crates/anvil-cli/src/commands.rs:51`
-- `method` `silent` - `crates/anvil-cli/src/commands.rs:57`
-- `method` `with_message` - `crates/anvil-cli/src/commands.rs:61`
-- `function` `dispatch` - `crates/anvil-cli/src/commands.rs:78`
-- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:144`
+- `module` `safe_mode` - `crates/anvil-cli/src/commands.rs:33`
+- `module` `search` - `crates/anvil-cli/src/commands.rs:34`
+- `module` `sonar` - `crates/anvil-cli/src/commands.rs:35`
+- `module` `spec` - `crates/anvil-cli/src/commands.rs:36`
+- `module` `stats` - `crates/anvil-cli/src/commands.rs:37`
+- `module` `sync` - `crates/anvil-cli/src/commands.rs:38`
+- `module` `tasks` - `crates/anvil-cli/src/commands.rs:39`
+- `module` `worktree` - `crates/anvil-cli/src/commands.rs:40`
+- `class` `ExitCodeError` - `crates/anvil-cli/src/commands.rs:52`
+- `method` `silent` - `crates/anvil-cli/src/commands.rs:58`
+- `method` `with_message` - `crates/anvil-cli/src/commands.rs:62`
+- `function` `dispatch` - `crates/anvil-cli/src/commands.rs:79`
+- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:146`
 - `function` `execute` - `crates/anvil-cli/src/commands/agy.rs:20`
 - `typealias` `Snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:13`
 - `function` `snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:16`
@@ -83,8 +85,7 @@ _What this module is responsible for, and what it is not._
 - `function` `execute` - `crates/anvil-cli/src/commands/architecture.rs:17`
 - `function` `run` - `crates/anvil-cli/src/commands/architecture/check.rs:34`
 - `function` `run` - `crates/anvil-cli/src/commands/architecture/show.rs:53`
-- `class` `CheckOptions` - `crates/anvil-cli/src/commands/check.rs:34`
-- ... and 270 more exported symbols
+- ... and 272 more exported symbols
 <!-- anvil:outline:end -->
 
 ## Invariants

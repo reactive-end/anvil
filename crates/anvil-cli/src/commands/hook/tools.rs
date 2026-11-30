@@ -150,7 +150,7 @@ pub(super) fn update_graph_after_edit(root: &Path, rel: &str, config: &AnvilConf
         return;
     }
     let lock_path = root.join(".harness/.state/graph.lock");
-    if let Err(err) = with_file_lock(&lock_path, 2000, || {
+    if let Err(err) = with_file_lock(&lock_path, anvil_core::fs_util::STATE_LOCK_TIMEOUT_MS, || {
         let mut graph = store::load_binary(&bin_path)?;
         if update_file(&mut graph, root, rel, config)? {
             store::save_binary(&graph, &bin_path)?;

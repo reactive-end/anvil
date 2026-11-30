@@ -12,6 +12,7 @@ use crate::config::AnvilConfig;
 use crate::fs_util::{atomic_write, with_file_lock};
 
 const MAX_TIER0_ENTRIES: usize = 512;
+/// A cache write that cannot get the lock in time is skipped; the next check recomputes.
 const LOCK_TIMEOUT_MS: u64 = 1_500;
 
 /// Cached metadata signature proving a file passed Tier 0 checks for a specific ruleset.

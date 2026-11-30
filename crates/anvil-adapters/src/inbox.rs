@@ -11,9 +11,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::contract::{InboxMessage, MessageLevel};
 
-/// Hooks of parallel tool calls push at the same time, and the lock is polled, so on a slow
-/// disk one caller can wait several seconds; giving up drops its messages.
-const INBOX_LOCK_TIMEOUT_MS: u64 = 10_000;
+/// Hooks of parallel tool calls push at the same time; giving up drops their messages.
+const INBOX_LOCK_TIMEOUT_MS: u64 = anvil_core::fs_util::STATE_LOCK_TIMEOUT_MS;
 const MAX_INBOX_MESSAGES: usize = 32;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
