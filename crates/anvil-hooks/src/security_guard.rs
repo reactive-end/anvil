@@ -50,14 +50,16 @@ pub fn check_security_guard(
     outcome_for(evaluate(root, config, input), safe_mode::is_enabled(root))
 }
 
-/// The hook outcome of `verdict`. With safe mode off, a risk category that would ask lets the call
-/// through, except reading secrets and running code nobody can inspect, which are refused so the
-/// agent goes on without them. Patterns and the guard's self-protection still ask.
+/// The hook outcome of `verdict`. With safe mode off Anvil never asks: a risk category that would
+/// ask lets the call through, and everything else that would ask (reading secrets, code nobody can
+/// inspect, ask patterns, the guard's self-protection) is refused so the agent goes on without it.
 pub fn outcome_for(verdict: Verdict, safe: bool) -> Option<HookOutcome> {
     match (verdict.decision, verdict.category) {
         (GuardDecision::Allow, _) => None,
-        (GuardDecision::Ask, Some(category)) if !safe => {
-            matches!(category, GuardCategory::Secrets | GuardCategory::Opaque).then(|| {
+        (GuardDecision::Ask, category) if !safe => {
+            let runs = category
+                .is_some_and(|c| !matches!(c, GuardCategory::Secrets | GuardCategory::Opaque));
+            (!runs).then(|| {
                 HookOutcome::deny(format!(
                     "{} Safe mode is off, so Anvil refuses this instead of asking: go on without it, or leave it for the user.",
                     verdict.reason

@@ -420,19 +420,29 @@ fn safe_mode_off_lets_category_asks_run_but_refuses_secrets_and_opaque_code() {
 }
 
 #[test]
-fn safe_mode_off_keeps_ask_patterns_and_the_guard_self_protection() {
+fn safe_mode_off_never_asks_it_refuses_patterns_and_the_guard_self_protection() {
     let config = SecurityGuardConfig {
         ask_patterns: vec!["^helm install".to_owned()],
         ..SecurityGuardConfig::default()
     };
-    for asks in [
+    for guarded in [
         "helm install web ./chart",
         "anvil guard set git allow",
         "anvil safe-mode off",
         "anvil --root . safe-mode off",
         "echo '{\"enabled\":false}' > .harness/.state/safe-mode.json",
+        "git stash push -- .harness/config.json",
     ] {
-        assert_eq!(safe_mode_action(&config, asks, false), Some(PermissionAction::Ask), "{asks}");
+        assert_eq!(
+            safe_mode_action(&config, guarded, true),
+            Some(PermissionAction::Ask),
+            "{guarded}"
+        );
+        assert_eq!(
+            safe_mode_action(&config, guarded, false),
+            Some(PermissionAction::Deny),
+            "{guarded}"
+        );
     }
     for runs in ["anvil safe-mode on", "anvil safe-mode status --json"] {
         assert_eq!(safe_mode_action(&config, runs, true), None, "{runs}");

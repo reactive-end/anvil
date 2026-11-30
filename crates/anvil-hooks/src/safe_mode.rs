@@ -9,7 +9,7 @@ use anvil_core::safe_mode::{self, Announcement};
 /// Source label of the notice, as the agent reads it (`[info][safe-mode]: ...`).
 pub const SOURCE: &str = "safe-mode";
 
-const OFF: &str = "OFF. The user unlocked Anvil so you can work without them: do not stop to ask for confirmation or to choose between options. Take the reasonable choice, say what you assumed, and finish the task. Anvil lets risky commands through without asking; it still refuses denied commands, secret files and code it cannot inspect, so work around those or leave them for the user. Only the user locks it again.";
+const OFF: &str = "OFF. The user unlocked Anvil so you can work without them: do not stop to ask for confirmation or to choose between options. Take the reasonable choice, say what you assumed, and finish the task. Anvil lets risky commands through without asking; it still refuses denied commands, secret files, code it cannot inspect and changes to its own guard, so work around those or leave them for the user. Only the user locks it again.";
 
 const TURNED_ON: &str = "ON again. The user locked Anvil: the earlier instruction to work without asking no longer applies. Ask before risky steps and when a choice is theirs.";
 
