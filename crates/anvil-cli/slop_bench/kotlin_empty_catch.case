@@ -1,6 +1,4 @@
 # A Kotlin catch that drops the error.
-@@ before settings.gradle.kts
-rootProject.name = "bench"
 @@ before src/main/kotlin/com/bench/Math.kt
 package com.bench
 
