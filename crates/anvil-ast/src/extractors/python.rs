@@ -47,10 +47,35 @@ fn extract_import(node: Node<'_>, state: &mut ExtractState<'_>) {
 
 fn extract_import_from(node: Node<'_>, state: &mut ExtractState<'_>) {
     let line = ExtractState::line_of(node);
-    if let Some(mod_node) = node.child_by_field_name("module_name") {
-        let target = state.node_text(mod_node).trim().to_owned();
-        state.push_edge(None, target, EdgeKind::Imports, line);
+    let Some(mod_node) = node.child_by_field_name("module_name") else {
+        return;
+    };
+    let target = state.node_text(mod_node).trim().to_owned();
+    // `from . import x` names no module: each imported name may be a submodule of the package.
+    if !target.is_empty() && target.bytes().all(|b| b == b'.') {
+        let mut cursor = node.walk();
+        let names: Vec<String> = node
+            .children_by_field_name("name", &mut cursor)
+            .filter_map(|name| imported_name(name, state))
+            .collect();
+        if !names.is_empty() {
+            for name in names {
+                state.push_edge(None, format!("{target}{name}"), EdgeKind::Imports, line);
+            }
+            return;
+        }
     }
+    state.push_edge(None, target, EdgeKind::Imports, line);
+}
+
+/// `x` of `import x` / `import x as y` inside a `from ... import` statement.
+fn imported_name(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> {
+    let name = match node.kind() {
+        "dotted_name" => node,
+        "aliased_import" => node.child_by_field_name("name")?,
+        _ => return None,
+    };
+    Some(state.node_text(name).trim().to_owned())
 }
 
 fn extract_function(node: Node<'_>, state: &mut ExtractState<'_>) {

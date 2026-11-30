@@ -39,7 +39,7 @@ fn resolve_rust_import(
     if trimmed.is_empty() {
         return None;
     }
-    if !trimmed.contains("::") {
+    if !trimmed.contains("::") && !matches!(trimmed, "crate" | "super") {
         return resolve_rust_mod(source_file, trimmed, graph);
     }
     let segs: Vec<&str> = trimmed.split("::").filter(|s| !s.is_empty()).collect();
@@ -48,6 +48,9 @@ fn resolve_rust_import(
     }
 
     let resolved_file = match segs[0] {
+        "crate" if segs.len() == 1 => {
+            crate_root_file(&find_crate_src_root(source_file, rust_crates), graph)
+        }
         "crate" => {
             let src_root = find_crate_src_root(source_file, rust_crates);
             probe_rust_segments(&src_root, &segs[1..], graph)
@@ -97,19 +100,31 @@ fn resolve_super_use(source_file: &str, segs: &[&str], graph: &CodeGraph) -> Opt
     for _ in 0..extra_pops {
         dir = dir.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
     }
-    probe_rust_segments(dir, rest, graph).or_else(|| {
-        if rest.len() == 1 && !dir.is_empty() {
-            let direct = format!("{dir}.rs");
-            if graph.file_hashes.contains_key(&direct) {
-                return Some(direct);
-            }
-            let mod_rs = format!("{dir}/mod.rs");
-            if graph.file_hashes.contains_key(&mod_rs) {
-                return Some(mod_rs);
+    if rest.is_empty() {
+        return module_file_of_dir(dir, graph);
+    }
+    probe_rust_segments(dir, rest, graph)
+        .or_else(|| (rest.len() == 1).then(|| module_file_of_dir(dir, graph)).flatten())
+}
+
+/// The file of the module whose children live in `dir`: `dir.rs`, `dir/mod.rs`, or the crate
+/// root when `dir` is the crate's source directory.
+fn module_file_of_dir(dir: &str, graph: &CodeGraph) -> Option<String> {
+    if !dir.is_empty() {
+        for candidate in [format!("{dir}.rs"), format!("{dir}/mod.rs")] {
+            if graph.file_hashes.contains_key(&candidate) {
+                return Some(candidate);
             }
         }
-        None
-    })
+    }
+    crate_root_file(dir, graph)
+}
+
+fn crate_root_file(src_root: &str, graph: &CodeGraph) -> Option<String> {
+    ["lib.rs", "main.rs"]
+        .into_iter()
+        .map(|root_file| join_normalized(src_root, root_file))
+        .find(|candidate| graph.file_hashes.contains_key(candidate))
 }
 
 fn current_submodule_dir(source_file: &str) -> String {
@@ -160,11 +175,5 @@ fn probe_crate_root_fallback(base_dir: &str, segs: &[&str], graph: &CodeGraph) -
     if segs.len() != 1 {
         return None;
     }
-    for root_file in ["lib.rs", "main.rs"] {
-        let candidate = join_normalized(base_dir, root_file);
-        if graph.file_hashes.contains_key(&candidate) {
-            return Some(candidate);
-        }
-    }
-    None
+    crate_root_file(base_dir, graph)
 }

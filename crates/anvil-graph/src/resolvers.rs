@@ -26,7 +26,7 @@ use crate::model::{CodeGraph, GraphEdgeKind, NodeId};
 /// Repository-level resolver metadata loaded from `tsconfig.json`, `pubspec.yaml`, Gradle, Cargo, and Composer.
 #[derive(Debug, Clone, Default)]
 pub struct ResolutionContext {
-    pub tsconfig: tsconfig::TsConfigRules,
+    pub tsconfig: tsconfig::TsConfigScopes,
     pub dart_packages: FxHashMap<String, String>,
     pub gradle_subprojects: FxHashMap<String, String>,
     pub rust_crates: FxHashMap<String, String>,
@@ -35,10 +35,11 @@ pub struct ResolutionContext {
 }
 
 impl ResolutionContext {
-    /// Loads language/framework resolution configs from `repo_root`.
-    pub fn load(repo_root: &Path) -> Self {
+    /// Loads language/framework resolution configs from `repo_root`, with the `tsconfig` scopes
+    /// the repository-relative `files` about to be resolved need.
+    pub fn load<'a>(repo_root: &Path, files: impl IntoIterator<Item = &'a str>) -> Self {
         Self {
-            tsconfig: tsconfig::TsConfigRules::load(repo_root),
+            tsconfig: tsconfig::TsConfigScopes::load(repo_root, files),
             dart_packages: dart::load_dart_packages(repo_root),
             gradle_subprojects: kotlin::load_gradle_subprojects(repo_root),
             rust_crates: rust::load_rust_crates(repo_root),
@@ -72,21 +73,22 @@ pub fn resolve_file_edges(
     let mut file_imports: Vec<String> = Vec::new();
     let mut resolved_edges = Vec::with_capacity(raw_edges.len());
 
-    let mut pass1_targets: Vec<Option<NodeId>> = Vec::with_capacity(raw_edges.len());
+    let mut pass1_targets: Vec<Vec<NodeId>> = Vec::with_capacity(raw_edges.len());
     for edge in raw_edges {
-        let target = if is_pass1_edge(edge.kind) {
-            resolve_single_edge(edge, language, &[], graph, ctx)
+        let targets = if is_pass1_edge(edge.kind) {
+            resolve_import_targets(edge, language, graph, ctx)
         } else {
-            None
+            Vec::new()
         };
-        if let Some(tid) = target
-            && let Some(node) = graph.get_node(tid)
-            && !node.file.is_empty()
-            && !file_imports.contains(&node.file)
-        {
-            file_imports.push(node.file.clone());
+        for &tid in &targets {
+            if let Some(node) = graph.get_node(tid)
+                && !node.file.is_empty()
+                && !file_imports.contains(&node.file)
+            {
+                file_imports.push(node.file.clone());
+            }
         }
-        pass1_targets.push(target);
+        pass1_targets.push(targets);
     }
 
     for (edge, pass1) in raw_edges.iter().zip(pass1_targets) {
@@ -100,25 +102,52 @@ pub fn resolve_file_edges(
             push_route_call_edges(edge, source, graph, &mut resolved_edges);
             continue;
         }
-        let resolved_id =
-            pass1.or_else(|| resolve_single_edge(edge, language, &file_imports, graph, ctx));
-        let target = match resolved_id {
-            Some(tid) => EdgeTarget::Node(tid),
-            None => {
-                if !should_keep_unresolved(edge) {
-                    continue;
-                }
-                EdgeTarget::External(edge.target_path_or_symbol.clone())
-            }
+        let targets = if pass1.is_empty() {
+            resolve_single_edge(edge, language, &file_imports, graph, ctx).into_iter().collect()
+        } else {
+            pass1
         };
-        resolved_edges.push(ResolvedEdge {
-            source,
-            target,
-            kind: GraphEdgeKind::from(edge.kind),
-            line: edge.line,
-        });
+        push_resolved(edge, source, targets, &mut resolved_edges);
     }
     resolved_edges
+}
+
+/// Import targets of `edge`: usually one file, every file of the package for a fan-out import
+/// such as Kotlin's `import pkg.*`.
+fn resolve_import_targets(
+    edge: &EdgeRef,
+    language: Language,
+    graph: &CodeGraph,
+    ctx: &ResolutionContext,
+) -> Vec<NodeId> {
+    let fan_out = match language {
+        Language::Kotlin => kotlin::wildcard_import_files(edge, graph),
+        _ => Vec::new(),
+    };
+    if !fan_out.is_empty() {
+        return fan_out;
+    }
+    resolve_single_edge(edge, language, &[], graph, ctx).into_iter().collect()
+}
+
+/// One edge per resolved target; an unresolved edge is kept as external when it says something.
+fn push_resolved(
+    edge: &EdgeRef,
+    source: NodeId,
+    targets: Vec<NodeId>,
+    out: &mut Vec<ResolvedEdge>,
+) {
+    let kind = GraphEdgeKind::from(edge.kind);
+    if targets.is_empty() {
+        if should_keep_unresolved(edge) {
+            let target = EdgeTarget::External(edge.target_path_or_symbol.clone());
+            out.push(ResolvedEdge { source, target, kind, line: edge.line });
+        }
+        return;
+    }
+    for tid in targets {
+        out.push(ResolvedEdge { source, target: EdgeTarget::Node(tid), kind, line: edge.line });
+    }
 }
 
 fn push_route_call_edges(
@@ -193,7 +222,8 @@ pub fn resolve_single_edge(
 ) -> Option<NodeId> {
     match language {
         Language::TypeScript | Language::Tsx | Language::JavaScript | Language::Jsx => {
-            tsconfig::resolve_ts_edge(edge, file_imports, graph, &ctx.tsconfig)
+            let rules = ctx.tsconfig.rules_for(&edge.source_file);
+            tsconfig::resolve_ts_edge(edge, file_imports, graph, rules)
                 .or_else(|| angular::resolve_angular_edge(edge, file_imports, graph))
                 .or_else(|| nestjs::resolve_nestjs_edge(edge, file_imports, graph))
         }

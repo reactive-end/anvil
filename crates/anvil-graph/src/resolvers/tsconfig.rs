@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anvil_core::fs_util::strip_jsonc;
-use anvil_core::traits::{EdgeKind, EdgeRef};
+use anvil_core::traits::{EdgeKind, EdgeRef, Language};
 use rustc_hash::FxHashSet;
 use serde::Deserialize;
 
@@ -44,6 +44,62 @@ const EMITTED_TO_SOURCE: &[(&str, &[&str])] = &[
 pub struct TsConfigRules {
     pub base_url: Option<String>,
     pub paths: Vec<(String, Vec<String>)>,
+    /// Directory of the config that declared each `paths` pattern: without a `baseUrl`,
+    /// TypeScript resolves the pattern's targets from there.
+    paths_dirs: Vec<(String, String)>,
+}
+
+/// The configs a directory can hold, merged in this order (later files override earlier ones).
+const SCOPE_CONFIG_NAMES: [&str; 3] = ["tsconfig.base.json", "tsconfig.json", "tsconfig.app.json"];
+
+/// `tsconfig` rules per directory: a file follows the closest directory above it that has a
+/// `tsconfig.json` or `tsconfig.app.json` (each app of a monorepo), else the repository root.
+#[derive(Debug, Clone, Default)]
+pub struct TsConfigScopes {
+    /// Repository-relative directory and its rules, deepest directory first; the root is `""`.
+    scopes: Vec<(String, TsConfigRules)>,
+}
+
+impl TsConfigScopes {
+    /// Loads the root rules plus every config directory above the TypeScript/JavaScript files in
+    /// `files` (repository-relative), so a single-file update only probes that file's ancestors.
+    pub fn load<'a>(repo_root: &Path, files: impl IntoIterator<Item = &'a str>) -> Self {
+        let mut checked: FxHashSet<String> = FxHashSet::default();
+        let mut scopes = Vec::new();
+        for file in files.into_iter().filter(|f| is_ts_family(f)) {
+            let mut dir = file.rsplit_once('/').map_or("", |(d, _)| d);
+            while !dir.is_empty() && checked.insert(dir.to_owned()) {
+                let abs = repo_root.join(dir);
+                if ["tsconfig.json", "tsconfig.app.json"].iter().any(|n| abs.join(n).is_file()) {
+                    scopes.push((dir.to_owned(), TsConfigRules::load_dir(repo_root, &abs)));
+                }
+                dir = dir.rsplit_once('/').map_or("", |(d, _)| d);
+            }
+        }
+        scopes.sort_by_key(|(dir, _)| std::cmp::Reverse(dir.len()));
+        scopes.push((String::new(), TsConfigRules::load(repo_root)));
+        Self { scopes }
+    }
+
+    /// The rules `source_file` resolves its imports with.
+    pub fn rules_for(&self, source_file: &str) -> &TsConfigRules {
+        static EMPTY: TsConfigRules =
+            TsConfigRules { base_url: None, paths: Vec::new(), paths_dirs: Vec::new() };
+        self.scopes
+            .iter()
+            .find(|(dir, _)| {
+                dir.is_empty()
+                    || source_file.strip_prefix(dir.as_str()).is_some_and(|r| r.starts_with('/'))
+            })
+            .map_or(&EMPTY, |(_, rules)| rules)
+    }
+}
+
+fn is_ts_family(file: &str) -> bool {
+    matches!(
+        anvil_ast::detect_language(Path::new(file)),
+        Language::TypeScript | Language::Tsx | Language::JavaScript | Language::Jsx
+    )
 }
 
 /// `extends` is a path, or since TypeScript 5.0 a list of paths applied in order.
@@ -78,24 +134,50 @@ struct RawCompilerOptions {
 }
 
 impl TsConfigRules {
-    /// Loads `tsconfig.base.json` -> `tsconfig.json` -> `tsconfig.app.json` (child overrides base).
+    /// Loads the repository root's `tsconfig.base.json` -> `tsconfig.json` -> `tsconfig.app.json`
+    /// (child overrides base).
     pub fn load(repo_root: &Path) -> Self {
+        Self::load_dir(repo_root, repo_root)
+    }
+
+    /// Loads one directory's configs, in [`SCOPE_CONFIG_NAMES`] order.
+    fn load_dir(repo_root: &Path, dir: &Path) -> Self {
         let mut combined = Self::default();
-        for name in ["tsconfig.base.json", "tsconfig.json", "tsconfig.app.json"] {
-            let candidate = repo_root.join(name);
+        for name in SCOPE_CONFIG_NAMES {
+            let candidate = dir.join(name);
             if candidate.is_file() {
                 let mut visited = FxHashSet::default();
-                let rules = Self::load_file(repo_root, &candidate, &mut visited, 0);
-                if rules.base_url.is_some() {
-                    combined.base_url = rules.base_url;
-                }
-                for (pat, targets) in rules.paths {
-                    upsert_path(&mut combined.paths, pat, targets);
-                }
+                combined.inherit(Self::load_file(repo_root, &candidate, &mut visited, 0));
             }
+        }
+        if combined.base_url.is_none() {
+            combined.anchor_paths_to_their_configs();
         }
         combined.paths.sort_by_key(|a| std::cmp::Reverse(a.0.len()));
         combined
+    }
+
+    /// Takes `other`'s `baseUrl` and `paths` over the ones already set.
+    fn inherit(&mut self, other: Self) {
+        if other.base_url.is_some() {
+            self.base_url = other.base_url;
+        }
+        for (pat, targets) in other.paths {
+            upsert_path(&mut self.paths, pat, targets);
+        }
+        for (pat, dir) in other.paths_dirs {
+            upsert_path(&mut self.paths_dirs, pat, dir);
+        }
+    }
+
+    /// Without a `baseUrl`, each `paths` target is relative to the config that declared it.
+    fn anchor_paths_to_their_configs(&mut self) {
+        for (pat, targets) in &mut self.paths {
+            let dir = self.paths_dirs.iter().find(|(p, _)| p == pat).map_or("", |(_, d)| d);
+            for target in targets.iter_mut() {
+                *target = normalize_join_rel(dir, target);
+            }
+        }
     }
 
     fn load_file(
@@ -124,26 +206,21 @@ impl TsConfigRules {
         for ext in parents {
             let Some(parent_dir) = path.parent() else { break };
             let Some(ep) = resolve_extends_path(repo_root, parent_dir, ext) else { continue };
-            let inherited = Self::load_file(repo_root, &ep, visited, depth + 1);
-            if inherited.base_url.is_some() {
-                rules.base_url = inherited.base_url;
-            }
-            for (pat, targets) in inherited.paths {
-                upsert_path(&mut rules.paths, pat, targets);
-            }
+            rules.inherit(Self::load_file(repo_root, &ep, visited, depth + 1));
         }
 
         if let Some(opts) = parsed.compiler_options {
+            let config_dir = path
+                .parent()
+                .and_then(|p| p.strip_prefix(repo_root).ok())
+                .map(|p| CodeGraph::normalize_rel_path(&p.to_string_lossy()))
+                .unwrap_or_default();
             if let Some(base) = opts.base_url {
-                let base_rel = path
-                    .parent()
-                    .and_then(|p| p.strip_prefix(repo_root).ok())
-                    .map(|p| CodeGraph::normalize_rel_path(&p.to_string_lossy()))
-                    .unwrap_or_default();
-                rules.base_url = Some(normalize_join_rel(&base_rel, &base));
+                rules.base_url = Some(normalize_join_rel(&config_dir, &base));
             }
             if let Some(paths) = opts.paths {
                 for (pat, targets) in paths {
+                    upsert_path(&mut rules.paths_dirs, pat.clone(), config_dir.clone());
                     upsert_path(&mut rules.paths, pat, targets);
                 }
             }
@@ -152,7 +229,7 @@ impl TsConfigRules {
     }
 }
 
-fn upsert_path(paths: &mut Vec<(String, Vec<String>)>, pat: String, targets: Vec<String>) {
+fn upsert_path<T>(paths: &mut Vec<(String, T)>, pat: String, targets: T) {
     if let Some(existing) = paths.iter_mut().find(|(p, _)| p == &pat) {
         existing.1 = targets;
     } else {

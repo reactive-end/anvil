@@ -5,11 +5,12 @@ description: "17 source files, 56 exported symbols."
 status: draft
 generated:
   by: anvil/0.6.0
-  at: "2026-11-29T23:42:05.264Z"
+  at: "2026-11-30T05:15:19.917Z"
 x-anvil-paths:
   - crates/anvil-ast/src/extractors/**
   - crates/anvil-ast/src/extractors.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 45c495f234c7
+x-anvil-synced-digest: 0349f88ba1335698
 ---
 # extractors
 
@@ -19,7 +20,10 @@ x-anvil-synced-commit: db88ea78dc1b
 
 ## Responsibilities
 
-_What this module is responsible for, and what it is not._
+Walks each file's tree-sitter AST once per language and records its symbols and raw edges
+(imports, re-exports, calls, extends/implements, routes, template renders) as `FileFacts`. It
+names import targets as written; turning them into graph nodes is the resolvers' job in
+`anvil-graph`.
 
 ## Public interface
 
@@ -84,7 +88,14 @@ _What this module is responsible for, and what it is not._
 
 ## Invariants
 
-_What must always hold, and what callers rely on._
+Import targets keep what resolution needs:
+
+- Python `from . import a, b` emits `.a` and `.b` (each may be a submodule), other
+  `from X import ...` statements emit `X`.
+- Kotlin `import pkg.*` keeps its `.*`.
+- Rust `use` paths inside inline `mod name { ... }` blocks are rewritten relative to the file's
+  own module: the `super`s an inline module consumes become `self`, and `use super::*` in
+  `mod tests` (the file itself) emits nothing.
 
 ## Dependencies
 
@@ -92,4 +103,4 @@ _What this module needs from the rest of the system, and why._
 
 ## Related
 
-_Neighbouring modules and concepts, as links._
+- [resolvers](../../anvil-graph/resolvers/overview.md)
