@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8PAZ8R8968E28MX2ZBQWFBE",
+  "task_id": "T-108",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/self-update-and-global-memory",
+  "summary": "User-level memory in ~/.anvil/memory (ANVIL_HOME), saved with mem_save scope global / anvil mem save --global; search, get, timeline, context, session start and prompt recall merge it with the repository's.",
+  "files_touched": [],
+  "timestamp": "2026-11-30T13:40:37.804668200Z"
+}

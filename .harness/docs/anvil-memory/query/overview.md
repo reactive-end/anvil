@@ -4,12 +4,13 @@ title: query
 description: "2 source files, 10 exported symbols."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:14.502Z"
+  by: anvil/0.8.1
+  at: "2026-11-30T13:44:38.659Z"
 x-anvil-paths:
   - crates/anvil-memory/src/query/**
   - crates/anvil-memory/src/query.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 520381a454c3
+x-anvil-synced-digest: 8b8525a626a4b872
 ---
 # query
 
@@ -32,8 +33,8 @@ _What this module is responsible for, and what it is not._
 - `function` `linked_to_file` - `crates/anvil-memory/src/query.rs:164`
 - `function` `collect_rows` - `crates/anvil-memory/src/query/map.rs:11`
 - `function` `row_to_search_hit` - `crates/anvil-memory/src/query/map.rs:22`
-- `function` `row_to_timeline_entry` - `crates/anvil-memory/src/query/map.rs:37`
-- `function` `estimate_hit_tokens` - `crates/anvil-memory/src/query/map.rs:55`
+- `function` `row_to_timeline_entry` - `crates/anvil-memory/src/query/map.rs:38`
+- `function` `estimate_hit_tokens` - `crates/anvil-memory/src/query/map.rs:56`
 <!-- anvil:outline:end -->
 
 ## Invariants

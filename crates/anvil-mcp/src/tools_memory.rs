@@ -1,12 +1,13 @@
 //! MCP tool handlers for `anvil-memory`: save, search, timeline, get, and context.
 
-use anvil_memory::{MemoryKind, ObservationInput};
+use anvil_memory::{MemoryKind, ObservationInput, merge_hits};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
 use crate::McpServer;
 
-/// Dispatches a `mem_*` MCP tool call against the repository's `MemoryEngine`.
+/// Dispatches a `mem_*` MCP tool call: saves go to the repository's memory, or with
+/// `scope: "global"` to the user's global one; reads merge both (see [`anvil_memory::MemoryScope`]).
 pub fn call_memory_tool(server: &mut McpServer, name: &str, args: &Value) -> Result<Value> {
     match name {
         "mem_save" => handle_save(server, args),
@@ -44,12 +45,17 @@ fn handle_save(server: &mut McpServer, args: &Value) -> Result<Value> {
         ttl_seconds: args.get("ttl_seconds").and_then(Value::as_i64),
     };
 
-    let cache_was_clean = server.chunks_cache_is_clean();
-    let mem = server.ensure_memory_no_sync()?;
-    let saved = mem.save(input)?;
-    if cache_was_clean {
-        server.refresh_chunks_mtime();
-    }
+    let saved = if optional_str(args, "scope") == Some("global") {
+        let global = server.global_memory(true)?.context("no home directory for global memory")?;
+        global.save(input)?
+    } else {
+        let cache_was_clean = server.chunks_cache_is_clean();
+        let saved = server.ensure_memory_no_sync()?.save(input)?;
+        if cache_was_clean {
+            server.refresh_chunks_mtime();
+        }
+        saved
+    };
     Ok(json!({
         "saved": true,
         "observation": saved,
@@ -64,8 +70,12 @@ fn handle_search(server: &mut McpServer, args: &Value) -> Result<Value> {
     };
     let limit = args.get("limit").and_then(Value::as_u64).map_or(10, |l| l.clamp(1, 100) as usize);
 
-    let mem = server.ensure_memory()?;
-    let hits = mem.search(query, kind, limit)?;
+    let repo = server.ensure_memory()?.search(query, kind, limit)?;
+    let global = match server.global_memory(false)? {
+        Some(engine) => engine.search(query, kind, limit)?,
+        None => Vec::new(),
+    };
+    let hits = merge_hits(repo, global, limit);
     Ok(json!({
         "count": hits.len(),
         "hits": hits,
@@ -77,8 +87,12 @@ fn handle_timeline(server: &mut McpServer, args: &Value) -> Result<Value> {
     let before = args.get("before").and_then(Value::as_u64).map_or(5, |n| n.min(50) as usize);
     let after = args.get("after").and_then(Value::as_u64).map_or(5, |n| n.min(50) as usize);
 
-    let mem = server.ensure_memory()?;
-    let entries = mem.timeline(id_or_topic, before, after)?;
+    let mut entries = server.ensure_memory()?.timeline(id_or_topic, before, after)?;
+    if entries.is_empty()
+        && let Some(global) = server.global_memory(false)?
+    {
+        entries = global.timeline(id_or_topic, before, after)?;
+    }
     Ok(json!({
         "count": entries.len(),
         "entries": entries,
@@ -88,10 +102,18 @@ fn handle_timeline(server: &mut McpServer, args: &Value) -> Result<Value> {
 fn handle_get(server: &mut McpServer, args: &Value) -> Result<Value> {
     let id = required_str(args, "id")?;
     let mem = server.ensure_memory()?;
-    let obs = match mem.get(id)? {
+    let mut obs = match mem.get(id)? {
         Some(found) => Some(found),
         None => mem.get_by_topic(id)?,
     };
+    if obs.is_none()
+        && let Some(global) = server.global_memory(false)?
+    {
+        obs = match global.get(id)? {
+            Some(found) => Some(found),
+            None => global.get_by_topic(id)?,
+        };
+    }
     match obs {
         Some(observation) => Ok(json!({ "found": true, "observation": observation })),
         None => Ok(json!({ "found": false, "id": id })),
@@ -101,8 +123,12 @@ fn handle_get(server: &mut McpServer, args: &Value) -> Result<Value> {
 fn handle_context(server: &mut McpServer, args: &Value) -> Result<Value> {
     let max_tokens =
         args.get("max_tokens").and_then(Value::as_u64).map_or(800, |t| t.min(8000) as usize);
-    let mem = server.ensure_memory()?;
-    let hits = mem.session_context(max_tokens)?;
+    // The global memory gets a third of the budget; the repository keeps the rest.
+    let global_budget = max_tokens / 3;
+    let mut hits = server.ensure_memory()?.session_context(max_tokens - global_budget)?;
+    if let Some(global) = server.global_memory(false)? {
+        hits.extend(global.session_context(global_budget)?);
+    }
     Ok(json!({
         "count": hits.len(),
         "max_tokens": max_tokens,

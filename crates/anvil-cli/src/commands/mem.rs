@@ -4,9 +4,11 @@ use std::path::Path;
 
 use anvil_core::config::AnvilConfig;
 use anvil_graph::CodeGraphEngine;
-use anvil_memory::{MemoryEngine, MemoryKind, ObservationInput};
+use anvil_memory::{
+    MemoryEngine, MemoryKind, Observation, ObservationInput, SearchHit, merge_hits,
+};
 use anvil_tasks::{resolve_author, resolve_author_fast};
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use crate::cli::subcmds::MemSubcmd;
 
@@ -17,25 +19,30 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
         _ => resolve_author_fast(root),
     }
     .unwrap_or_else(|_| "cli".to_owned());
+    let global = open_global_for(&sub, &author)?;
     let mut mem = MemoryEngine::open_without_sync(root, author)?;
 
     match sub {
+        save_sub @ MemSubcmd::Save { global: true, .. } => {
+            let mut global = global.context("global memory not open")?;
+            cmd_save(root, &mut global, save_sub)?;
+        }
         save_sub @ MemSubcmd::Save { .. } => cmd_save(root, &mut mem, save_sub)?,
         MemSubcmd::Search { query, kind, limit } => {
             let _ = mem.sync();
-            cmd_search(&mem, &query, kind.as_deref(), limit)?;
+            cmd_search(&mem, global.as_ref(), &query, kind.as_deref(), limit)?;
         }
         MemSubcmd::Timeline { id_or_topic, before, after } => {
             let _ = mem.sync();
-            cmd_timeline(&mem, &id_or_topic, before, after)?;
+            cmd_timeline(&mem, global.as_ref(), &id_or_topic, before, after)?;
         }
         MemSubcmd::Get { id } => {
             let _ = mem.sync();
-            cmd_get(&mem, &id)?;
+            cmd_get(&mem, global.as_ref(), &id)?;
         }
         MemSubcmd::Context { max_tokens } => {
             let _ = mem.sync();
-            cmd_context(&mem, max_tokens)?;
+            cmd_context(&mem, global.as_ref(), max_tokens)?;
         }
         MemSubcmd::Sync => {
             let stats = mem.sync()?;
@@ -47,7 +54,11 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
                 stats.records_skipped
             );
         }
-        MemSubcmd::Forget { id_or_topic } => {
+        MemSubcmd::Forget { id_or_topic, global: true } => {
+            let removed = global.context("global memory not open")?.forget(&id_or_topic)?;
+            println!("forgot {removed} global record(s) for `{id_or_topic}`");
+        }
+        MemSubcmd::Forget { id_or_topic, global: false } => {
             let removed = mem.forget(&id_or_topic)?;
             println!(
                 "forgot {removed} record(s) for `{id_or_topic}`; commit the chunk changes, and \
@@ -66,6 +77,21 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
     Ok(())
 }
 
+/// The global memory a subcommand needs: created to write to it, only if it exists to read it.
+fn open_global_for(sub: &MemSubcmd, author: &str) -> Result<Option<MemoryEngine>> {
+    match sub {
+        MemSubcmd::Save { global: true, .. } | MemSubcmd::Forget { global: true, .. } => {
+            let engine = MemoryEngine::open_global(author)?;
+            Ok(Some(engine.context("no home directory for global memory")?))
+        }
+        MemSubcmd::Search { .. }
+        | MemSubcmd::Timeline { .. }
+        | MemSubcmd::Get { .. }
+        | MemSubcmd::Context { .. } => MemoryEngine::open_global_existing(author),
+        _ => Ok(None),
+    }
+}
+
 fn cmd_save(root: &Path, mem: &mut MemoryEngine, sub: MemSubcmd) -> Result<()> {
     let MemSubcmd::Save {
         kind,
@@ -78,6 +104,7 @@ fn cmd_save(root: &Path, mem: &mut MemoryEngine, sub: MemSubcmd) -> Result<()> {
         files,
         symbols,
         ttl,
+        global: _,
     } = sub
     else {
         return Ok(());
@@ -100,10 +127,11 @@ fn cmd_save(root: &Path, mem: &mut MemoryEngine, sub: MemSubcmd) -> Result<()> {
         ttl_seconds: ttl,
     })?;
     println!(
-        "saved memory id={} topic_key={} kind={} symbols={}",
+        "saved memory id={} topic_key={} kind={} scope={:?} symbols={}",
         obs.id,
         obs.topic_key,
         obs.kind,
+        obs.scope,
         obs.related_symbols.len()
     );
     Ok(())
@@ -118,24 +146,56 @@ fn infer_symbols_from_graph(root: &Path, files: &[String]) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn cmd_search(mem: &MemoryEngine, query: &str, kind: Option<&str>, limit: usize) -> Result<()> {
+fn cmd_search(
+    mem: &MemoryEngine,
+    global: Option<&MemoryEngine>,
+    query: &str,
+    kind: Option<&str>,
+    limit: usize,
+) -> Result<()> {
     let parsed_kind = kind.map(str::parse::<MemoryKind>).transpose()?;
-    let hits = mem.search(query, parsed_kind, limit)?;
+    let repo = mem.search(query, parsed_kind, limit)?;
+    let global_hits = match global {
+        Some(engine) => engine.search(query, parsed_kind, limit)?,
+        None => Vec::new(),
+    };
+    let hits = merge_hits(repo, global_hits, limit);
     if hits.is_empty() {
         println!("no memory hits for `{query}`");
         return Ok(());
     }
     for hit in hits {
         println!(
-            "[{}] {} (id={} topic={} freshness={:?}) — {}",
-            hit.kind, hit.title, hit.id, hit.topic_key, hit.freshness, hit.snippet
+            "[{}]{} {} (id={} topic={} freshness={:?}) - {}",
+            hit.kind,
+            scope_tag(&hit),
+            hit.title,
+            hit.id,
+            hit.topic_key,
+            hit.freshness,
+            hit.snippet
         );
     }
     Ok(())
 }
 
-fn cmd_timeline(mem: &MemoryEngine, id_or_topic: &str, before: usize, after: usize) -> Result<()> {
-    let entries = mem.timeline(id_or_topic, before, after)?;
+fn scope_tag(hit: &SearchHit) -> &'static str {
+    if hit.scope.is_repo() { "" } else { "[global]" }
+}
+
+fn cmd_timeline(
+    mem: &MemoryEngine,
+    global: Option<&MemoryEngine>,
+    id_or_topic: &str,
+    before: usize,
+    after: usize,
+) -> Result<()> {
+    let mut entries = mem.timeline(id_or_topic, before, after)?;
+    if entries.is_empty()
+        && let Some(engine) = global
+    {
+        entries = engine.timeline(id_or_topic, before, after)?;
+    }
     if entries.is_empty() {
         println!("no timeline entries for `{id_or_topic}`");
         return Ok(());
@@ -147,11 +207,20 @@ fn cmd_timeline(mem: &MemoryEngine, id_or_topic: &str, before: usize, after: usi
     Ok(())
 }
 
-fn cmd_get(mem: &MemoryEngine, id: &str) -> Result<()> {
-    let obs = match mem.get(id)? {
-        Some(found) => Some(found),
-        None => mem.get_by_topic(id)?,
-    };
+fn find(mem: &MemoryEngine, id: &str) -> Result<Option<Observation>> {
+    match mem.get(id)? {
+        Some(found) => Ok(Some(found)),
+        None => mem.get_by_topic(id),
+    }
+}
+
+fn cmd_get(mem: &MemoryEngine, global: Option<&MemoryEngine>, id: &str) -> Result<()> {
+    let mut obs = find(mem, id)?;
+    if obs.is_none()
+        && let Some(engine) = global
+    {
+        obs = find(engine, id)?;
+    }
     let Some(obs) = obs else {
         println!("memory `{id}` not found");
         return Ok(());
@@ -160,13 +229,22 @@ fn cmd_get(mem: &MemoryEngine, id: &str) -> Result<()> {
     Ok(())
 }
 
-fn cmd_context(mem: &MemoryEngine, max_tokens: usize) -> Result<()> {
-    let hits = mem.session_context(max_tokens)?;
+fn cmd_context(mem: &MemoryEngine, global: Option<&MemoryEngine>, max_tokens: usize) -> Result<()> {
+    let global_budget = if global.is_some() { max_tokens / 3 } else { 0 };
+    let mut hits = mem.session_context(max_tokens - global_budget)?;
+    if let Some(engine) = global {
+        hits.extend(engine.session_context(global_budget)?);
+    }
     println!("session context ({} hits, budget={max_tokens} tokens):", hits.len());
     for hit in hits {
         println!(
-            "- [{}][{:?}] {} ({}) — {}",
-            hit.kind, hit.freshness, hit.title, hit.id, hit.snippet
+            "- [{}][{:?}]{} {} ({}) - {}",
+            hit.kind,
+            hit.freshness,
+            scope_tag(&hit),
+            hit.title,
+            hit.id,
+            hit.snippet
         );
     }
     Ok(())

@@ -227,7 +227,7 @@ fn memory_tool_schemas() -> Vec<Value> {
         mem_save_schema(),
         tool_schema(
             "mem_search",
-            "BM25 FTS5 progressive-disclosure memory search returning compact hits.",
+            "BM25 FTS5 progressive-disclosure memory search over the repository's and the user's global memory (hits marked `scope: global`), returning compact hits.",
             json!({
                 "type": "object",
                 "properties": {
@@ -276,7 +276,7 @@ fn memory_tool_schemas() -> Vec<Value> {
 fn mem_save_schema() -> Value {
     tool_schema(
         "mem_save",
-        "Persist or upsert a memory observation (decision, gotcha, domain, or session) with secret redaction.",
+        "Persist or upsert a memory observation (decision, gotcha, domain, or session) with secret redaction. `scope: global` keeps facts about the machine or the person (installed tools and where, preferences) in the user's global memory, seen from every repository; the default `repo` scope is shared with the team through Git.",
         json!({
             "type": "object",
             "properties": {
@@ -289,7 +289,8 @@ fn mem_save_schema() -> Value {
                 "topic_key": { "type": "string" },
                 "related_files": { "type": "array", "items": { "type": "string" } },
                 "related_symbols": { "type": "array", "items": { "type": "string" } },
-                "ttl_seconds": { "type": "integer" }
+                "ttl_seconds": { "type": "integer" },
+                "scope": { "type": "string", "enum": ["repo", "global"], "default": "repo" }
             },
             "required": ["kind", "title", "what", "why", "where", "learned"]
         }),

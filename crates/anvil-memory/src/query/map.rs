@@ -3,7 +3,7 @@
 use anyhow::Result;
 use rusqlite::Row;
 
-use crate::model::{MemoryKind, SearchHit, TimelineEntry};
+use crate::model::{MemoryKind, MemoryScope, SearchHit, TimelineEntry};
 use crate::store::sql::parse_freshness;
 
 const DEFAULT_SNIPPET_MAX_CHARS: usize = 140;
@@ -31,6 +31,7 @@ pub(crate) fn row_to_search_hit(row: &Row<'_>) -> rusqlite::Result<SearchHit> {
         updated_at: row.get(4)?,
         freshness: parse_freshness(&freshness_raw),
         snippet: truncate_chars(&raw_snippet, DEFAULT_SNIPPET_MAX_CHARS),
+        scope: MemoryScope::Repo,
     })
 }
 

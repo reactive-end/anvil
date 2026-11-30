@@ -7,6 +7,23 @@ use anvil_core::traits::FreshnessState;
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
+/// Where a memory lives: the repository's `.harness/memory` (shared with the team through Git)
+/// or the user's global memory in `<home>/.anvil/memory` (seen from every repository).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MemoryScope {
+    #[default]
+    Repo,
+    Global,
+}
+
+impl MemoryScope {
+    /// `true` for the repository scope, the default left out of serialized records.
+    pub fn is_repo(&self) -> bool {
+        *self == Self::Repo
+    }
+}
+
 /// Allowed semantic categories for persistent memory observations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -114,6 +131,8 @@ pub struct Observation {
     pub created_at: i64,
     pub updated_at: i64,
     pub expires_at: Option<i64>,
+    #[serde(default, skip_serializing_if = "MemoryScope::is_repo")]
+    pub scope: MemoryScope,
 }
 
 /// Compact search result for token-efficient progressive disclosure.
@@ -126,6 +145,8 @@ pub struct SearchHit {
     pub updated_at: i64,
     pub freshness: FreshnessState,
     pub snippet: String,
+    #[serde(default, skip_serializing_if = "MemoryScope::is_repo")]
+    pub scope: MemoryScope,
 }
 
 /// Chronological neighborhood entry around a target observation or topic.

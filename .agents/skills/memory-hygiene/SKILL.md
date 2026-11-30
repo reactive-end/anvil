@@ -17,6 +17,12 @@ Anvil hands you memory without being asked; act on it:
 - **Closing a task** (`task_done`) saves a `session` work record, `session:task:<id>`: what was done, the evidence, and the files touched. It is automatic, so never duplicate it with `mem_save`.
 - **Lessons are yours to save**, and selectively: a decision and its reason, a non-obvious root cause, a constraint, or a domain rule that would be costly to rediscover. Never save routine progress, speculation, or secrets. Search the `topic_key` first and update that record rather than creating a near-duplicate.
 
+## 0.1 Repository or Global Scope
+
+Memory has two scopes, and every read (`mem_search`, `mem_get`, `mem_timeline`, `mem_context`, session start, prompts) covers both; global hits are marked `scope: global`.
+- **Repository** (default): knowledge about this codebase, shared with the team through `.harness/memory/chunks/`.
+- **Global** (`mem_save` with `scope: "global"`, `anvil mem save --global`): facts about this machine or this person that every repository needs, stored in `~/.anvil/memory` and never committed. Save one whenever you install or configure something machine-wide (a CLI, an MCP server such as MCP Toolbox for Databases, a runtime version and where it lives), and for the user's working preferences. Before installing a tool, `mem_search` for it: another repository's session may have set it up already.
+
 ## 1. Progressive Disclosure (Read Path)
 
 Always load memory in three cheap steps — **never** bulk-dump memories into context:

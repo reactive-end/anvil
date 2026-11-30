@@ -4,7 +4,7 @@ use anvil_core::traits::FreshnessState;
 use anyhow::Result;
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 
-use crate::model::{MemoryChunkRecord, MemoryKind, Observation};
+use crate::model::{MemoryChunkRecord, MemoryKind, MemoryScope, Observation};
 
 pub(crate) const OBS_COLUMNS: &str = "id, topic_key, kind, title, what, why, location, learned,
     related_files, related_symbols, freshness, freshness_reason,
@@ -185,5 +185,6 @@ pub(crate) fn row_to_observation(row: &Row<'_>) -> rusqlite::Result<Observation>
         created_at: row.get(13)?,
         updated_at: row.get(14)?,
         expires_at: row.get(15)?,
+        scope: MemoryScope::Repo,
     })
 }

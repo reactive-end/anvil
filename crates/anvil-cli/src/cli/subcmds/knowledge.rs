@@ -81,8 +81,12 @@ pub enum MemSubcmd {
         symbols: Vec<String>,
         #[arg(long)]
         ttl: Option<i64>,
+        /// Save to the user's global memory (`~/.anvil/memory`), seen from every repository:
+        /// facts about the machine or the person, such as an installed tool and where it lives.
+        #[arg(long)]
+        global: bool,
     },
-    /// Progressive-disclosure BM25 FTS5 search.
+    /// Progressive-disclosure BM25 FTS5 search (repository and global memory).
     Search {
         query: String,
         #[arg(long)]
@@ -112,7 +116,12 @@ pub enum MemSubcmd {
     /// Remove expired `session` observations.
     Cleanup,
     /// Delete an observation by ID or topic_key from SQLite and the committed chunk files.
-    Forget { id_or_topic: String },
+    Forget {
+        id_or_topic: String,
+        /// Forget it from the user's global memory instead of the repository's.
+        #[arg(long)]
+        global: bool,
+    },
 }
 
 #[derive(Debug, Subcommand)]

@@ -5,6 +5,7 @@ pub mod model;
 pub mod query;
 pub mod redactor;
 pub mod schema;
+mod scoped;
 pub mod staleness;
 pub mod store;
 
@@ -16,10 +17,11 @@ use chrono::Utc;
 use rusqlite::TransactionBehavior;
 
 pub use model::{
-    MemoryChunkRecord, MemoryKind, Observation, ObservationInput, SearchHit, StalenessUpdate,
-    SyncStats, TimelineEntry,
+    MemoryChunkRecord, MemoryKind, MemoryScope, Observation, ObservationInput, SearchHit,
+    StalenessUpdate, SyncStats, TimelineEntry,
 };
 use model::{derive_topic_key, normalize_rel_path};
+pub use scoped::{global_memory_dir, merge_hits};
 use store::MemoryStore;
 
 const DEFAULT_SESSION_TTL_SECONDS: i64 = 7 * 24 * 60 * 60;
@@ -30,6 +32,7 @@ pub struct MemoryEngine {
     chunks_dir: PathBuf,
     author: String,
     last_sync: SyncStats,
+    scope: MemoryScope,
 }
 
 impl MemoryEngine {
@@ -70,7 +73,35 @@ impl MemoryEngine {
             chunks_dir: chunks_dir.to_path_buf(),
             author: author.into(),
             last_sync: SyncStats::default(),
+            scope: MemoryScope::Repo,
         })
+    }
+
+    /// Opens the user's global memory (`<home>/.anvil/memory`, or `$ANVIL_HOME/memory`), shared by
+    /// every repository on this machine, syncing its chunks. `None` when no home can be found.
+    pub fn open_global(author: impl Into<String>) -> Result<Option<Self>> {
+        let Some(dir) = global_memory_dir() else {
+            return Ok(None);
+        };
+        let mut engine = Self::with_paths(&dir.join("anvil.db"), &dir.join("chunks"), author)?;
+        engine.scope = MemoryScope::Global;
+        Ok(Some(engine))
+    }
+
+    /// Like [`MemoryEngine::open_global`] but `None` until a global memory was ever saved, so
+    /// reading never creates `<home>/.anvil/memory`.
+    pub fn open_global_existing(author: impl Into<String>) -> Result<Option<Self>> {
+        match global_memory_dir() {
+            Some(dir) if dir.join("anvil.db").is_file() || dir.join("chunks").is_dir() => {
+                Self::open_global(author)
+            }
+            _ => Ok(None),
+        }
+    }
+
+    /// Where this engine's memories live.
+    pub fn scope(&self) -> MemoryScope {
+        self.scope
     }
 
     /// Returns the statistics from the most recent chunk sync pass.
@@ -108,10 +139,9 @@ impl MemoryEngine {
         tx.commit()?;
 
         match obs {
-            Some(saved) => Ok(saved),
+            Some(saved) => Ok(self.tag(saved)),
             None => self
-                .store
-                .get_by_topic_key(&record.topic_key)?
+                .get_by_topic(&record.topic_key)?
                 .ok_or_else(|| anyhow::anyhow!("saved observation missing from store")),
         }
     }
@@ -169,7 +199,7 @@ impl MemoryEngine {
         kind: Option<MemoryKind>,
         limit: usize,
     ) -> Result<Vec<SearchHit>> {
-        query::search(self.store.conn(), query_text, kind, limit)
+        Ok(self.tag_hits(query::search(self.store.conn(), query_text, kind, limit)?))
     }
 
     /// Returns chronological neighborhood entries around an observation `id` or `topic_key`.
@@ -184,23 +214,36 @@ impl MemoryEngine {
 
     /// Loads the full observation body by `id`.
     pub fn get(&self, id: &str) -> Result<Option<Observation>> {
-        query::get(self.store.conn(), id)
+        Ok(query::get(self.store.conn(), id)?.map(|o| self.tag(o)))
     }
 
     /// Loads the full observation body by `topic_key`.
     pub fn get_by_topic(&self, topic_key: &str) -> Result<Option<Observation>> {
-        self.store.get_by_topic_key(topic_key)
+        Ok(self.store.get_by_topic_key(topic_key)?.map(|o| self.tag(o)))
     }
 
     /// Returns compact session startup context within `max_tokens`.
     pub fn session_context(&self, max_tokens: usize) -> Result<Vec<SearchHit>> {
         let now_ms = Utc::now().timestamp_millis();
-        query::session_context(self.store.conn(), max_tokens, now_ms)
+        Ok(self.tag_hits(query::session_context(self.store.conn(), max_tokens, now_ms)?))
     }
 
     /// The newest records linked to `file` through `related_files`, at most `limit`.
     pub fn linked_to_file(&self, file: &str, limit: usize) -> Result<Vec<SearchHit>> {
-        query::linked_to_file(self.store.conn(), file, limit, Utc::now().timestamp_millis())
+        let now_ms = Utc::now().timestamp_millis();
+        Ok(self.tag_hits(query::linked_to_file(self.store.conn(), file, limit, now_ms)?))
+    }
+
+    fn tag(&self, mut observation: Observation) -> Observation {
+        observation.scope = self.scope;
+        observation
+    }
+
+    fn tag_hits(&self, mut hits: Vec<SearchHit>) -> Vec<SearchHit> {
+        for hit in &mut hits {
+            hit.scope = self.scope;
+        }
+        hits
     }
 
     /// Deletes the observation with this id or topic key from SQLite and from every chunk file.
