@@ -17,6 +17,13 @@ use commands::ExitCodeError;
 const CLI_STACK_BYTES: usize = 16 * 1024 * 1024;
 
 fn main() -> ExitCode {
+    if std::env::args_os().nth(1).is_some_and(|arg| arg == anvil_codemode::WORKER_ARG) {
+        return ExitCode::from(anvil_codemode::worker_main());
+    }
+    // Code Mode scripts (MCP `code_exec`, the proxy) run in a child of this binary.
+    if let Ok(exe) = std::env::current_exe() {
+        anvil_codemode::use_worker_process(exe);
+    }
     let spawned = std::thread::Builder::new().stack_size(CLI_STACK_BYTES).spawn(run);
     match spawned.map(std::thread::JoinHandle::join) {
         Ok(Ok(code)) => code,

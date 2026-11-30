@@ -143,6 +143,7 @@ version = "0.7.0"
 dependencies = [
  "anvil-adapters",
  "anvil-ast",
+ "anvil-codemode",
  "anvil-core",
  "anvil-deps",
  "anvil-docs",
@@ -171,6 +172,7 @@ version = "0.7.0"
 dependencies = [
  "anyhow",
  "boa_engine",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
 ]
