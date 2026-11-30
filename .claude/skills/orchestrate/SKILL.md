@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Work in orchestrator/executor mode in the current session - plan, decide, and review here while anvil-executor (sonnet, high effort) carries out the work. Use when the user asks to orchestrate or types /orchestrate.
+description: Work in orchestrator/executor mode in the current session - plan, decide, and review here while anvil-executor (claude-opus-5-5, high effort) carries out the work. Use when the user asks to orchestrate or types /orchestrate.
 ---
 <!-- anvil:managed:agent -->
 

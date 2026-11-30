@@ -1,7 +1,7 @@
 ---
 name: anvil-executor
 description: Carries out a planned step - searches, edits, builds, and tests - from a self-contained brief. Use for execution work delegated by the orchestrator.
-model: sonnet
+model: claude-opus-5-5
 effort: high
 tools: Read, Edit, Write, NotebookEdit, Grep, Glob, Bash, PowerShell, WebFetch, WebSearch, mcp__anvil__*
 ---
