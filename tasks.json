@@ -1,7 +1,7 @@
 {
   "version": 2,
   "task_count": 113,
-  "updated_at": "2026-11-30T22:25:22.624903400Z",
+  "updated_at": "2026-11-30T22:33:20.329228600Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2091,7 +2091,7 @@
     {
       "task_id": "T-113",
       "request": "Auto-issue: the agent reports Anvil defects and they are filed on reactive-end/anvil after the turn",
-      "status": "in_progress",
+      "status": "done",
       "created_by": "reactive-end",
       "contributors": [
         "reactive-end"
@@ -2099,12 +2099,13 @@
       "branches": [
         "feat/auto-issue"
       ],
-      "summary": "Auto-issue implemented: anvil_core::issue_report (draft, sanitize, fingerprint, store, render), IssuesConfig mode auto|confirm|off, anvil issue report|list|send|mode, gh filing with dedupe by report id (comment) and daily cap, Stop hook starts detached send, SessionStart announces filings, MCP issue_report tool (28 tools), managed instructions in templates, README and living doc. Unit + e2e tests (fake gh on unix).",
-      "entry_count": 2,
+      "summary": "Auto-issue shipped: agents report Anvil defects (issue_report / anvil issue report), reports are sanitized and queued per user, the Stop hook files them with gh on reactive-end/anvil, deduplicated by report id, max 5/day, announced at next session; mode auto|confirm|off.",
+      "evidence": "Workspace clippy/tests green; real run in an isolated Vite project: anvil 0.10.0 reproduced the 5 root-hygiene errors, new build passes; a sonnet subagent following CLAUDE.md reported it on its own; Stop hook filed reactive-end/anvil#17 (sanitized, author reactive-end); gh search by report id finds it; next SessionStart announced it.",
+      "entry_count": 3,
       "files_count": 20,
       "progress_file": ".harness/tasks/T-113/progress.md",
       "created_at": "2026-11-30T22:14:51.689982600Z",
-      "updated_at": "2026-11-30T22:25:22.624903400Z"
+      "updated_at": "2026-11-30T22:33:20.329228600Z"
     }
   ]
 }

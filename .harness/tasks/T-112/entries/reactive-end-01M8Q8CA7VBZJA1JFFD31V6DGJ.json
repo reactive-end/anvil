@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M8Q8CA7VBZJA1JFFD31V6DGJ",
+  "task_id": "T-112",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/auto-issue",
+  "summary": "Root hygiene now also allows the root entries of the stacks detected at the repository root when the config is loaded (DetectedRootEntries, never saved); stack table extended with Vite/Next/Astro/Svelte/Vue/Angular/Nest/Expo configs and common JS tooling files.",
+  "evidence": "stack_detector_tests (2 new) and root_hygiene unit test pass; anvil-core/anvil-ast/anvil-adapters tests and clippy -D warnings clean.",
+  "files_touched": [],
+  "timestamp": "2026-11-30T22:14:34.035105200Z"
+}
