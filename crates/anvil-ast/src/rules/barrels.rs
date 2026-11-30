@@ -53,6 +53,7 @@ pub fn check_barrel(root: Node<'_>, state: &mut RuleState<'_>) {
             file: state.file.to_owned(),
             line: first_reexport_line,
             column: 1,
+            end_line: None,
             message: format!(
                 "Pure re-export barrel `{file_name}` obscures dependencies and slows tree-shaking"
             ),

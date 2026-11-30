@@ -45,10 +45,13 @@ fn enclosing_class(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> {
 }
 
 fn extract_import(node: Node<'_>, state: &mut ExtractState<'_>) {
+    // `import com.app.util.*` keeps its `.*`: the resolver links it to every file of the package.
+    let wildcard = state.node_text(node).trim_end().trim_end_matches(';').trim_end().ends_with('*');
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         if child.kind() == "qualified_identifier" {
-            let target = state.node_text(child).trim().to_owned();
+            let path = state.node_text(child).trim();
+            let target = if wildcard { format!("{path}.*") } else { path.to_owned() };
             state.push_edge(None, target, EdgeKind::Imports, ExtractState::line_of(node));
             return;
         }

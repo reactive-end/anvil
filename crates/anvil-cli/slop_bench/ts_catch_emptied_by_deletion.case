@@ -29,5 +29,4 @@ export function run(): number {
   return 0;
 }
 @@ expect
-@@ known-gap
 error no-swallowed-errors src/main.ts

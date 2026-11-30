@@ -34,7 +34,7 @@ pub fn collect_post_tool_messages(
     if let Ok(facts) = analyze_file(Path::new(rel), &source, config) {
         let mut diagnostics = facts.diagnostics;
         if has_new_code_only_findings(&diagnostics) {
-            let added = anvil_core::git::added_line_ranges(root, false).ok();
+            let added = anvil_core::git::line_changes(root, false).ok();
             retain_new_code_findings(rel, &mut diagnostics, added.as_ref());
         }
         push_diagnostics(root, "tier0", rel, diagnostics, messages, &mut errs);
@@ -101,7 +101,7 @@ pub fn collect_changed_gate_errors(
             let mut diagnostics = facts.diagnostics;
             if has_new_code_only_findings(&diagnostics) {
                 let added = added_lines
-                    .get_or_insert_with(|| anvil_core::git::added_line_ranges(root, false).ok());
+                    .get_or_insert_with(|| anvil_core::git::line_changes(root, false).ok());
                 retain_new_code_findings(rel, &mut diagnostics, added.as_ref());
             }
             extend_error_lines(&mut errs, diagnostics);

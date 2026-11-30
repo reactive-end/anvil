@@ -3,8 +3,9 @@ use std::path::Path;
 
 use anvil_core::config::AnvilConfig;
 use anvil_core::duplication::check_added_duplication;
-use anvil_core::git::{AddedLines, parse_added_lines};
+use anvil_core::git::{AddedLines, line_changes_of, parse_added_lines};
 use anvil_core::traits::Diagnostic;
+use rustc_hash::FxHashMap;
 use tempfile::TempDir;
 
 const WINDOW: usize = 8;
@@ -151,4 +152,37 @@ fn added_line_ranges_come_from_the_hunks() {
                 keep\n@@ -20,0 +23,1 @@\n+tail\n";
     let added = parse_added_lines(diff);
     assert_eq!(added["src/a.rs"], vec![(2, 3), (5, 5), (23, 23)]);
+}
+
+#[test]
+fn removals_are_located_after_the_new_side_line_they_follow() {
+    let with_context = "diff --git a/src/a.ts b/src/a.ts
+--- a/src/a.ts
++++ b/src/a.ts
+@@ -5,4 +5,3 @@
+   try {
+   } catch (err) {
+-    log(err);
+   }
+";
+    let no_context = "diff --git a/src/b.ts b/src/b.ts
+--- a/src/b.ts
++++ b/src/b.ts
+@@ -7 +6,0 @@
+-    log(err);
+@@ -9 +9 @@
+-old
++new
+";
+    let diffs = FxHashMap::from_iter([
+        ("src/a.ts".to_owned(), with_context.to_owned()),
+        ("src/b.ts".to_owned(), no_context.to_owned()),
+    ]);
+    let changes = line_changes_of(&diffs);
+    assert_eq!(changes.removed_at["src/a.ts"], vec![6]);
+    assert_eq!(changes.removed_at["src/b.ts"], vec![6, 8]);
+    assert_eq!(changes.added["src/b.ts"], vec![(9, 9)]);
+    assert!(!changes.added.contains_key("src/a.ts"));
+    assert!(changes.touches("src/a.ts", 6, 7), "a removal inside lines 6..=7 touches them");
+    assert!(!changes.touches("src/a.ts", 7, 9), "a removal before line 7 does not");
 }

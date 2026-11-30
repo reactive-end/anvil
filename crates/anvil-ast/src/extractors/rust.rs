@@ -137,8 +137,47 @@ fn clean_type_name(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> {
 
 fn extract_use(node: Node<'_>, state: &mut ExtractState<'_>) {
     let kind = if is_public(node) { EdgeKind::ReExports } else { EdgeKind::Imports };
-    if let Some(arg) = node.child_by_field_name("argument") {
-        collect_use_paths(arg, "", ExtractState::line_of(node), kind, state);
+    let Some(arg) = node.child_by_field_name("argument") else {
+        return;
+    };
+    let first = state.edges.len();
+    collect_use_paths(arg, "", ExtractState::line_of(node), kind, state);
+    let depth = inline_module_depth(node);
+    if depth > 0 {
+        rebase_inline_supers(state, first, depth);
+    }
+}
+
+/// How many inline `mod name { ... }` blocks enclose `node` (`#[cfg(test)] mod tests`).
+fn inline_module_depth(node: Node<'_>) -> usize {
+    std::iter::successors(node.parent(), Node::parent)
+        .filter(|n| n.kind() == "mod_item" && n.child_by_field_name("body").is_some())
+        .count()
+}
+
+/// Inside `depth` inline modules the first `depth` `super`s stay in this file, so the paths
+/// pushed from `first` on are rewritten relative to the file's own module: `super::*` in
+/// `mod tests` imports nothing from another file and is dropped, `super::helper::X` becomes
+/// `self::helper::X`, and only the `super`s left over climb above the file.
+fn rebase_inline_supers(state: &mut ExtractState<'_>, first: usize, depth: usize) {
+    let pushed = state.edges.split_off(first);
+    for mut edge in pushed {
+        let path = edge.target_path_or_symbol.as_str();
+        let supers = path.split("::").take_while(|seg| *seg == "super").count();
+        if supers == 0 {
+            state.edges.push(edge);
+            continue;
+        }
+        let rest: Vec<&str> = path.split("::").skip(supers).collect();
+        let rebased = if supers > depth {
+            std::iter::repeat_n("super", supers - depth).chain(rest).collect::<Vec<_>>().join("::")
+        } else if rest.is_empty() {
+            continue;
+        } else {
+            std::iter::once("self").chain(rest).collect::<Vec<_>>().join("::")
+        };
+        edge.target_path_or_symbol = rebased;
+        state.edges.push(edge);
     }
 }
 

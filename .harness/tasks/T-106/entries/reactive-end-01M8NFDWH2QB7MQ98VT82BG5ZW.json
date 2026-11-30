@@ -1,0 +1,20 @@
+{
+  "entry_id": "01M8NFDWH2QB7MQ98VT82BG5ZW",
+  "task_id": "T-106",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Code Mode scripts run in a worker process of the anvil binary (anvil __codemode-worker, line-JSON protocol, tool calls served by the host); the host kills the worker at the deadline, so an uninterruptible native call no longer keeps the MCP server busy, and on Unix the worker caps its address space (RLIMIT_AS via rustix, max_memory_mb default 1024) so a memory bomb dies alone. Windows has no hard cap: a Job Object needs unsafe FFI, which the workspace forbids.",
+  "evidence": "cargo test -p anvil-cli --test codemode_worker: 3 passed on Windows (Linux-only memory-cap test not run locally); cargo test -p anvil-codemode -p anvil-mcp: pass; clippy -p anvil-codemode -p anvil-cli --all-targets -D warnings: ok; clippy -p anvil-codemode --target x86_64-unknown-linux-gnu: ok",
+  "files_touched": [
+    ".harness/docs/anvil-codemode/anvil-codemode/overview.md",
+    "crates/anvil-cli/Cargo.toml",
+    "crates/anvil-cli/src/main.rs",
+    "crates/anvil-cli/tests/codemode_worker.rs",
+    "crates/anvil-codemode/Cargo.toml",
+    "crates/anvil-codemode/src/lib.rs",
+    "crates/anvil-codemode/src/limits.rs",
+    "crates/anvil-codemode/src/worker.rs"
+  ],
+  "timestamp": "2026-11-30T05:39:16.678640Z"
+}

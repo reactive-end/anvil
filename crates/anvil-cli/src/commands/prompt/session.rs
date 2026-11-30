@@ -18,6 +18,8 @@ pub const REPEAT_WINDOW: u64 = 3;
 const MAX_SESSIONS: usize = 16;
 /// Items remembered per session.
 const MAX_ITEMS: usize = 64;
+/// Prompt-assist state is advisory: a write that cannot get the lock in time is reported and
+/// skipped rather than holding up the prompt.
 const LOCK_TIMEOUT_MS: u64 = 1000;
 
 fn state_path(root: &Path) -> std::path::PathBuf {

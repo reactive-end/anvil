@@ -13,7 +13,7 @@ use crate::fs_util::{atomic_write, with_file_lock};
 /// Where the switch lives, relative to the repository root; the guard protects it from the agent.
 pub const STATE_FILE: &str = ".harness/.state/safe-mode.json";
 
-const LOCK_TIMEOUT_MS: u64 = 2_000;
+const LOCK_TIMEOUT_MS: u64 = crate::fs_util::STATE_LOCK_TIMEOUT_MS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]

@@ -1,0 +1,33 @@
+{
+  "entry_id": "01M8NDY6JGS9QSWGVHWFKWFGRZ",
+  "task_id": "T-102",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Implemented the four resolver fixes and a regression test file; next: build and test.",
+  "files_touched": [
+    "crates/anvil-ast/src/extractors/python.rs",
+    "crates/anvil-ast/src/extractors/rust.rs",
+    "crates/anvil-graph/src/builder.rs",
+    "crates/anvil-graph/src/resolvers.rs",
+    "crates/anvil-graph/src/resolvers/kotlin.rs",
+    "crates/anvil-graph/src/resolvers/python.rs",
+    "crates/anvil-graph/src/resolvers/rust.rs",
+    "crates/anvil-graph/src/resolvers/tsconfig.rs",
+    "crates/anvil-graph/tests/resolver_gaps.rs"
+  ],
+  "done_steps": [
+    "tsconfig: TsConfigScopes per directory, paths anchored to declaring config without baseUrl",
+    "python: from . import x emits .x per name, relative fallback to enclosing package",
+    "kotlin: import pkg.* fans out to every package file; Type.* resolves the class",
+    "rust: inline-module aware super rebasing in extractor, bare super/crate resolve to module/crate root files",
+    "tests/resolver_gaps.rs"
+  ],
+  "next_steps": [
+    "cargo test -p anvil-graph -p anvil-ast",
+    "clippy -D warnings",
+    "fmt",
+    "update living docs for resolvers and extractors"
+  ],
+  "timestamp": "2026-11-30T05:13:14.103498200Z"
+}

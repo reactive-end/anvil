@@ -135,3 +135,24 @@ fn path_author_and_local_bin_helpers_work_portably() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn state_writers_outwait_a_lock_held_for_seconds() -> Result<()> {
+    let dir = TempDir::new()?;
+    let root = dir.path().to_path_buf();
+    let lock = root.join(".harness/.state/stats.json.lock");
+    let (held_tx, held_rx) = std::sync::mpsc::channel();
+    let holder = thread::spawn(move || {
+        with_file_lock(&lock, 1_000, || {
+            held_tx.send(()).expect("signal");
+            thread::sleep(std::time::Duration::from_millis(2_500));
+            Ok(())
+        })
+    });
+    held_rx.recv()?;
+    // Before the shared 10 s wait this gave up after 2 s and the reset was lost.
+    anvil_core::stats::reset_stats(&root)?;
+    holder.join().expect("holder thread")?;
+    assert!(root.join(".harness/.state/stats.json").is_file());
+    Ok(())
+}

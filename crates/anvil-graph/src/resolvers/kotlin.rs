@@ -75,6 +75,27 @@ pub fn resolve_kotlin_edge(
     }
 }
 
+/// Every other file of the package a Kotlin `import pkg.*` names: the importer can use any of
+/// them. Empty for other edges and for `import Type.*` (members of a class, not a package).
+pub fn wildcard_import_files(edge: &EdgeRef, graph: &CodeGraph) -> Vec<NodeId> {
+    if edge.kind != EdgeKind::Imports {
+        return Vec::new();
+    }
+    let Some(files) = edge
+        .target_path_or_symbol
+        .trim()
+        .strip_suffix(".*")
+        .and_then(|pkg| graph.kotlin_packages.get(pkg))
+    else {
+        return Vec::new();
+    };
+    files
+        .iter()
+        .filter(|file| **file != edge.source_file)
+        .filter_map(|file| graph.node_by_id(&CodeGraph::file_node_id(file)).map(|(id, _)| id))
+        .collect()
+}
+
 fn resolve_kotlin_import(
     target: &str,
     graph: &CodeGraph,
@@ -82,11 +103,13 @@ fn resolve_kotlin_import(
 ) -> Option<NodeId> {
     let trimmed = target.trim();
     if let Some(pkg) = trimmed.strip_suffix(".*") {
-        return graph
-            .kotlin_packages
-            .get(pkg)
-            .and_then(|files| files.first())
-            .and_then(|first| graph.node_by_id(&CodeGraph::file_node_id(first)).map(|(id, _)| id));
+        return match graph.kotlin_packages.get(pkg) {
+            Some(files) => files.first().and_then(|first| {
+                graph.node_by_id(&CodeGraph::file_node_id(first)).map(|(id, _)| id)
+            }),
+            // `import com.app.Color.*` imports the members of `Color`, which this resolves.
+            None => resolve_kotlin_import(pkg, graph, gradle_subprojects),
+        };
     }
 
     let (pkg, sym) = trimmed.rsplit_once('.')?;

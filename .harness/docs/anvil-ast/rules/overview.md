@@ -5,11 +5,12 @@ description: "9 source files, 29 exported symbols."
 status: draft
 generated:
   by: anvil/0.6.0
-  at: "2026-11-29T23:42:05.731Z"
+  at: "2026-11-30T05:47:00.993Z"
 x-anvil-paths:
   - crates/anvil-ast/src/rules/**
   - crates/anvil-ast/src/rules.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 45c495f234c7
+x-anvil-synced-digest: 66bfd569279ee82f
 ---
 # rules
 
@@ -19,7 +20,11 @@ x-anvil-synced-commit: db88ea78dc1b
 
 ## Responsibilities
 
-_What this module is responsible for, and what it is not._
+The Tier 0 rules `anvil check` and the edit hooks run on each changed file during the single
+AST walk: escape hatches, deferred-work markers, narrative comments, swallowed errors,
+debugging leftovers (`console.log` in a TypeScript/JavaScript module, `debugger`, `dbg!`,
+`breakpoint()`, Dart `print()` in `lib/` and `debugger()`, PHP `dd()`), commented-out code, explicit `any`, barrels, PHP strict types and
+root hygiene. It reports findings; deciding which ones block is the caller's job.
 
 ## Public interface
 
@@ -44,7 +49,11 @@ _What this module is responsible for, and what it is not._
 - `function` `check_file_level` - `crates/anvil-ast/src/rules.rs:156`
 - `function` `check_node` - `crates/anvil-ast/src/rules/assumptions.rs:11`
 - `function` `check_barrel` - `crates/anvil-ast/src/rules/barrels.rs:9`
+- `constant` `RULE` - `crates/anvil-ast/src/rules/commented_code.rs:16`
+- `function` `check_comment_node` - `crates/anvil-ast/src/rules/commented_code.rs:25`
 - `function` `check_comment_node` - `crates/anvil-ast/src/rules/comments.rs:15`
+- `constant` `RULE` - `crates/anvil-ast/src/rules/debug_helpers.rs:16`
+- `function` `check_node` - `crates/anvil-ast/src/rules/debug_helpers.rs:24`
 - `function` `check_comment_escape` - `crates/anvil-ast/src/rules/escape_hatches.rs:15`
 - `function` `check_ast_escape` - `crates/anvil-ast/src/rules/escape_hatches.rs:81`
 - `function` `check_node` - `crates/anvil-ast/src/rules/php_hygiene.rs:11`
@@ -57,12 +66,21 @@ _What this module is responsible for, and what it is not._
 
 ## Invariants
 
-_What must always hold, and what callers rely on._
+- Every finding names one rule id and can be silenced only by a structured
+  `anvil-allow(<rule>): <reason> [<ref>]` inside a real comment on its line or the line above.
+- `NEW_CODE_ONLY_RULES` (`no-swallowed-errors`, `no-debug-helpers`, `no-commented-out-code`)
+  judge the pending change, not old code: `retain_new_code_findings` keeps such a finding only
+  when the change added a line in `line..=end_line` or removed lines inside it (a catch emptied
+  by deleting its only statement counts).
+- Analysis never depends on the diff, so its results can be cached by content; the diff filter
+  runs afterwards.
 
 ## Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-core` for diagnostics, config and `git::LineChanges`; the tree-sitter grammars of
+`parser` (also used to re-parse commented-out text in the file's own language).
 
 ## Related
 
-_Neighbouring modules and concepts, as links._
+- [extractors](../extractors/overview.md)
+- [git](../../anvil-core/git/overview.md)

@@ -1,0 +1,16 @@
+# A `dbg!` left in library code.
+@@ before Cargo.toml
+[package]
+name = "bench"
+version = "0.1.0"
+edition = "2021"
+@@ before src/lib.rs
+pub fn total(items: &[u32]) -> u32 {
+    items.iter().sum()
+}
+@@ after src/lib.rs
+pub fn total(items: &[u32]) -> u32 {
+    dbg!(items.iter().sum())
+}
+@@ expect
+error no-debug-helpers src/lib.rs

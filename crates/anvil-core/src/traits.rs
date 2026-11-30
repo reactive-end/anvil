@@ -22,6 +22,10 @@ pub struct Diagnostic {
     pub file: String,
     pub line: u32,
     pub column: u32,
+    /// Last line of the flagged construct when it spans several lines, so a rule judged on new
+    /// code only can tell whether the pending change touched any part of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_line: Option<u32>,
     pub message: String,
     pub suggestion: Option<String>,
 }

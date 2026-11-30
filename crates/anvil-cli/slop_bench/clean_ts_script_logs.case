@@ -1,0 +1,16 @@
+# A build script prints its progress: that is its output, not a debugging leftover.
+@@ before scripts/build.ts
+export function build(): void {
+  run();
+}
+
+function run(): void {}
+@@ after scripts/build.ts
+export function build(): void {
+  console.log("building");
+  run();
+  console.log("done");
+}
+
+function run(): void {}
+@@ expect

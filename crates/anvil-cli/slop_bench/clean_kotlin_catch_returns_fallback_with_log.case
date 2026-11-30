@@ -1,0 +1,19 @@
+# A Kotlin catch that logs before falling back is handled.
+@@ before src/main/kotlin/com/bench/Math.kt
+package com.bench
+
+fun total(items: List<Int>): Int = items.sum()
+@@ after src/main/kotlin/com/bench/Math.kt
+package com.bench
+
+fun total(items: List<Int>): Int = items.sum()
+
+fun parse(text: String): Int {
+    try {
+        return text.toInt()
+    } catch (e: NumberFormatException) {
+        System.err.println("bad number: $text ($e)")
+    }
+    return 0
+}
+@@ expect

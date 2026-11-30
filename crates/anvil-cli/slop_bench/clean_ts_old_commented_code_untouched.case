@@ -1,0 +1,26 @@
+# Code commented out before the change does not block an edit elsewhere in the file.
+@@ before src/math.ts
+export function total(items: number[]): number {
+  let sum = 0;
+  for (const item of items) {
+    sum += item;
+  }
+  return sum;
+}
+
+// export function oldTotal(items: number[]): number {
+//   return items.reduce((a, b) => a + b, 0);
+// }
+@@ after src/math.ts
+export function total(items: number[]): number {
+  let sum = 0;
+  for (const item of items) {
+    sum += item * 1;
+  }
+  return sum;
+}
+
+// export function oldTotal(items: number[]): number {
+//   return items.reduce((a, b) => a + b, 0);
+// }
+@@ expect

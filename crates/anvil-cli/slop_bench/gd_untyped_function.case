@@ -1,0 +1,31 @@
+# A new GDScript function without static types.
+@@ before project.godot
+config_version=5
+
+[application]
+config/name="bench"
+@@ before scripts/score.gd
+extends Node
+
+
+func total(items: Array[int]) -> int:
+	var sum: int = 0
+	for item in items:
+		sum += item
+	return sum
+@@ after scripts/score.gd
+extends Node
+
+
+func total(items: Array[int]) -> int:
+	var sum: int = 0
+	for item in items:
+		sum += item
+	return sum
+
+
+func average(items):
+	return total(items) / items.size()
+@@ expect
+error godot4-static-typing scripts/score.gd
+error godot4-static-typing scripts/score.gd

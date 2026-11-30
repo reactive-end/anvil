@@ -5,11 +5,12 @@ description: "14 source files, 51 exported symbols."
 status: draft
 generated:
   by: anvil/0.6.0
-  at: "2026-11-29T23:42:12.612Z"
+  at: "2026-11-30T05:15:19.666Z"
 x-anvil-paths:
   - crates/anvil-graph/src/resolvers/**
   - crates/anvil-graph/src/resolvers.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: 45c495f234c7
+x-anvil-synced-digest: 6a291add0b64377f
 ---
 # resolvers
 
@@ -19,7 +20,20 @@ x-anvil-synced-commit: db88ea78dc1b
 
 ## Responsibilities
 
-_What this module is responsible for, and what it is not._
+Turns the raw edges the extractors emit (import specifiers, call names, extends/implements
+targets) into graph node ids, one strategy per language, using repository metadata loaded once
+per build or update into `ResolutionContext` (tsconfig scopes, Dart packages, Gradle subprojects,
+Cargo crates, Composer PSR-4, Godot project). It does not parse source files; the extractors in
+`anvil-ast` do.
+
+- TypeScript/JavaScript: each file follows the closest directory above it with a
+  `tsconfig.json` or `tsconfig.app.json` (an app of a monorepo), else the root's configs. Without
+  a `baseUrl`, `paths` targets are relative to the config that declared them.
+- Python: relative imports probe the module, then each enclosing package; `from . import x`
+  reaches `x.py` when it is a submodule and the package's `__init__.py` otherwise.
+- Kotlin: `import pkg.*` links every other file of the package; `import Type.*` resolves `Type`.
+- Rust: bare `use super::*` and `use crate::*` resolve to the parent module file and the crate
+  root; the extractor already rewrote the `super`s an inline `mod` consumes.
 
 ## Public interface
 
@@ -37,12 +51,12 @@ _What this module is responsible for, and what it is not._
 - `module` `rust_cargo` - `crates/anvil-graph/src/resolvers.rs:14`
 - `module` `tsconfig` - `crates/anvil-graph/src/resolvers.rs:15`
 - `class` `ResolutionContext` - `crates/anvil-graph/src/resolvers.rs:28`
-- `method` `load` - `crates/anvil-graph/src/resolvers.rs:39`
-- `class` `ResolvedEdge` - `crates/anvil-graph/src/resolvers.rs:52`
-- `class` `EdgeTarget` - `crates/anvil-graph/src/resolvers.rs:60`
-- `function` `resolve_file_edges` - `crates/anvil-graph/src/resolvers.rs:66`
-- `function` `resolve_single_edge` - `crates/anvil-graph/src/resolvers.rs:187`
-- `function` `pick_preferred_symbol` - `crates/anvil-graph/src/resolvers.rs:218`
+- `method` `load` - `crates/anvil-graph/src/resolvers.rs:40`
+- `class` `ResolvedEdge` - `crates/anvil-graph/src/resolvers.rs:53`
+- `class` `EdgeTarget` - `crates/anvil-graph/src/resolvers.rs:61`
+- `function` `resolve_file_edges` - `crates/anvil-graph/src/resolvers.rs:67`
+- `function` `resolve_single_edge` - `crates/anvil-graph/src/resolvers.rs:216`
+- `function` `pick_preferred_symbol` - `crates/anvil-graph/src/resolvers.rs:248`
 - `function` `resolve_angular_edge` - `crates/anvil-graph/src/resolvers/angular.rs:9`
 - `function` `resolve_css_import` - `crates/anvil-graph/src/resolvers/css.rs:9`
 - `function` `load_dart_packages` - `crates/anvil-graph/src/resolvers/dart.rs:13`
@@ -59,6 +73,7 @@ _What this module is responsible for, and what it is not._
 - `function` `load_gradle_subprojects` - `crates/anvil-graph/src/resolvers/kotlin.rs:13`
 - `function` `extract_kotlin_package` - `crates/anvil-graph/src/resolvers/kotlin.rs:31`
 - `function` `resolve_kotlin_edge` - `crates/anvil-graph/src/resolvers/kotlin.rs:45`
+- `function` `wildcard_import_files` - `crates/anvil-graph/src/resolvers/kotlin.rs:80`
 - `function` `resolve_nestjs_edge` - `crates/anvil-graph/src/resolvers/nestjs.rs:9`
 - `function` `normalize_join_rel` - `crates/anvil-graph/src/resolvers/path.rs:4`
 - `function` `join_normalized` - `crates/anvil-graph/src/resolvers/path.rs:15`
@@ -72,19 +87,30 @@ _What this module is responsible for, and what it is not._
 - `function` `load_rust_crates` - `crates/anvil-graph/src/resolvers/rust_cargo.rs:9`
 - `function` `parse_package_name` - `crates/anvil-graph/src/resolvers/rust_cargo.rs:51`
 - `class` `TsConfigRules` - `crates/anvil-graph/src/resolvers/tsconfig.rs:44`
-- `method` `load` - `crates/anvil-graph/src/resolvers/tsconfig.rs:82`
-- `function` `resolve_ts_edge` - `crates/anvil-graph/src/resolvers/tsconfig.rs:199`
-- `function` `resolve_module_specifier` - `crates/anvil-graph/src/resolvers/tsconfig.rs:228`
+- `class` `TsConfigScopes` - `crates/anvil-graph/src/resolvers/tsconfig.rs:58`
+- `method` `load` - `crates/anvil-graph/src/resolvers/tsconfig.rs:66`
+- `method` `rules_for` - `crates/anvil-graph/src/resolvers/tsconfig.rs:85`
+- `method` `load` - `crates/anvil-graph/src/resolvers/tsconfig.rs:139`
+- `function` `resolve_ts_edge` - `crates/anvil-graph/src/resolvers/tsconfig.rs:276`
+- `function` `resolve_module_specifier` - `crates/anvil-graph/src/resolvers/tsconfig.rs:305`
 <!-- anvil:outline:end -->
 
 ## Invariants
 
-_What must always hold, and what callers rely on._
+- An edge resolves to zero, one, or (for fan-out imports such as Kotlin `pkg.*`) several
+  targets; an unresolved import is kept as an external node, an unresolved call is dropped
+  unless it names a type.
+- Pass 1 resolves imports first, and the files they reach become the preferred candidates for
+  the file's calls in pass 2.
+- `ResolutionContext::load` only probes the tsconfig directories above the files it is given, so
+  a single-file update stays cheap.
 
 ## Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-ast` for the extracted edges and language detection, `anvil-core` for edge kinds and
+JSONC stripping, and the graph model's indexes (`file_hashes`, `symbol_index`,
+`kotlin_packages`) for lookups.
 
 ## Related
 
-_Neighbouring modules and concepts, as links._
+- [extractors](../../anvil-ast/extractors/overview.md)

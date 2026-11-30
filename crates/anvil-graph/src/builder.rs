@@ -55,7 +55,7 @@ pub fn build_full(repo_root: &Path, config: &AnvilConfig) -> Result<CodeGraph> {
     graph.rebuild_indexes();
     http_routes::materialize_exposed_routes(&mut graph, &pending, false);
 
-    let ctx = ResolutionContext::load(repo_root);
+    let ctx = ResolutionContext::load(repo_root, files.iter().map(|(_, rel)| rel.as_str()));
     let resolved_batches: Vec<Vec<ResolvedEdge>> = pending
         .par_iter()
         .map(|(lang, edges)| resolve_file_edges(*lang, edges, &graph, &ctx))
@@ -175,7 +175,7 @@ fn update_one_file(
     walker::finalize_unused_slots(graph, reuse_slots);
     http_routes::materialize_exposed_routes_for_file(graph, &raw_edges, true);
 
-    let ctx = ResolutionContext::load(repo_root);
+    let ctx = ResolutionContext::load(repo_root, [rel.as_str()]);
     let new_edges = resolve_file_edges(lang, &raw_edges, graph, &ctx);
     walker::push_resolved_edges(graph, new_edges, true);
     http_routes::link_external_route_calls(graph, true);
@@ -316,7 +316,9 @@ fn apply_incremental_changes(
     }
 
     http_routes::materialize_exposed_routes(graph, &pending, false);
-    let ctx = ResolutionContext::load(repo_root);
+    let sources =
+        pending.iter().filter_map(|(_, edges)| edges.first()).map(|e| e.source_file.as_str());
+    let ctx = ResolutionContext::load(repo_root, sources);
     let batches: Vec<Vec<ResolvedEdge>> = pending
         .par_iter()
         .map(|(lang, edges)| resolve_file_edges(*lang, edges, graph, &ctx))

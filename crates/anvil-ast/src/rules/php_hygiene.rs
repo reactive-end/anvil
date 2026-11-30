@@ -22,15 +22,16 @@ pub fn check_node(node: Node<'_>, state: &mut RuleState<'_>) {
     let col = node.start_position().column as u32 + 1;
 
     if DEBUG_HELPERS.contains(&lower.as_str()) {
-        if has_anvil_allow(state, line, "no-debug-helpers") {
+        if has_anvil_allow(state, line, super::debug_helpers::RULE) {
             return;
         }
         state.diagnostics.push(Diagnostic {
-            rule: "no-debug-helpers".to_owned(),
+            rule: super::debug_helpers::RULE.to_owned(),
             severity: Severity::Error,
             file: state.file.to_owned(),
             line,
             column: col,
+            end_line: None,
             message: format!("Disallowed debug helper `{raw_name}()` left in PHP code"),
             suggestion: Some(
                 "Remove debug helper or use structured logging (`Log::debug(...)`)".to_owned(),
@@ -49,6 +50,7 @@ pub fn check_node(node: Node<'_>, state: &mut RuleState<'_>) {
             file: state.file.to_owned(),
             line,
             column: col,
+            end_line: None,
             message: "Calling `env()` outside `config/` returns `null` when Laravel config cache is enabled".to_owned(),
             suggestion: Some(
                 "Move the `env()` lookup into `config/*.php` and read it via `config('...')`".to_owned(),

@@ -2,6 +2,16 @@
 
 Change history of this bundle, newest first.
 
+## 2026-11-30
+
+- Refreshed [anvil-core/git](git/overview.md).
+- Refreshed [anvil-core/duplication](duplication/overview.md).
+- Refreshed [anvil-core/ratchet](ratchet/overview.md).
+- Refreshed [anvil-core/sonar](sonar/overview.md).
+- Refreshed [anvil-core/fs_util](fs_util/overview.md).
+- Refreshed [anvil-core/orchestrator_mode](orchestrator_mode/overview.md).
+- Refreshed [anvil-core/stats](stats/overview.md).
+
 ## 2026-11-29
 
 - Initialised the bundle.

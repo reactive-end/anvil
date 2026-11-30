@@ -2,6 +2,12 @@
 
 Change history of this bundle, newest first.
 
+## 2026-11-30
+
+- Refreshed [anvil-graph/resolvers](resolvers/overview.md).
+- Refreshed [anvil-graph/builder](builder/overview.md).
+- Refreshed [anvil-graph/impact](impact/overview.md).
+
 ## 2026-11-29
 
 - Initialised the bundle.

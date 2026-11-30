@@ -3,7 +3,8 @@
 mod diff;
 
 pub use diff::{
-    AddedLines, added_lines_of, batched_staged_diffs, batched_working_tree_diffs, parse_added_lines,
+    AddedLines, LineChanges, RemovedAt, added_lines_of, batched_staged_diffs,
+    batched_working_tree_diffs, line_changes_of, parse_added_lines,
 };
 
 use std::fs;
@@ -248,21 +249,26 @@ pub fn new_file_diff(repo_root: &Path, rel: &str) -> Option<String> {
 
 /// Added line ranges of the pending change, untracked files included.
 pub fn added_line_ranges(repo_root: &Path, staged: bool) -> Result<AddedLines> {
+    line_changes(repo_root, staged).map(|changes| changes.added)
+}
+
+/// Added line ranges and removal points of the pending change, untracked files included.
+pub fn line_changes(repo_root: &Path, staged: bool) -> Result<LineChanges> {
     let diffs = if staged {
         batched_staged_diffs(repo_root)?
     } else {
         batched_working_tree_diffs(repo_root)?
     };
-    let mut added = added_lines_of(&diffs);
+    let mut changes = line_changes_of(&diffs);
     if !staged {
         for path in working_tree_status(repo_root)?.untracked {
             let lines = fs::read_to_string(repo_root.join(&path)).map(|text| text.lines().count());
             if let Ok(count @ 1..) = lines {
-                added.insert(path, vec![(1, u32::try_from(count).unwrap_or(u32::MAX))]);
+                changes.added.insert(path, vec![(1, u32::try_from(count).unwrap_or(u32::MAX))]);
             }
         }
     }
-    Ok(added)
+    Ok(changes)
 }
 
 fn sort_dedup(items: &mut Vec<String>) {

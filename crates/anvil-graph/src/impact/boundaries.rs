@@ -108,6 +108,7 @@ fn collect_boundary_violations(
                         file: src.clone(),
                         line: 1,
                         column: 1,
+                        end_line: None,
                         message: format!(
                             "forbidden import from `{src}` to `{dst}` (boundary `{}`)",
                             rule.name
@@ -207,6 +208,7 @@ fn record_cycle(
             file: canonical[0].to_owned(),
             line: 1,
             column: 1,
+            end_line: None,
             message: format!("import cycle detected: {cycle_str}"),
             suggestion: Some(
                 "Break the circular import using dependency inversion or a shared module"

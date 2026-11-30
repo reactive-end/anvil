@@ -1,6 +1,13 @@
 //! Pure-Rust isolated JavaScript Code Mode sandbox built on `boa_engine`.
 //! Allows LLMs to compose multi-step read-only/allowlisted tool calls inside strict call, loop,
-//! recursion, timeout, and output budgets without flooding the prompt context window.
+//! recursion, timeout, memory, and output budgets without flooding the prompt context window.
+//! A host binary that registers itself with [`use_worker_process`] runs each script in a child
+//! process (see `worker`); otherwise scripts run on a thread of the caller's process.
+
+mod limits;
+mod worker;
+
+pub use worker::{WORKER_ARG, use_worker_process, worker_main};
 
 use std::cell::RefCell;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -29,6 +36,14 @@ pub struct CodeModePolicy {
     pub max_recursion: usize,
     pub timeout_ms: u64,
     pub max_output_bytes: usize,
+    /// Address-space cap of the worker process, in MiB (`0`: none). Enforced on Unix when scripts
+    /// run in a worker; Windows and in-process runs rely on the timeout.
+    #[serde(default = "default_max_memory_mb")]
+    pub max_memory_mb: u64,
+}
+
+fn default_max_memory_mb() -> u64 {
+    1024
 }
 
 impl Default for CodeModePolicy {
@@ -39,6 +54,7 @@ impl Default for CodeModePolicy {
             max_recursion: 128,
             timeout_ms: 5_000,
             max_output_bytes: 8_192,
+            max_memory_mb: default_max_memory_mb(),
         }
     }
 }
@@ -91,7 +107,8 @@ impl Drop for BridgeResetGuard {
     }
 }
 
-/// Executes `script` inside a zero-FS, zero-network Boa JS sandbox exposing only `allowed_tools`.
+/// Executes `script` inside a zero-FS, zero-network Boa JS sandbox exposing only `allowed_tools`,
+/// in a worker process when one is registered ([`use_worker_process`]).
 pub fn execute_script(
     script: &str,
     allowed_tools: &[&str],
@@ -101,6 +118,21 @@ pub fn execute_script(
     if script.trim().is_empty() {
         bail!("Code Mode script cannot be empty");
     }
+    match worker::worker_program() {
+        Some(program) => {
+            worker::execute_in_worker(program, script, allowed_tools, dispatcher, policy)
+        }
+        None => execute_in_process(script, allowed_tools, dispatcher, policy),
+    }
+}
+
+/// Runs `script` on a VM thread of this process; the calling thread serves its tool calls.
+pub(crate) fn execute_in_process(
+    script: &str,
+    allowed_tools: &[&str],
+    dispatcher: &mut dyn ToolDispatcher,
+    policy: &CodeModePolicy,
+) -> Result<CodeModeResult> {
     let (req_tx, req_rx) = mpsc::channel::<VmMessage>();
     let (resp_tx, resp_rx) = mpsc::channel::<Result<Value>>();
     let tools: Vec<String> = allowed_tools.iter().map(|s| (*s).to_owned()).collect();
@@ -110,7 +142,8 @@ pub fn execute_script(
 
     // Detached so the caller returns at the deadline; the VM itself also checks the deadline every
     // few thousand instructions (`evaluate_until`), so the thread ends shortly after instead of
-    // computing on. A single long native call (a huge `Array.from`) is not interruptible.
+    // computing on. A single long native call (a huge `Array.from`) is not interruptible here,
+    // which is why a registered worker process runs scripts instead (killed at the deadline).
     thread::Builder::new()
         .name("anvil-codemode-vm".to_owned())
         .spawn(move || {

@@ -1,0 +1,13 @@
+{
+  "entry_id": "01M8NFMVXKD5RJCK5Z1BGPB3F6",
+  "task_id": "T-103",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "The ratchet e2e fixture now uses a module without exports, so its console.log trips only the promoted no-console-log rule and not the new built-in no-debug-helpers.",
+  "evidence": "cargo test --workspace: 128 suites, only hooks_ratchet_and_doctor_e2e failed (built-in rule blocked its fixture); after the fixture fix it passes 11/11",
+  "files_touched": [
+    "crates/anvil-cli/tests/hooks_ratchet_and_doctor_e2e.rs"
+  ],
+  "timestamp": "2026-11-30T05:43:05.429811300Z"
+}

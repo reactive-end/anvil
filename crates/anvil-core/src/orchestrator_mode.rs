@@ -14,7 +14,7 @@ mod overlap;
 
 pub use overlap::overlapping_entry;
 
-const LOCK_TIMEOUT_MS: u64 = 2_000;
+const LOCK_TIMEOUT_MS: u64 = crate::fs_util::STATE_LOCK_TIMEOUT_MS;
 const SCOPE_TTL_MINUTES: i64 = 120;
 /// How long a started executor counts as starting before its own transcript shows up.
 const SPAWN_TTL_MINUTES: i64 = 10;

@@ -12,6 +12,8 @@ use super::log_hook_error;
 
 const STATE_FILE: &str = ".harness/.state/search-cascade.json";
 const LOCK_FILE: &str = ".harness/.state/search-cascade.lock";
+/// Per-turn state on the hook's hot path: rather than stall the tool call, a write that cannot
+/// get the lock in time is skipped (the next search is checked again).
 const LOCK_TIMEOUT_MS: u64 = 500;
 
 /// Keys (`session:agent`) of the agents that consulted the graph or docs this turn.

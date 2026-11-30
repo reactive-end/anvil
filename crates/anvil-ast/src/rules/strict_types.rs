@@ -52,6 +52,7 @@ pub fn check_php_strict_types(root: Node<'_>, state: &mut RuleState<'_>) {
         file: state.file.to_owned(),
         line: tag_line,
         column: 1,
+        end_line: None,
         message: "PHP file is missing mandatory `declare(strict_types=1);` header".to_owned(),
         suggestion: Some("Add `declare(strict_types=1);` immediately after `<?php`".to_owned()),
     });
@@ -101,6 +102,7 @@ fn check_ts_any(node: Node<'_>, state: &mut RuleState<'_>) {
         file: state.file.to_owned(),
         line,
         column: col,
+        end_line: None,
         message: "Explicit `any` type weakens TypeScript type safety".to_owned(),
         suggestion: Some(
             "Use `unknown` with type narrowing or a concrete interface/generic".to_owned(),
@@ -129,6 +131,7 @@ fn check_dart_dynamic(node: Node<'_>, state: &mut RuleState<'_>) {
         file: state.file.to_owned(),
         line,
         column: col,
+        end_line: None,
         message: "Avoid explicit `dynamic` type in Dart; prefer `Object?` or concrete types"
             .to_owned(),
         suggestion: Some("Replace `dynamic` with `Object?` or a typed model".to_owned()),

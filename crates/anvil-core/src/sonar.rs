@@ -109,6 +109,7 @@ pub fn check_cognitive_complexity(
                 file: rel_path.to_owned(),
                 line: u32::try_from(start_idx + 1).unwrap_or(1),
                 column: 1,
+                end_line: None,
                 message: format!(
                     "function `{name}` cognitive complexity {score} exceeds Sonar limit {max_complexity}"
                 ),

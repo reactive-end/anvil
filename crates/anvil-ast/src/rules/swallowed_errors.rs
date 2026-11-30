@@ -7,10 +7,10 @@
 //! the error is flagged too: the failure becomes a normal-looking value. A handler that logs,
 //! rethrows, builds its fallback from the error, or does anything else is left alone.
 
-use anvil_core::traits::{Diagnostic, Language, Severity};
+use anvil_core::traits::Language;
 use tree_sitter::Node;
 
-use super::{RuleState, has_anvil_allow, is_comment_kind};
+use super::{Finding, RuleState, is_comment_kind, report_error};
 
 /// Rule id; reported only on lines the pending change adds (see `rules::retain_new_code_findings`).
 pub const RULE: &str = "no-swallowed-errors";
@@ -33,22 +33,13 @@ pub fn check_node(node: Node<'_>, state: &mut RuleState<'_>) {
     if !swallowed {
         return;
     }
-    let line = node.start_position().row as u32 + 1;
-    if has_anvil_allow(state, line, RULE) {
-        return;
-    }
-    state.diagnostics.push(Diagnostic {
-        rule: RULE.to_owned(),
-        severity: Severity::Error,
-        file: state.file.to_owned(),
-        line,
-        column: node.start_position().column as u32 + 1,
+    let finding = Finding {
+        rule: RULE,
+        end_line: Some(node.end_position().row as u32 + 1),
         message: "Error handler drops the error silently".to_owned(),
-        suggestion: Some(
-            "Handle it (recover, return a fallback), log it, or let it propagate; if ignoring is the contract, catch the narrowest error and add `anvil-allow(no-swallowed-errors): <reason> [<ref>]`"
-                .to_owned(),
-        ),
-    });
+        suggestion: "Handle it (recover, return a fallback), log it, or let it propagate; if ignoring is the contract, catch the narrowest error and add `anvil-allow(no-swallowed-errors): <reason> [<ref>]`",
+    };
+    report_error(node, state, finding);
 }
 
 /// `true` when the block has no statements, comments aside.
@@ -224,31 +215,46 @@ mod tests {
     }
 
     #[test]
-    fn only_findings_on_added_lines_survive_the_new_code_filter() {
-        use anvil_core::git::AddedLines;
+    fn only_findings_the_change_touches_survive_the_new_code_filter() {
+        use anvil_core::git::LineChanges;
         use anvil_core::traits::{Diagnostic, Severity};
 
-        let finding = |rule: &str, line: u32| Diagnostic {
+        let finding = |rule: &str, line: u32, end_line: Option<u32>| Diagnostic {
             rule: rule.to_owned(),
             severity: Severity::Error,
             file: "src/a.ts".to_owned(),
             line,
             column: 1,
+            end_line,
             message: String::new(),
             suggestion: None,
         };
-        let all =
-            vec![finding(super::RULE, 3), finding(super::RULE, 9), finding("no-todo-comments", 9)];
-        let mut added = AddedLines::default();
-        added.insert("src/a.ts".to_owned(), vec![(2, 4)]);
+        let all = vec![
+            finding(super::RULE, 3, None),
+            finding(super::RULE, 9, None),
+            finding("no-todo-comments", 9, None),
+            finding(super::RULE, 12, Some(14)),
+            finding(super::RULE, 20, Some(22)),
+        ];
+        let mut changes = LineChanges::default();
+        changes.added.insert("src/a.ts".to_owned(), vec![(2, 4)]);
+        // Lines removed after line 12 (inside 12..=14) and after line 22 (past the handler's end).
+        changes.removed_at.insert("src/a.ts".to_owned(), vec![12, 22]);
 
         let mut kept = all.clone();
-        crate::rules::retain_new_code_findings(r"src\a.ts", &mut kept, Some(&added));
+        crate::rules::retain_new_code_findings(r"src\a.ts", &mut kept, Some(&changes));
         let lines: Vec<(String, u32)> = kept.iter().map(|d| (d.rule.clone(), d.line)).collect();
-        assert_eq!(lines, vec![(super::RULE.to_owned(), 3), ("no-todo-comments".to_owned(), 9)]);
+        assert_eq!(
+            lines,
+            vec![
+                (super::RULE.to_owned(), 3),
+                ("no-todo-comments".to_owned(), 9),
+                (super::RULE.to_owned(), 12)
+            ]
+        );
 
         let mut unknown = all.clone();
         crate::rules::retain_new_code_findings("src/a.ts", &mut unknown, None);
-        assert_eq!(unknown.len(), 3, "unknown added lines keep every finding");
+        assert_eq!(unknown.len(), 5, "unknown changes keep every finding");
     }
 }

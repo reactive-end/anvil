@@ -86,6 +86,7 @@ pub(crate) fn push_diag(
         file: file.to_owned(),
         line: pos.0,
         column: pos.1.max(1),
+        end_line: None,
         message,
         suggestion: suggestion.map(str::to_owned),
     });

@@ -1,0 +1,17 @@
+{
+  "entry_id": "01M8NEVZKSPTXP2Y7Q3NKNARS0",
+  "task_id": "T-104",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Slop benchmark now covers Kotlin, Dart and GDScript (13 new cases). The extension revealed and fixed: GDScript `breakpoint` (no-debug-helpers) and `@warning_ignore` (no-escape-hatches) were not reported, and Dart `print()` in lib/ plus `debugger()` now count as debugging leftovers.",
+  "evidence": "slop_bench: 62 cases, 22 clean, 0 missed, 0 false+, 0 known gaps; cargo test -p anvil-ast: pass (Dart debug test); clippy -p anvil-ast -p anvil-cli --all-targets -D warnings: ok; fmt ok",
+  "files_touched": [
+    ".harness/docs/anvil-ast/godot/overview.md",
+    ".harness/docs/anvil-ast/rules/overview.md",
+    "crates/anvil-ast/src/godot/gdscript/rules.rs",
+    "crates/anvil-ast/src/rules/debug_helpers.rs",
+    "crates/anvil-cli/slop_bench"
+  ],
+  "timestamp": "2026-11-30T05:29:30.013406900Z"
+}

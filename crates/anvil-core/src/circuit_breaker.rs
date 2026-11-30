@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::fs_util::{atomic_write, with_file_lock};
 
-const LOCK_TIMEOUT_MS: u64 = 2_000;
+const LOCK_TIMEOUT_MS: u64 = crate::fs_util::STATE_LOCK_TIMEOUT_MS;
 
 /// State of the circuit breaker persisted in `.harness/.state/circuit.json`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

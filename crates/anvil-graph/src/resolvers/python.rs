@@ -48,8 +48,7 @@ pub fn resolve_python_import(
         for _ in 1..dots {
             dir = dir.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
         }
-        let stem = join_normalized(dir, &mod_rel);
-        return probe_python_file(&stem, graph);
+        return probe_relative_module(dir, &mod_rel, graph);
     }
 
     if let Some(found) = probe_python_file(&mod_rel, graph) {
@@ -57,6 +56,20 @@ pub fn resolve_python_import(
     }
     let src_stem = join_normalized("src", &mod_rel);
     probe_python_file(&src_stem, graph)
+}
+
+/// Probes `package_dir/mod_rel`, then each enclosing package up to `package_dir` itself: importing
+/// `.a.b` runs `a/__init__.py` (and the package's own `__init__.py`) first, and `from . import x`
+/// names a package attribute when `x` is no submodule.
+fn probe_relative_module(package_dir: &str, mod_rel: &str, graph: &CodeGraph) -> Option<String> {
+    let mut segments: Vec<&str> = mod_rel.split('/').filter(|s| !s.is_empty()).collect();
+    loop {
+        let stem = join_normalized(package_dir, &segments.join("/"));
+        if let Some(found) = probe_python_file(&stem, graph) {
+            return Some(found);
+        }
+        segments.pop()?;
+    }
 }
 
 fn probe_python_file(stem: &str, graph: &CodeGraph) -> Option<String> {

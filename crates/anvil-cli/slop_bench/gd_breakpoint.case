@@ -1,0 +1,27 @@
+# A GDScript `breakpoint` left after debugging.
+@@ before project.godot
+config_version=5
+
+[application]
+config/name="bench"
+@@ before scripts/score.gd
+extends Node
+
+
+func total(items: Array[int]) -> int:
+	var sum: int = 0
+	for item in items:
+		sum += item
+	return sum
+@@ after scripts/score.gd
+extends Node
+
+
+func total(items: Array[int]) -> int:
+	var sum: int = 0
+	breakpoint
+	for item in items:
+		sum += item
+	return sum
+@@ expect
+error no-debug-helpers scripts/score.gd

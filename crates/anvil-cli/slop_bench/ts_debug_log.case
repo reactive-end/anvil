@@ -23,5 +23,4 @@ export function total(items: number[]): number {
   return sum;
 }
 @@ expect
-@@ known-gap
 error no-debug-helpers src/math.ts

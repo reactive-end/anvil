@@ -15,7 +15,7 @@ use crate::ledger::{start_task_as, task_dir};
 use crate::model::{TaskMeta, TaskStatus};
 use crate::{atomic_write_json, read_json_file};
 
-pub(crate) const ACTIVE_TASK_LOCK_TIMEOUT_MS: u64 = 2000;
+pub(crate) const ACTIVE_TASK_LOCK_TIMEOUT_MS: u64 = anvil_core::fs_util::STATE_LOCK_TIMEOUT_MS;
 
 /// Local ephemeral tracking state stored at `.harness/.state/active-task.json` (gitignored).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 101,
-  "updated_at": "2026-11-30T00:05:27.665782800Z",
+  "task_count": 106,
+  "updated_at": "2026-11-30T05:47:02.590201Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -1877,6 +1877,101 @@
       "progress_file": ".harness/tasks/T-101/progress.md",
       "created_at": "2026-11-29T23:37:29.538165800Z",
       "updated_at": "2026-11-29T23:41:47.564121500Z"
+    },
+    {
+      "task_id": "T-102",
+      "request": "Resolve Rust use super::*, Python from . import x, Kotlin wildcard imports and nested tsconfig files",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Graph resolvers now follow Rust use super::*/crate::* (inline-module aware), Python from . import x (submodule, else package), Kotlin import pkg.* (every package file; the extractor used to drop the .*), and per-app tsconfig.json scopes with paths anchored to their config.",
+      "evidence": "cargo test -p anvil-graph -p anvil-ast: all pass (resolver_gaps 6 new, Kotlin case failed before the extractor fix); clippy -p anvil-graph -p anvil-ast --all-targets -D warnings: ok; cargo fmt --check: ok; anvil check --tier 0: PASS; anvil docs check: no errors",
+      "entry_count": 4,
+      "files_count": 13,
+      "progress_file": ".harness/tasks/T-102/progress.md",
+      "created_at": "2026-11-30T05:08:25.252047700Z",
+      "updated_at": "2026-11-30T05:15:41.598974600Z"
+    },
+    {
+      "task_id": "T-103",
+      "request": "Catch catches emptied by deletion, debug console.log in TS modules, and commented-out code",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "The three new-code rules report through one rules::report_error helper; dogfooding the new binary on this change had flagged their copied reporting blocks as duplication:new-code.",
+      "evidence": "target/debug/anvil check --tier 0: PASS (was 2 duplication errors); cargo test -p anvil-ast and -p anvil-cli: 332 passed, 0 failed; clippy -p anvil-ast -D warnings: ok",
+      "entry_count": 5,
+      "files_count": 13,
+      "progress_file": ".harness/tasks/T-103/progress.md",
+      "created_at": "2026-11-30T05:15:57.831520900Z",
+      "updated_at": "2026-11-30T05:47:02.590201Z"
+    },
+    {
+      "task_id": "T-104",
+      "request": "Extend the slop benchmark to Kotlin, Dart and GDScript",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Slop benchmark now covers Kotlin, Dart and GDScript (13 new cases). The extension revealed and fixed: GDScript `breakpoint` (no-debug-helpers) and `@warning_ignore` (no-escape-hatches) were not reported, and Dart `print()` in lib/ plus `debugger()` now count as debugging leftovers.",
+      "evidence": "slop_bench: 62 cases, 22 clean, 0 missed, 0 false+, 0 known gaps; cargo test -p anvil-ast: pass (Dart debug test); clippy -p anvil-ast -p anvil-cli --all-targets -D warnings: ok; fmt ok",
+      "entry_count": 3,
+      "files_count": 5,
+      "progress_file": ".harness/tasks/T-104/progress.md",
+      "created_at": "2026-11-30T05:25:29.952596800Z",
+      "updated_at": "2026-11-30T05:29:30.013406900Z"
+    },
+    {
+      "task_id": "T-105",
+      "request": "Give every lock on state that must not be lost the same 10 s wait",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Locks on state that must not be lost (stats, circuit breaker, orchestrator and safe mode, active task, task ids, inbox, the PostToolUse graph update) now share fs_util::STATE_LOCK_TIMEOUT_MS = 10 s instead of 2-5 s; best-effort caches and per-turn hook state keep short waits, documented as skipping their write.",
+      "evidence": "fs_util_tests: state_writers_outwait_a_lock_held_for_seconds (2.5 s holder) passes; cargo test -p anvil-core -p anvil-tasks -p anvil-adapters: pass; clippy -p anvil-core -p anvil-tasks -p anvil-adapters -p anvil-cli --all-targets -D warnings: ok",
+      "entry_count": 3,
+      "files_count": 14,
+      "progress_file": ".harness/tasks/T-105/progress.md",
+      "created_at": "2026-11-30T05:29:39.688030200Z",
+      "updated_at": "2026-11-30T05:31:45.244451200Z"
+    },
+    {
+      "task_id": "T-106",
+      "request": "Run Code Mode scripts in a worker process with an OS memory cap and kill it at the deadline",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Code Mode scripts run in a worker process of the anvil binary (anvil __codemode-worker, line-JSON protocol, tool calls served by the host); the host kills the worker at the deadline, so an uninterruptible native call no longer keeps the MCP server busy, and on Unix the worker caps its address space (RLIMIT_AS via rustix, max_memory_mb default 1024) so a memory bomb dies alone. Windows has no hard cap: a Job Object needs unsafe FFI, which the workspace forbids.",
+      "evidence": "cargo test -p anvil-cli --test codemode_worker: 3 passed on Windows (Linux-only memory-cap test not run locally); cargo test -p anvil-codemode -p anvil-mcp: pass; clippy -p anvil-codemode -p anvil-cli --all-targets -D warnings: ok; clippy -p anvil-codemode --target x86_64-unknown-linux-gnu: ok",
+      "entry_count": 3,
+      "files_count": 8,
+      "progress_file": ".harness/tasks/T-106/progress.md",
+      "created_at": "2026-11-30T05:32:43.713137700Z",
+      "updated_at": "2026-11-30T05:39:16.678640Z"
     }
   ]
 }

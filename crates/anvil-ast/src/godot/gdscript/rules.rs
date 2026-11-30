@@ -13,6 +13,8 @@ pub(super) fn run_all_rules(ctx: &mut GdContext<'_>) {
             continue;
         }
         check_tabs_only(ctx, line);
+        check_breakpoint(ctx, line);
+        check_warning_ignore(ctx, line);
         check_godot3_syntax(ctx, line);
         check_var_and_velocity(ctx, line);
 
@@ -53,6 +55,52 @@ pub(super) fn check_tabs_only(ctx: &mut GdContext<'_>, line: &GdLine<'_>) {
         (line.line, 1),
         "GDScript indentation should use tabs instead of leading spaces".to_owned(),
         Some("Replace leading spaces with tab characters"),
+    );
+}
+
+/// `breakpoint` halts the game in the editor's debugger: a leftover once debugging is done.
+pub(super) fn check_breakpoint(ctx: &mut GdContext<'_>, line: &GdLine<'_>) {
+    let stmt = line.code.trim().trim_end_matches(';').trim_end();
+    if stmt != "breakpoint" {
+        return;
+    }
+    if has_godot_allow(&ctx.comments, line.line, crate::rules::debug_helpers::RULE, ctx.config) {
+        return;
+    }
+    let col = (line.code.len() - line.code.trim_start().len() + 1) as u32;
+    push_diag(
+        &mut ctx.diagnostics,
+        crate::rules::debug_helpers::RULE,
+        Severity::Error,
+        ctx.file,
+        (line.line, col),
+        "Debugging leftover `breakpoint` added".to_owned(),
+        Some(
+            "Remove it; if the stop is the contract, add `# anvil-allow(no-debug-helpers): <reason> [<ref>]`",
+        ),
+    );
+}
+
+/// `@warning_ignore(...)` (and `@warning_ignore_start`) silences the GDScript analyzer.
+pub(super) fn check_warning_ignore(ctx: &mut GdContext<'_>, line: &GdLine<'_>) {
+    let Some(at) = line.code.find("@warning_ignore") else {
+        return;
+    };
+    let tail = &line.code[at + "@warning_ignore".len()..];
+    if !(tail.starts_with('(') || tail.starts_with("_start")) {
+        return;
+    }
+    if has_godot_allow(&ctx.comments, line.line, "no-warning-ignore", ctx.config) {
+        return;
+    }
+    push_diag(
+        &mut ctx.diagnostics,
+        "no-escape-hatches",
+        Severity::Error,
+        ctx.file,
+        (line.line, at as u32 + 1),
+        "Disallowed escape hatch `@warning_ignore` without structured anvil-allow".to_owned(),
+        Some("Fix the underlying issue or document with `anvil-allow(<rule>): <reason> [<ref>]`"),
     );
 }
 
