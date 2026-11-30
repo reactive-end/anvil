@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 
 use anvil_core::stats::estimate_tokens;
+use anvil_core::traits::SymbolKind;
 use serde::{Deserialize, Serialize};
 
 use crate::model::{CodeGraph, GraphEdgeKind, GraphNode, NodeId, NodeKind};
@@ -124,7 +125,26 @@ fn build_file_outline(graph: &CodeGraph, rel_path: &str, file_nid: NodeId) -> Fi
     FileOutline { file: rel_path.to_owned(), symbols, routes }
 }
 
+/// Files with at most this many symbols list every one, private helpers and constructors
+/// included; larger files list their exported surface.
+const FULL_OUTLINE_SYMBOLS: usize = 40;
+
 fn select_outline_symbols<'a>(all_syms: &[&'a GraphNode]) -> Vec<&'a GraphNode> {
+    if all_syms.len() <= FULL_OUTLINE_SYMBOLS {
+        // Private functions and methods, never a function's local variables.
+        return all_syms
+            .iter()
+            .copied()
+            .filter(|n| {
+                n.exported
+                    || !matches!(
+                        n.symbol_kind,
+                        Some(SymbolKind::Variable | SymbolKind::Constant | SymbolKind::Unknown)
+                            | None
+                    )
+            })
+            .collect();
+    }
     let exported: Vec<&GraphNode> = all_syms.iter().copied().filter(|n| n.exported).collect();
     if !exported.is_empty() {
         return exported;

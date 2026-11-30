@@ -8,6 +8,7 @@ pub mod http_route;
 pub mod kotlin;
 pub mod php;
 pub mod python;
+mod python_types;
 pub mod rust;
 pub mod typescript;
 
@@ -198,6 +199,8 @@ fn dispatch_extractor(node: Node<'_>, state: &mut ExtractState<'_>) {
         Language::GdScript
         | Language::GodotScene
         | Language::GdShader
+        | Language::Terraform
+        | Language::Shell
         | Language::Json
         | Language::Yaml
         | Language::Markdown

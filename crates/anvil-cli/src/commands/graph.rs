@@ -127,15 +127,24 @@ fn cmd_explain(root: &Path, config: AnvilConfig, target: &str) -> Result<()> {
         "{} ({}:{}) kind={:?} community={:?} god_node={}",
         exp.node.label, exp.node.file, exp.node.line, exp.node.kind, exp.community, exp.is_god_node
     );
-    println!("incoming ({}):", exp.incoming.len());
-    for edge in exp.incoming.iter().take(20) {
-        println!("  <- [{:?}@L{}] {} ({})", edge.kind, edge.line, edge.node_id, edge.file);
-    }
-    println!("outgoing ({}):", exp.outgoing.len());
-    for edge in exp.outgoing.iter().take(20) {
-        println!("  -> [{:?}@L{}] {} ({})", edge.kind, edge.line, edge.node_id, edge.file);
-    }
+    print_neighbors("incoming", "<-", &exp.incoming);
+    print_neighbors("outgoing", "->", &exp.outgoing);
     Ok(())
+}
+
+/// How many neighbors of each direction `explain` prints; dependencies sort first.
+const EXPLAIN_LIMIT: usize = 80;
+
+fn print_neighbors(title: &str, arrow: &str, edges: &[anvil_graph::query::NeighborEdge]) {
+    println!("{title} ({}):", edges.len());
+    for edge in edges.iter().take(EXPLAIN_LIMIT) {
+        let via = edge.via.as_deref().map(|v| format!(" via {v}")).unwrap_or_default();
+        let file = if edge.file.is_empty() { String::new() } else { format!(" ({})", edge.file) };
+        println!("  {arrow} [{:?}@L{}] {}{file}{via}", edge.kind, edge.line, edge.node_id);
+    }
+    if edges.len() > EXPLAIN_LIMIT {
+        println!("  ... {} more", edges.len() - EXPLAIN_LIMIT);
+    }
 }
 
 fn cmd_report(root: &Path, config: AnvilConfig, html: Option<&Path>) -> Result<()> {

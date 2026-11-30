@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 110,
-  "updated_at": "2026-11-30T15:08:51.519641200Z",
+  "task_count": 111,
+  "updated_at": "2026-11-30T15:58:25.213060800Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2048,6 +2048,24 @@
       "progress_file": ".harness/tasks/T-110/progress.md",
       "created_at": "2026-11-30T15:05:56.183479500Z",
       "updated_at": "2026-11-30T15:08:51.519641200Z"
+    },
+    {
+      "task_id": "T-111",
+      "request": "Anvil graph beats graphify: Python cross-package imports, typed method calls, Terraform and shell",
+      "status": "in_progress",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Python: PYTHONPATH-root module index, calls attributed to methods and resolved through typed receivers (self attrs, locals, params, factories with union return types, base classes), no guesses for unknown receivers. Terraform (.tf/.tfvars/.hcl) and shell/PowerShell analyzers + resolvers. explain aggregates member edges, no 20 cap; outline lists all members of small files; search: stopwords, stem matching, test penalty; impact ignores same-file edges. New tests python_types_an...",
+      "entry_count": 2,
+      "files_count": 21,
+      "progress_file": ".harness/tasks/T-111/progress.md",
+      "created_at": "2026-11-30T15:39:46.581472600Z",
+      "updated_at": "2026-11-30T15:58:25.213060800Z"
     }
   ]
 }

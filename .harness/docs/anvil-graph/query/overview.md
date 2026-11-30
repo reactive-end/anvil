@@ -4,12 +4,13 @@ title: query
 description: "6 source files, 21 exported symbols."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:12.380Z"
+  by: anvil/0.9.0
+  at: "2026-11-30T16:16:26.057Z"
 x-anvil-paths:
   - crates/anvil-graph/src/query/**
   - crates/anvil-graph/src/query.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: a92014c694ec
+x-anvil-synced-digest: 4667c88b3ee41ca6
 ---
 # query
 
@@ -26,8 +27,8 @@ _What this module is responsible for, and what it is not._
 <!-- anvil:outline:start -->
 - `class` `QueryHit` - `crates/anvil-graph/src/query.rs:22`
 - `function` `query` - `crates/anvil-graph/src/query.rs:39`
-- `function` `resolve_target_node` - `crates/anvil-graph/src/query.rs:163`
-- `function` `symbol_kind_str` - `crates/anvil-graph/src/query.rs:227`
+- `function` `resolve_target_node` - `crates/anvil-graph/src/query.rs:174`
+- `function` `symbol_kind_str` - `crates/anvil-graph/src/query.rs:286`
 - `function` `enclosing_symbol` - `crates/anvil-graph/src/query/enclosing.rs:11`
 - `function` `symbol_label` - `crates/anvil-graph/src/query/enclosing.rs:21`
 - `function` `annotate_grep_report` - `crates/anvil-graph/src/query/enclosing.rs:38`

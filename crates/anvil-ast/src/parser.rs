@@ -27,6 +27,8 @@ pub fn language_for(lang: Language) -> Option<TsLanguage> {
         Language::GdScript
         | Language::GodotScene
         | Language::GdShader
+        | Language::Terraform
+        | Language::Shell
         | Language::Json
         | Language::Yaml
         | Language::Markdown

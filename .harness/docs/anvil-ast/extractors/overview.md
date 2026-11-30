@@ -4,13 +4,13 @@ title: extractors
 description: "17 source files, 56 exported symbols."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-30T05:15:19.917Z"
+  by: anvil/0.9.0
+  at: "2026-11-30T16:16:25.863Z"
 x-anvil-paths:
   - crates/anvil-ast/src/extractors/**
   - crates/anvil-ast/src/extractors.rs
-x-anvil-synced-commit: 45c495f234c7
-x-anvil-synced-digest: 0349f88ba1335698
+x-anvil-synced-commit: a92014c694ec
+x-anvil-synced-digest: 6ffcb51d902c00b4
 ---
 # extractors
 
@@ -74,16 +74,21 @@ names import targets as written; turning them into graph nodes is the resolvers'
 - `function` `extract_chain_prefix_and_controller` - `crates/anvil-ast/src/extractors/php/laravel/routes.rs:220`
 - `function` `is_laravel_api_route_file` - `crates/anvil-ast/src/extractors/php/laravel/routes.rs:265`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/python.rs:10`
+- `function` `enclosing_class` - `crates/anvil-ast/src/extractors/python_types.rs:13`
+- `function` `enclosing_class_name` - `crates/anvil-ast/src/extractors/python_types.rs:25`
+- `function` `enclosing_function` - `crates/anvil-ast/src/extractors/python_types.rs:31`
+- `function` `class_bases` - `crates/anvil-ast/src/extractors/python_types.rs:51`
+- `function` `annotation_type` - `crates/anvil-ast/src/extractors/python_types.rs:64`
+- `function` `value_type` - `crates/anvil-ast/src/extractors/python_types.rs:75`
+- `function` `local_type` - `crates/anvil-ast/src/extractors/python_types.rs:107`
+- `class` `ClassAttribute` - `crates/anvil-ast/src/extractors/python_types.rs:185`
+- `function` `class_attributes` - `crates/anvil-ast/src/extractors/python_types.rs:192`
+- `function` `return_type` - `crates/anvil-ast/src/extractors/python_types.rs:244`
+- `function` `typed_callee` - `crates/anvil-ast/src/extractors/python_types.rs:278`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/rust.rs:9`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/typescript.rs:14`
 - `function` `clean_callee` - `crates/anvil-ast/src/extractors/typescript/calls.rs:9`
-- `function` `collect_decorators` - `crates/anvil-ast/src/extractors/typescript/frameworks.rs:9`
-- `function` `classify_class_decorators` - `crates/anvil-ast/src/extractors/typescript/frameworks.rs:30`
-- `function` `find_object_string` - `crates/anvil-ast/src/extractors/typescript/frameworks.rs:142`
-- `function` `extract_class_heritage` - `crates/anvil-ast/src/extractors/typescript/frameworks.rs:190`
-- `function` `extract_di_params` - `crates/anvil-ast/src/extractors/typescript/frameworks.rs:218`
-- `function` `extract_http_call` - `crates/anvil-ast/src/extractors/typescript/http_calls.rs:10`
-- `function` `extract_method_routes` - `crates/anvil-ast/src/extractors/typescript/nest_routes.rs:12`
+- ... and 7 more exported symbols
 <!-- anvil:outline:end -->
 
 ## Invariants
@@ -92,6 +97,18 @@ Import targets keep what resolution needs:
 
 - Python `from . import a, b` emits `.a` and `.b` (each may be a submodule), other
   `from X import ...` statements emit `X`.
+- Python calls carry their caller (`Class.method`) and, when the receiver's type is known, a
+  typed target (`python_types`): `self.x.m()` becomes `Class.x.m`, `super().m()` the first
+  base's `m`, a local or module variable built by `Foo(...)`, annotated, or a typed parameter
+  becomes `Foo.m`, one built by `build(...)` becomes `build().m`. Classes record their bases in
+  the signature (`class Foo(A, B)`), functions `def f(params) -> T` (inferred from
+  `return Foo(...)` statements, `A | B` for several), and typed attributes become `Variable`
+  symbols `Class.attr` with signature `attr: Type` or `attr: factory()`.
+- Terraform (`.tf`, `.tfvars`, `.hcl`) and shell (`.sh`, `.bash`, `.zsh`, `.ps1`) are read by
+  the hand-written `infra` analyzers: blocks become symbols (`aws_instance.this`,
+  `module.server`, `var.x`, `local.x`, `output.x`), references become `tf:` calls, local module
+  sources `tfdir:` imports; script functions become symbols, sourced or run files `script:`
+  edges, `cd`/`-chdir` folders `dir:` imports.
 - Kotlin `import pkg.*` keeps its `.*`.
 - Rust `use` paths inside inline `mod name { ... }` blocks are rewritten relative to the file's
   own module: the `super`s an inline module consumes become `self`, and `use super::*` in

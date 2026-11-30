@@ -153,7 +153,7 @@ fn outline_returns_compact_signatures_for_file_and_dir_within_budget() {
     assert_eq!(single.files_total, 1);
     assert_eq!(single.files.len(), 1);
     assert!(!single.truncated);
-    assert!(single.estimated_tokens_saved > 0);
+    assert!(single.files[0].symbols.iter().any(|s| s.name == "findOne"), "small files list their methods");
     assert!(single.files[0].routes.iter().any(|r| r.contains("GET /orders/:param")));
     let json_single = serde_json::to_string(&single).expect("serialize");
     assert!(!json_single.contains("should_not_appear_in_outline"));
