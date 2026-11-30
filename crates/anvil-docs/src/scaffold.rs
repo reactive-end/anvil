@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use anvil_graph::model::{CodeGraph, NodeKind};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::bundle::Bundle;
 use crate::create::NewConcept;
@@ -24,6 +24,8 @@ pub struct ModulePlan {
     pub module: String,
     /// Repo-relative glob of the module code.
     pub glob: String,
+    /// Repo-relative module root files kept next to the folder (Rust's `config.rs` beside `config/`).
+    pub roots: Vec<String>,
     pub files: usize,
     pub exported: usize,
     /// Layer directories found inside the module with their file counts.
@@ -41,7 +43,7 @@ impl ModulePlan {
         }
         NewConcept {
             module: self.module.clone(),
-            paths: vec![self.glob.clone()],
+            paths: std::iter::once(&self.glob).chain(&self.roots).cloned().collect(),
             title: None,
             description: Some(description),
             responsibilities: self
@@ -100,11 +102,17 @@ struct Group {
     dir: String,
     files: Vec<String>,
     shallow: bool,
+    /// Files right inside the package's source root, kept only when the package has no module folder.
+    package: bool,
+    /// Module root files outside `dir`.
+    roots: Vec<String>,
 }
 
 /// Plans a concept for every module of `bundle` found in `graph`. `depth` counts levels below the
 /// project root, where containers (`crates/`, `packages/`) and source roots (`src/`) are not levels;
-/// by default packages are modules when the repository has any, else the folders under `src/`.
+/// by default packages are modules when the repository has any, else the folders under `src/`. A
+/// module root file next to its folder (Rust's `config.rs` beside `config/`) belongs to that module,
+/// and a package without module folders is one module named after the package.
 pub fn plan(graph: &CodeGraph, bundle: &Bundle, depth: Option<usize>) -> Vec<ModulePlan> {
     let prefix =
         if bundle.code_root.is_empty() { String::new() } else { format!("{}/", bundle.code_root) };
@@ -125,9 +133,26 @@ pub fn plan(graph: &CodeGraph, bundle: &Bundle, depth: Option<usize>) -> Vec<Mod
         placed.push((file, level));
     }
     let wanted = depth.unwrap_or(if any_packaged { 2 } else { 1 }).max(1);
+    let package = package_name(bundle);
     for (file, level) in &placed {
-        assign(&mut groups, file, level, wanted);
+        assign(&mut groups, file, level, wanted, &package);
     }
+    drop_covered(&mut groups);
+    attach_module_roots(&mut groups, &files);
+    let exported = exported_per_file(graph);
+    groups.into_iter().map(|(module, group)| finish(bundle, module, &group, &exported)).collect()
+}
+
+/// Name of the module holding a package's own files: the last folder of the bundle's code root, or
+/// the project for a root bundle.
+fn package_name(bundle: &Bundle) -> String {
+    let last = bundle.code_root.rsplit('/').next().filter(|s| !s.is_empty());
+    safe_segment(last.unwrap_or(&bundle.project))
+}
+
+/// Keeps the most specific modules: a shallow group gives way to the modules below it, and the
+/// package's own files to any module folder.
+fn drop_covered(groups: &mut BTreeMap<String, Group>) {
     let shallow: Vec<String> =
         groups.iter().filter(|(_, g)| g.shallow).map(|(k, _)| k.clone()).collect();
     for key in shallow {
@@ -135,13 +160,43 @@ pub fn plan(graph: &CodeGraph, bundle: &Bundle, depth: Option<usize>) -> Vec<Mod
             groups.remove(&key);
         }
     }
-    let exported = exported_per_file(graph);
-    groups.into_iter().map(|(module, group)| finish(bundle, module, &group, &exported)).collect()
+    if groups.values().any(|g| !g.package) {
+        groups.retain(|_, g| !g.package);
+    }
 }
 
-fn assign(groups: &mut BTreeMap<String, Group>, file: &str, level: &Logical, wanted: usize) {
+/// Rust keeps a module's root file next to its folder (`config.rs` beside `config/`): that file
+/// belongs to the module of the folder.
+fn attach_module_roots(groups: &mut BTreeMap<String, Group>, files: &[&str]) {
+    let grouped: FxHashSet<String> =
+        groups.values().flat_map(|g| g.files.iter().cloned()).collect();
+    for file in files.iter().filter(|f| !grouped.contains(**f)) {
+        let Some((stem, ext)) = file.rsplit_once('.') else {
+            continue;
+        };
+        if ext.contains('/') {
+            continue;
+        }
+        if let Some(group) = groups.values_mut().find(|g| !g.package && g.dir == stem) {
+            group.files.push((*file).to_owned());
+            group.roots.push((*file).to_owned());
+        }
+    }
+}
+
+fn assign(
+    groups: &mut BTreeMap<String, Group>,
+    file: &str,
+    level: &Logical,
+    wanted: usize,
+    package: &str,
+) {
     let used = level.names.len().min(wanted);
-    if used == 0 || NOISE.contains(&level.names[used - 1].as_str()) {
+    if used == 0 {
+        assign_to_package(groups, file, package);
+        return;
+    }
+    if NOISE.contains(&level.names[used - 1].as_str()) {
         return;
     }
     let key: Vec<String> = level.names[..used].iter().map(|n| safe_segment(n)).collect();
@@ -151,9 +206,31 @@ fn assign(groups: &mut BTreeMap<String, Group>, file: &str, level: &Logical, wan
     let segments: Vec<&str> = file.split('/').collect();
     let dir = segments[..level.ends[used - 1]].join("/");
     let group = groups.entry(key.join("/")).or_default();
+    if group.package {
+        // A module folder named like its package: the package's own files would be dropped anyway.
+        *group = Group::default();
+    }
     group.dir = dir;
     group.shallow = used < wanted;
     group.files.push(file.to_owned());
+}
+
+/// A file right inside the package's source root (`src/lib.rs`) joins the package's own module.
+fn assign_to_package(groups: &mut BTreeMap<String, Group>, file: &str, package: &str) {
+    let Some((dir, rest)) = file.split_once('/') else {
+        return;
+    };
+    if package.is_empty() || rest.contains('/') || !SOURCE_ROOTS.contains(&dir) {
+        return;
+    }
+    let group = groups.entry(package.to_owned()).or_insert_with(|| Group {
+        dir: dir.to_owned(),
+        package: true,
+        ..Group::default()
+    });
+    if group.package && group.dir == dir {
+        group.files.push(file.to_owned());
+    }
 }
 
 fn exported_per_file(graph: &CodeGraph) -> FxHashMap<&str, usize> {
@@ -189,6 +266,7 @@ fn finish(
     ModulePlan {
         module,
         glob: format!("{root}{}/**", group.dir),
+        roots: group.roots.iter().map(|file| format!("{root}{file}")).collect(),
         files: group.files.len(),
         exported: count,
         layers: layers.into_iter().collect(),

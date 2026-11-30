@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8MTZA4G49FNZD2HT1T9C99F",
+  "task_id": "T-101",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "docs/okf-living-docs",
+  "summary": "scaffold gives Rust module root files (config.rs beside config/) to their folder's concept and turns a package without module folders into one concept named after it",
+  "evidence": "cargo test -p anvil-docs: 34 passed (2 new plan tests); cargo clippy -p anvil-docs --all-targets -D warnings: ok; cargo fmt --check: ok",
+  "files_touched": [
+    "crates/anvil-docs/src/scaffold.rs",
+    "crates/anvil-docs/tests/okf/scaffold_plan.rs"
+  ],
+  "timestamp": "2026-11-29T23:41:47.564121500Z"
+}

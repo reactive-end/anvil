@@ -1,0 +1,6 @@
+{
+  "task_id": "T-101",
+  "created_by": "reactive-end",
+  "request": "Fix scaffold: module root files join their module, flat packages get one concept",
+  "created_at": "2026-11-29T23:37:29.538165800Z"
+}

@@ -1,0 +1,20 @@
+# Log
+
+Change history of this bundle, newest first.
+
+## 2026-11-29
+
+- Initialised the bundle.
+- Created [compressor](compressor/overview.md).
+- Created [config](config/overview.md).
+- Created [diff_classifier](diff_classifier/overview.md).
+- Created [diff_grep](diff_grep/overview.md).
+- Created [duplication](duplication/overview.md).
+- Created [fs_util](fs_util/overview.md).
+- Created [git](git/overview.md).
+- Created [orchestrator_mode](orchestrator_mode/overview.md).
+- Created [ratchet](ratchet/overview.md).
+- Created [review_gate](review_gate/overview.md).
+- Created [sonar](sonar/overview.md).
+- Created [stack_detector](stack_detector/overview.md).
+- Created [stats](stats/overview.md).

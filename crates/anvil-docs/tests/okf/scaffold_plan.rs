@@ -59,6 +59,44 @@ fn rust_workspace_defaults_to_folders_under_each_crate_src() {
 }
 
 #[test]
+fn a_rust_module_root_file_belongs_to_the_module_of_its_folder() {
+    let g = graph(&[
+        "crates/core/src/lib.rs",
+        "crates/core/src/config.rs",
+        "crates/core/src/config/defaults.rs",
+        "crates/core/src/git/diff.rs",
+    ]);
+    let plans = plan(&g, &project("crates/core"), None);
+    assert_eq!(modules(&plans), ["config", "git"]);
+    assert_eq!(plans[0].glob, "crates/core/src/config/**");
+    assert_eq!(plans[0].roots, ["crates/core/src/config.rs"]);
+    assert_eq!(plans[0].files, 2);
+    assert_eq!(
+        plans[0].to_concept().paths,
+        ["crates/core/src/config/**", "crates/core/src/config.rs"]
+    );
+    assert!(plans[1].roots.is_empty());
+
+    let workspace = plan(&g, &project(""), None);
+    assert_eq!(modules(&workspace), ["core/config", "core/git"]);
+    assert_eq!(workspace[0].roots, ["crates/core/src/config.rs"]);
+}
+
+#[test]
+fn a_package_without_module_folders_is_one_module_named_after_it() {
+    let g =
+        graph(&["crates/docs/src/lib.rs", "crates/docs/src/bundle.rs", "crates/docs/tests/it.rs"]);
+    let plans = plan(&g, &project("crates/docs"), None);
+    assert_eq!(modules(&plans), ["docs"]);
+    assert_eq!(plans[0].glob, "crates/docs/src/**");
+    assert_eq!(plans[0].files, 2);
+
+    let flat = plan(&graph(&["src/index.ts", "src/util.ts"]), &project(""), None);
+    assert_eq!(modules(&flat), ["p"]);
+    assert_eq!(flat[0].glob, "src/**");
+}
+
+#[test]
 fn depth_one_makes_crates_the_modules() {
     let g = graph(&[
         "crates/core/src/lib.rs",
