@@ -1,28 +1,38 @@
 ---
 type: Code Module
 title: ratchet
-description: "4 source files, 35 exported symbols."
+description: "Governed linter ratchet: logs recurring agent mistakes as candidates, evaluates them with a triple filter, and promotes them to rules only with human approval."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-30T05:25:03.614Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:19.809Z"
+sources:
+  - id: ratchet
+    resource: "../../../../crates/anvil-core/src/ratchet/"
+    title: crates/anvil-core/src/ratchet/**
+    last_modified: "2026-11-30T02:19:03-04:00"
+  - id: ratchet.rs
+    resource: "../../../../crates/anvil-core/src/ratchet.rs"
+    title: crates/anvil-core/src/ratchet.rs
+    last_modified: "2026-11-25T18:27:05-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/ratchet/**
   - crates/anvil-core/src/ratchet.rs
-x-anvil-synced-commit: 45c495f234c7
-x-anvil-synced-digest: eed815a755655aff
+x-anvil-synced-commit: db2aded14f2c
 ---
-# ratchet
 
-## Purpose
+# Purpose
 
-4 source files, 35 exported symbols.
+Repeated mistakes should become deterministic rules, but rules added in the moment cause fatigue and false positives; the ratchet graduates them in retrospect, with evidence and a person's approval.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `ratchet.rs`: candidate logging, evaluation, and promotion (`anvil ratchet log|list|review|test|promote`).
+- `eval`: runs promoted rules and benchmarks a candidate's regex across the repository.
+- `matcher`: file globs, language targets, and suppression inside comments.
+- `types`: candidates, evaluations, and promoted rules.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `eval` - `crates/anvil-core/src/ratchet.rs:3`
@@ -47,8 +57,8 @@ _What this module is responsible for, and what it is not._
 - `function` `load_promoted_rules` - `crates/anvil-core/src/ratchet/eval.rs:74`
 - `function` `compile_promoted_rules` - `crates/anvil-core/src/ratchet/eval.rs:79`
 - `function` `evaluate_compiled` - `crates/anvil-core/src/ratchet/eval.rs:105`
-- `function` `evaluate_promoted_rules` - `crates/anvil-core/src/ratchet/eval.rs:190`
-- `function` `test_candidate` - `crates/anvil-core/src/ratchet/eval.rs:200`
+- `function` `evaluate_promoted_rules` - `crates/anvil-core/src/ratchet/eval.rs:191`
+- `function` `test_candidate` - `crates/anvil-core/src/ratchet/eval.rs:201`
 - `function` `matches_target` - `crates/anvil-core/src/ratchet/matcher.rs:8`
 - `function` `glob_matches` - `crates/anvil-core/src/ratchet/matcher.rs:44`
 - `function` `is_suppressed` - `crates/anvil-core/src/ratchet/matcher.rs:96`
@@ -62,14 +72,15 @@ _What this module is responsible for, and what it is not._
 - `class` `PromotedRule` - `crates/anvil-core/src/ratchet/types.rs:75`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- A candidate becomes a rule only after the triple filter and an explicit human approval.
+- A match inside a comment is not a finding.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`fs_util` and the shared traits of `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [orchestrator_mode](../orchestrator_mode/overview.md)

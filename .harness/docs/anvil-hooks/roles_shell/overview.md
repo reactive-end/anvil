@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: roles_shell
-description: "2 source files, 4 exported symbols."
+description: "Shell policies of orchestrator mode: an allowlist of inspection commands for the orchestrator and a denylist of the commands executors may not run."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:13.314Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:25.111Z"
+sources:
+  - id: roles_shell
+    resource: "../../../../crates/anvil-hooks/src/roles_shell/"
+    title: crates/anvil-hooks/src/roles_shell/**
+    last_modified: "2026-11-29T20:08:09-04:00"
+  - id: roles_shell.rs
+    resource: "../../../../crates/anvil-hooks/src/roles_shell.rs"
+    title: crates/anvil-hooks/src/roles_shell.rs
+    last_modified: "2026-11-29T20:08:09-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/roles_shell/**
   - crates/anvil-hooks/src/roles_shell.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# roles_shell
 
-## Purpose
+# Purpose
 
-2 source files, 4 exported symbols.
+The orchestrator must be able to read and verify freely without writing; executors must be able to build and test without taking over the orchestrator's decisions.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `why_not_read_only`: explains why a command is not a pure inspection or verification command.
+- `why_not_executor`: explains why an executor may not run a command.
+- Recognizes `anvil` subcommands that change state (the guard, `docs verify`) and those that only print (`--help`).
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `function` `why_not_read_only` - `crates/anvil-hooks/src/roles_shell.rs:113`
@@ -30,14 +40,15 @@ _What this module is responsible for, and what it is not._
 - `function` `anvil_subcommand` - `crates/anvil-hooks/src/roles_shell.rs:226`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- `anvil docs verify` and changes to the security guard are never allowed to an agent role.
+- An unknown flag before an `anvil` subcommand cannot hide it.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+Used by [roles](../roles/overview.md).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [roles](../roles/overview.md)

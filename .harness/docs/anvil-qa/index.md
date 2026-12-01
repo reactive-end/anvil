@@ -1,18 +1,12 @@
 ---
 okf_version: "0.3"
-title: anvil-qa documentation
-description: Living documentation of anvil-qa, kept in sync with the code by Anvil.
 ---
 
-# anvil-qa
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [api](api/overview.md) - 11 source files, 83 exported symbols.
-- [flows](flows/overview.md) - 9 source files, 82 exported symbols.
-- [mobile](mobile/overview.md) - 3 source files, 3 exported symbols.
-- [onboarding](onboarding/overview.md) - 2 source files, 12 exported symbols.
-- [scripts](scripts/overview.md) - 2 source files, 0 exported symbols.
-- [web](web/overview.md) - 2 source files, 11 exported symbols.
+* [api](api/index.md) - API scenarios: HTTP calls to the running backend followed by database checks through Google MCP Toolbox, judged against expectations and recorded per run.
+* [flows](flows/index.md) - Repeatable browser flows: scripted steps with network, text, and visual expectations, run through Playwright and compared with stored screenshot baselines.
+* [mobile](mobile/index.md) - Android QA scans: a fast linear scan of `uiautomator` XML, an `adb logcat` scan for crashes and ANRs, and Roborazzi screenshot-diff detection.
+* [onboarding](onboarding/index.md) - QA onboarding: detects the project's UI platform, probes the local QA tools, and stores the chosen driver.
+* [scripts](scripts/index.md) - Browser-side JavaScript embedded in the binary: `dom_audit.js` audits a rendered page and `flow_runner.js` runs one flow with Playwright.
+* [web](web/index.md) - Web QA: evaluates `dom_audit.js` results and console errors into a compressed report, and builds the Playwright or CDP commands that capture them.

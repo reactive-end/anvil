@@ -1,28 +1,40 @@
 ---
 type: Code Module
 title: cli
-description: "5 source files, 28 exported symbols."
+description: "The `clap` definition of the `anvil` command line: top-level commands and the nested subcommands grouped by area."
 status: draft
 generated:
-  by: anvil/0.10.0
-  at: "2026-11-30T22:25:16.301Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:15.814Z"
+sources:
+  - id: cli
+    resource: "../../../../crates/anvil-cli/src/cli/"
+    title: crates/anvil-cli/src/cli/**
+    last_modified: "2026-11-30T18:31:13-04:00"
+  - id: cli.rs
+    resource: "../../../../crates/anvil-cli/src/cli.rs"
+    title: crates/anvil-cli/src/cli.rs
+    last_modified: "2026-11-30T18:31:13-04:00"
 x-anvil-paths:
   - crates/anvil-cli/src/cli/**
   - crates/anvil-cli/src/cli.rs
-x-anvil-synced-commit: 781e82fb9346
-x-anvil-synced-digest: 9459594865fc6cfc
+x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-digest: 6190aaa2333c07ab
 ---
-# cli
 
-## Purpose
+# Purpose
 
-5 source files, 28 exported symbols.
+Keeps every command, flag, and help text in one place, apart from the code that runs them, so `anvil --help` and the dispatcher agree.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `cli.rs`: the top-level `Command` enum and global flags.
+- `subcmds/project.rs`: plugins, Sonar, checkpoints, worktrees, specs, Code Mode, docs, prerequisites, architecture, prompts, the database, issues.
+- `subcmds/quality.rs`: the security guard, QA, context packs, the daemon, orchestrator mode, reviews.
+- `subcmds/knowledge.rs`: the code graph, memory, tasks, the ratchet, the circuit breaker.
+- Not responsible for behaviour: [commands](../commands/overview.md) executes each variant.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `subcmds` - `crates/anvil-cli/src/cli.rs:3`
@@ -42,12 +54,13 @@ _What this module is responsible for, and what it is not._
 - `class` `SpecSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:82`
 - `class` `CodeSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:92`
 - `class` `DocsSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:102`
-- `class` `PrereqsSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:171`
-- `class` `ArchitectureSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:196`
-- `class` `PromptSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:225`
-- `class` `DbSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:251`
-- `class` `AgySubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:287`
-- `class` `UpdateArgs` - `crates/anvil-cli/src/cli/subcmds/project.rs:338`
+- `class` `PrereqsSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:177`
+- `class` `ArchitectureSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:202`
+- `class` `PromptSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:231`
+- `class` `DbSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:257`
+- `class` `AgySubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:293`
+- `class` `UpdateArgs` - `crates/anvil-cli/src/cli/subcmds/project.rs:344`
+- `class` `IssueSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:359`
 - `class` `GuardSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:6`
 - `class` `QaSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:36`
 - `class` `ContextSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:122`
@@ -57,14 +70,15 @@ _What this module is responsible for, and what it is not._
 - `class` `ReviewSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:209`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Every variant has a matching arm in the dispatcher of [commands](../commands/overview.md).
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`clap` and the [ui](../ui/overview.md) styling used in help output.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [commands](../commands/overview.md)
+- [ui](../ui/overview.md)

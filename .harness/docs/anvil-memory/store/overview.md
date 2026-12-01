@@ -1,28 +1,36 @@
 ---
 type: Code Module
 title: store
-description: "2 source files, 33 exported symbols."
+description: "SQLite persistence of memory observations: `topic_key` upserts, TTL cleanup, and staleness updates."
 status: draft
 generated:
-  by: anvil/0.8.1
-  at: "2026-11-30T13:44:38.413Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:27.000Z"
+sources:
+  - id: store
+    resource: "../../../../crates/anvil-memory/src/store/"
+    title: crates/anvil-memory/src/store/**
+    last_modified: "2026-11-30T10:00:41-04:00"
+  - id: store.rs
+    resource: "../../../../crates/anvil-memory/src/store.rs"
+    title: crates/anvil-memory/src/store.rs
+    last_modified: "2026-11-30T10:00:41-04:00"
 x-anvil-paths:
   - crates/anvil-memory/src/store/**
   - crates/anvil-memory/src/store.rs
-x-anvil-synced-commit: 520381a454c3
-x-anvil-synced-digest: ccd757ae844e5b45
+x-anvil-synced-commit: db2aded14f2c
 ---
-# store
 
-## Purpose
+# Purpose
 
-2 source files, 33 exported symbols.
+Memories must survive sessions, be searchable instantly, and stay current; one SQLite store with FTS5 does that locally, without a server.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `store.rs`: writes, upserts by `topic_key`, expiry, and staleness.
+- `sql`: row mapping and write helpers.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `sql` - `crates/anvil-memory/src/store.rs:3`
@@ -60,14 +68,16 @@ _What this module is responsible for, and what it is not._
 - `function` `row_to_observation` - `crates/anvil-memory/src/store/sql.rs:166`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Saving with an existing `topic_key` updates that observation instead of adding a duplicate.
+- Expired observations are removed by the TTL cleanup.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`rusqlite` (bundled, FTS5), the memory schema and model, and `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [query](../query/overview.md)
+- [scoped](../scoped/overview.md)

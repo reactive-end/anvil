@@ -1,27 +1,38 @@
 ---
 type: Code Module
 title: sync
-description: "4 source files, 24 exported symbols."
+description: "Non-destructive `anvil init` and `anvil sync`: managed blocks in agent docs, built-in skills, `.gitignore` entries, umbrella workspaces, and drift detection."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:05.034Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:14.604Z"
+sources:
+  - id: sync
+    resource: "../../../../crates/anvil-adapters/src/sync/"
+    title: crates/anvil-adapters/src/sync/**
+    last_modified: "2026-11-29T17:52:36-04:00"
+  - id: sync.rs
+    resource: "../../../../crates/anvil-adapters/src/sync.rs"
+    title: crates/anvil-adapters/src/sync.rs
+    last_modified: "2026-11-29T17:52:36-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/sync/**
   - crates/anvil-adapters/src/sync.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# sync
 
-## Purpose
+# Purpose
 
-4 source files, 24 exported symbols.
+Agent instructions and skills ship inside the binary; `sync` writes them into each repository as thin adapters without touching what the user wrote around them, and reports when a repository is behind the build.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Repository initialization and adapter synchronization.
+- `managed`: the `anvil:managed` block in agent docs, `.gitignore` entries, and change-only writes.
+- `drift`: read-only report of managed blocks and built-in skills that are missing or differ from this build (for `anvil doctor` and session start).
+- `umbrella`: discovers child repositories of an umbrella workspace and writes the root's agent docs.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `constant` `MANAGED_END` - `crates/anvil-adapters/src/sync.rs:27`
@@ -50,14 +61,16 @@ _What this module is responsible for, and what it is not._
 - `function` `render_umbrella_doc` - `crates/anvil-adapters/src/sync/umbrella.rs:157`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Text outside the managed block, and user skills with their own names, are never rewritten.
+- Files are written only when their content changes.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-core` (config, filesystem helpers) and the embedded templates.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [claude_code](../claude_code/overview.md)
+- [antigravity](../antigravity/overview.md)

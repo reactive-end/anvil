@@ -1,26 +1,34 @@
 ---
 type: Code Module
 title: integrations
-description: "13 source files, 50 exported symbols."
+description: "Source of the `anvil-mode` Claude Code mod: the status band above the prompt, its model catalog, Antigravity models, and locale handling, in TypeScript."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:03.895Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:30.327Z"
+sources:
+  - id: integrations
+    resource: "../../../../integrations/"
+    title: integrations/**
+    last_modified: "2026-11-29T20:08:09-04:00"
 x-anvil-paths:
   - integrations/**
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# integrations
 
-## Purpose
+# Purpose
 
-13 source files, 50 exported symbols.
+Claude Code mods are TypeScript hooks; this folder holds the ones Anvil ships as the `anvil-mode` plugin, so the band that shows Anvil's state and switches (orchestrator, models, safe mode) lives next to the Rust code that embeds and serves it.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `hooks/kit.ts`: the band component (`AbovePrompt`) and the helpers the hooks share.
+- `hooks/catalog.ts`, `models.ts`, `agy.ts`: the models offered for the orchestrator/executor pair, including Antigravity (`agy`) executors.
+- `hooks/i18n.ts`, `locale.ts`, `language.ts`: the band's texts in the user's language (`locale.test.ts` covers it).
+- `types/index.d.ts`: the types of the mod API the hooks use.
+- Not responsible for installing the mod: `anvil-adapters` embeds these files in the binary and writes them to the Anvil-owned plugin folder.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `function` `isAgyModel` - `integrations/claude-code/anvil-mode/hooks/agy.ts:7`
@@ -37,9 +45,9 @@ _What this module is responsible for, and what it is not._
 - `function` `fitEffort` - `integrations/claude-code/anvil-mode/hooks/catalog.ts:151`
 - `function` `setupFor` - `integrations/claude-code/anvil-mode/hooks/catalog.ts:171`
 - `typealias` `Strings` - `integrations/claude-code/anvil-mode/hooks/i18n.ts:3`
-- `constant` `STRINGS` - `integrations/claude-code/anvil-mode/hooks/i18n.ts:18`
-- `function` `modelName` - `integrations/claude-code/anvil-mode/hooks/i18n.ts:52`
-- `function` `effortName` - `integrations/claude-code/anvil-mode/hooks/i18n.ts:60`
+- `constant` `STRINGS` - `integrations/claude-code/anvil-mode/hooks/i18n.ts:21`
+- `function` `modelName` - `integrations/claude-code/anvil-mode/hooks/i18n.ts:61`
+- `function` `effortName` - `integrations/claude-code/anvil-mode/hooks/i18n.ts:69`
 - `typealias` `Engine` - `integrations/claude-code/anvil-mode/hooks/kit.ts:4`
 - `typealias` `On` - `integrations/claude-code/anvil-mode/hooks/kit.ts:5`
 - `constant` `BAND` - `integrations/claude-code/anvil-mode/hooks/kit.ts:7`
@@ -51,9 +59,9 @@ _What this module is responsible for, and what it is not._
 - `function` `ran` - `integrations/claude-code/anvil-mode/hooks/kit.ts:96`
 - `function` `settled` - `integrations/claude-code/anvil-mode/hooks/kit.ts:103`
 - `typealias` `World` - `integrations/claude-code/anvil-mode/hooks/kit.ts:109`
-- `typealias` `WorldOptions` - `integrations/claude-code/anvil-mode/hooks/kit.ts:119`
-- `function` `world` - `integrations/claude-code/anvil-mode/hooks/kit.ts:135`
-- `function` `mount` - `integrations/claude-code/anvil-mode/hooks/kit.ts:238`
+- `typealias` `WorldOptions` - `integrations/claude-code/anvil-mode/hooks/kit.ts:123`
+- `function` `world` - `integrations/claude-code/anvil-mode/hooks/kit.ts:164`
+- `function` `mount` - `integrations/claude-code/anvil-mode/hooks/kit.ts:273`
 - `typealias` `LangIo` - `integrations/claude-code/anvil-mode/hooks/language.ts:11`
 - `function` `detectLang` - `integrations/claude-code/anvil-mode/hooks/language.ts:39`
 - `function` `toLang` - `integrations/claude-code/anvil-mode/hooks/locale.ts:4`
@@ -63,26 +71,29 @@ _What this module is responsible for, and what it is not._
 - `function` `firstLang` - `integrations/claude-code/anvil-mode/hooks/locale.ts:38`
 - `typealias` `CatalogIo` - `integrations/claude-code/anvil-mode/hooks/models.ts:6`
 - `function` `loadCatalog` - `integrations/claude-code/anvil-mode/hooks/models.ts:18`
-- `function` `register` - `integrations/claude-code/anvil-mode/hooks/register.tsx:140`
+- `function` `register` - `integrations/claude-code/anvil-mode/hooks/register.tsx:176`
 - `typealias` `Actions` - `integrations/claude-code/anvil-mode/hooks/view.tsx:10`
-- `function` `band` - `integrations/claude-code/anvil-mode/hooks/view.tsx:62`
+- `constant` `LOCKED` - `integrations/claude-code/anvil-mode/hooks/view.tsx:23`
+- `constant` `UNLOCKED` - `integrations/claude-code/anvil-mode/hooks/view.tsx:24`
+- `function` `band` - `integrations/claude-code/anvil-mode/hooks/view.tsx:84`
 - `typealias` `Effort` - `integrations/claude-code/anvil-mode/types/index.d.ts:1`
 - `typealias` `Role` - `integrations/claude-code/anvil-mode/types/index.d.ts:3`
 - `typealias` `Mode` - `integrations/claude-code/anvil-mode/types/index.d.ts:5`
-- `typealias` `Lang` - `integrations/claude-code/anvil-mode/types/index.d.ts:13`
-- `typealias` `EffortOption` - `integrations/claude-code/anvil-mode/types/index.d.ts:15`
-- `typealias` `ModelInfo` - `integrations/claude-code/anvil-mode/types/index.d.ts:18`
-- `typealias` `Catalog` - `integrations/claude-code/anvil-mode/types/index.d.ts:27`
+- `typealias` `Safe` - `integrations/claude-code/anvil-mode/types/index.d.ts:13`
+- `typealias` `Lang` - `integrations/claude-code/anvil-mode/types/index.d.ts:16`
+- `typealias` `EffortOption` - `integrations/claude-code/anvil-mode/types/index.d.ts:18`
+- `typealias` `ModelInfo` - `integrations/claude-code/anvil-mode/types/index.d.ts:21`
+- `typealias` `Catalog` - `integrations/claude-code/anvil-mode/types/index.d.ts:30`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The files here are what the binary embeds (`include_str!` in `anvil-adapters`), so a change only reaches users with a new build.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The Claude Code mod API (types in `types/`); embedded by [claude_code](../../anvil-adapters/claude_code/overview.md).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [claude_code](../../anvil-adapters/claude_code/overview.md)

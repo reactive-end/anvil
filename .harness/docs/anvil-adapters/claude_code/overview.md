@@ -1,27 +1,39 @@
 ---
 type: Code Module
 title: claude_code
-description: "5 source files, 31 exported symbols."
+description: "Claude Code adapter: hook JSON translation, non-destructive `.claude/settings.json` and `.mcp.json` merging, the orchestrator/executor agent files, and the embedded `anvil-mode` mod."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:04.574Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:13.997Z"
+sources:
+  - id: claude_code
+    resource: "../../../../crates/anvil-adapters/src/claude_code/"
+    title: crates/anvil-adapters/src/claude_code/**
+    last_modified: "2026-11-28T23:54:16-04:00"
+  - id: claude_code.rs
+    resource: "../../../../crates/anvil-adapters/src/claude_code.rs"
+    title: crates/anvil-adapters/src/claude_code.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/claude_code/**
   - crates/anvil-adapters/src/claude_code.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# claude_code
 
-## Purpose
+# Purpose
 
-5 source files, 31 exported symbols.
+Claude Code is Anvil's main host; this module writes everything it needs to run Anvil's hooks, MCP server, agents, and mod, and translates its hook payloads to the shared contract.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Hook payload translation for Claude Code.
+- `config`: merges `.claude/settings.json` and `.mcp.json` without dropping the user's entries.
+- `agents`: the orchestrator and executor agent definitions, one file each because a model picker row holds a single model and effort.
+- `plugin`: the `anvil-mode` mod embedded in the binary and the Anvil-owned folder it is served from.
+- `mcp_servers`: the MCP servers Claude Code would start in a repository, read from its config files (servers the desktop app adds itself are accepted by name).
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `agents` - `crates/anvil-adapters/src/claude_code.rs:3`
@@ -57,14 +69,16 @@ _What this module is responsible for, and what it is not._
 - `function` `remove_marketplace` - `crates/anvil-adapters/src/claude_code/plugin.rs:99`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- User-owned settings and servers survive every sync; only Anvil's entries change.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-core` (config), the templates and contract of `anvil-adapters`, and [antigravity](../antigravity/overview.md) for the shared pieces.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [sync](../sync/overview.md)
+- [managed_mcp](../managed_mcp/overview.md)
+- [integrations](../../anvil/integrations/overview.md)

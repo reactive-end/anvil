@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: store
-description: "3 source files, 11 exported symbols."
+description: "Persists the code graph as compact binary (`postcard` with a 24-byte stats header) and exports it as NetworkX node-link JSON."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:12.847Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:24.498Z"
+sources:
+  - id: store
+    resource: "../../../../crates/anvil-graph/src/store/"
+    title: crates/anvil-graph/src/store/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: store.rs
+    resource: "../../../../crates/anvil-graph/src/store.rs"
+    title: crates/anvil-graph/src/store.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/store/**
   - crates/anvil-graph/src/store.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# store
 
-## Purpose
+# Purpose
 
-3 source files, 11 exported symbols.
+Loading the graph must be fast and the file small; a compact binary with suffix-compressed ids does both, and the JSON export serves external tools.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `store.rs`: save and load with the stats header.
+- `wire`: the `postcard` representation and node-id suffix compression.
+- `export`: NetworkX node-link JSON.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `GraphHeader` - `crates/anvil-graph/src/store.rs:25`
@@ -37,14 +47,15 @@ _What this module is responsible for, and what it is not._
 - `function` `unpack_wire_nodes` - `crates/anvil-graph/src/store/wire.rs:66`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The stats header can be read without decoding the whole graph.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[model](../model/overview.md) and `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [model](../model/overview.md)
+- [builder](../builder/overview.md)

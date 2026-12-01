@@ -13,7 +13,7 @@ use anyhow::{Result, bail};
 
 use crate::cli::subcmds::DocsSubcmd;
 
-/// Executes `anvil docs init|new|scaffold|list|check|refresh|verify|search`.
+/// Executes `anvil docs init|new|scaffold|upgrade|language|list|check|refresh|verify|search`.
 pub fn execute(root: &Path, sub: DocsSubcmd) -> Result<()> {
     let config = AnvilConfig::load_or_default(root)?;
     match sub {
@@ -30,6 +30,10 @@ pub fn execute(root: &Path, sub: DocsSubcmd) -> Result<()> {
         }
         DocsSubcmd::Scaffold { project, depth } => {
             lifecycle::scaffold(root, &config, project.as_deref(), depth)
+        }
+        DocsSubcmd::Upgrade { project } => lifecycle::upgrade(root, &config, project.as_deref()),
+        DocsSubcmd::Language { language, global } => {
+            lifecycle::language(root, language.as_deref(), global)
         }
         DocsSubcmd::List { json } => report::list(root, &config, json),
         DocsSubcmd::Check { strict, json } => report::check(root, &config, strict, json),

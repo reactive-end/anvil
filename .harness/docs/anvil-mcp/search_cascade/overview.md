@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: search_cascade
-description: "3 source files, 21 exported symbols."
+description: "The lookup cascade behind `anvil search`, the MCP `search` tool, and the PreToolUse search guard: code graph first, then the living docs, then grep only when needed."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:14.259Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:26.377Z"
+sources:
+  - id: search_cascade
+    resource: "../../../../crates/anvil-mcp/src/search_cascade/"
+    title: crates/anvil-mcp/src/search_cascade/**
+    last_modified: "2026-11-27T15:50:37-04:00"
+  - id: search_cascade.rs
+    resource: "../../../../crates/anvil-mcp/src/search_cascade.rs"
+    title: crates/anvil-mcp/src/search_cascade.rs
+    last_modified: "2026-11-27T15:50:37-04:00"
 x-anvil-paths:
   - crates/anvil-mcp/src/search_cascade/**
   - crates/anvil-mcp/src/search_cascade.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# search_cascade
 
-## Purpose
+# Purpose
 
-3 source files, 21 exported symbols.
+Reading a symbol from the graph or a concept from the docs costs far less than grepping files, so every lookup tries those first.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Runs the three stages and decides whether the code stage is needed.
+- `literal`: recognizes queries that are clearly literal text symbol search cannot match.
+- `render`: one block per stage within one shared token budget.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `constant` `DEFAULT_MAX_TOKENS` - `crates/anvil-mcp/src/search_cascade.rs:25`
@@ -47,14 +57,15 @@ _What this module is responsible for, and what it is not._
 - `function` `next_step` - `crates/anvil-mcp/src/search_cascade/render.rs:49`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Every stage is read-only and never builds anything; a missing graph or docs bundle is one line in its section, never an error.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-graph` (queries), `anvil-docs` (search), and `anvil-core` (grep).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [query](../../anvil-graph/query/overview.md)
+- [proxy](../proxy/overview.md)

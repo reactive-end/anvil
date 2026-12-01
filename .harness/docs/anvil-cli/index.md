@@ -1,16 +1,10 @@
 ---
 okf_version: "0.3"
-title: anvil-cli documentation
-description: Living documentation of anvil-cli, kept in sync with the code by Anvil.
 ---
 
-# anvil-cli
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [cli](cli/overview.md) - 5 source files, 28 exported symbols.
-- [commands](commands/overview.md) - 105 source files, 330 exported symbols.
-- [daemon](daemon/overview.md) - 3 source files, 11 exported symbols.
-- [ui](ui/overview.md) - 5 source files, 69 exported symbols.
+* [cli](cli/index.md) - The `clap` definition of the `anvil` command line: top-level commands and the nested subcommands grouped by area.
+* [commands](commands/index.md) - One module per `anvil` subcommand plus the hook entry points: thin wiring from parsed arguments to the domain crates.
+* [daemon](daemon/index.md) - Resident local daemon that keeps the code graph hot in memory and answers the CLI over newline-delimited JSON on TCP.
+* [ui](ui/index.md) - Terminal presentation for the CLI: colours with TTY and `NO_COLOR` detection, cards, the Braille anvil banner, and the interactive prompts of `anvil init`.

@@ -47,3 +47,9 @@ pub fn changed_since(root: &Path, commit: &str) -> Option<BTreeSet<String>> {
     files.retain(|f| !f.starts_with(".harness/docs/") && !f.starts_with(".harness/.state/"));
     Some(files)
 }
+
+/// Committer date (RFC 3339) of the last commit that touched `path`, or `None` when none did.
+pub fn last_commit_date(root: &Path, path: &str) -> Option<String> {
+    let out = run(root, &["log", "-1", "--format=%cI", "--", path])?;
+    Some(out.trim().to_owned()).filter(|date| !date.is_empty())
+}

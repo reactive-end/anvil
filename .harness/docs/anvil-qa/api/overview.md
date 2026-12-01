@@ -1,27 +1,38 @@
 ---
 type: Code Module
 title: api
-description: "11 source files, 83 exported symbols."
+description: "API scenarios: HTTP calls to the running backend followed by database checks through Google MCP Toolbox, judged against expectations and recorded per run."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:15.455Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:27.911Z"
+sources:
+  - id: api
+    resource: "../../../../crates/anvil-qa/src/api/"
+    title: crates/anvil-qa/src/api/**
+    last_modified: "2026-11-27T23:55:16-04:00"
+  - id: api.rs
+    resource: "../../../../crates/anvil-qa/src/api.rs"
+    title: crates/anvil-qa/src/api.rs
+    last_modified: "2026-11-27T19:44:50-04:00"
 x-anvil-paths:
   - crates/anvil-qa/src/api/**
   - crates/anvil-qa/src/api.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# api
 
-## Purpose
+# Purpose
 
-11 source files, 83 exported symbols.
+Backend changes need end-to-end evidence; a scenario calls the real API and checks what landed in the database, without a test framework in the project.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `spec`: scenario files (`.harness/qa/api/<name>.json`).
+- `interpolate`: `{{variables}}`; `exec`: one step (call, judge, capture).
+- `http` (`ureq`) and `db` (`toolbox invoke`): the calls.
+- `eval`: expectations and captures; `run`: ordered runs recorded under `.harness/.state/qa/api/<run id>/`; `report` and `summary`: results for `report.json`, terminals, and `anvil check`.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `db` - `crates/anvil-qa/src/api.rs:8`
@@ -87,14 +98,15 @@ _What this module is responsible for, and what it is not._
 - ... and 23 more exported symbols
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Each run is recorded under its own run id; earlier runs are not overwritten.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The server control of [flows](../flows/overview.md), Google MCP Toolbox for Databases, and `anvil-core` config (`qa`, `db`).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [flows](../flows/overview.md)
+- [web](../web/overview.md)

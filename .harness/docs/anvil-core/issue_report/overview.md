@@ -4,8 +4,33 @@ title: issue_report
 description: "Auto-issue: defects of Anvil that agents report are sanitized, queued per user, and filed on GitHub with the signed-in gh account when the turn ends."
 status: draft
 generated:
-  by: anvil/0.10.0
-  at: "2026-11-30T23:12:38.066Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:47.413Z"
+sources:
+  - id: issue_report.rs
+    resource: "../../../../crates/anvil-core/src/issue_report.rs"
+    title: crates/anvil-core/src/issue_report.rs
+    last_modified: "2026-11-30T18:31:13-04:00"
+  - id: issue_report
+    resource: "../../../../crates/anvil-core/src/issue_report/"
+    title: crates/anvil-core/src/issue_report/**
+    last_modified: "2026-11-30T19:14:12-04:00"
+  - id: issues.rs
+    resource: "../../../../crates/anvil-core/src/config/issues.rs"
+    title: crates/anvil-core/src/config/issues.rs
+    last_modified: "2026-11-30T18:31:13-04:00"
+  - id: issue.rs
+    resource: "../../../../crates/anvil-cli/src/commands/issue.rs"
+    title: crates/anvil-cli/src/commands/issue.rs
+    last_modified: "2026-11-30T18:31:13-04:00"
+  - id: issue
+    resource: "../../../../crates/anvil-cli/src/commands/issue/"
+    title: crates/anvil-cli/src/commands/issue/**
+    last_modified: "2026-11-30T18:31:13-04:00"
+  - id: tools_issue.rs
+    resource: "../../../../crates/anvil-mcp/src/tools_issue.rs"
+    title: crates/anvil-mcp/src/tools_issue.rs
+    last_modified: "2026-11-30T18:31:13-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/issue_report.rs
   - crates/anvil-core/src/issue_report/**
@@ -13,16 +38,14 @@ x-anvil-paths:
   - crates/anvil-cli/src/commands/issue.rs
   - crates/anvil-cli/src/commands/issue/**
   - crates/anvil-mcp/src/tools_issue.rs
-x-anvil-synced-commit: b4af80bb32a8
-x-anvil-synced-digest: 3bbf4593b7fa0f7c
+x-anvil-synced-commit: db2aded14f2c
 ---
-# issue_report
 
-## Purpose
+# Purpose
 
 Agents hit Anvil's own defects (a Vite app's root files flagged by root hygiene, a guard blocking a legitimate step) and could only tell the user, who had to file them by hand. Agents now report them with `issue_report` / `anvil issue report`; Anvil files them on its repository at the end of the turn, as the user's `gh` account, so the maintainer can judge whether each one is real and reproducible.
 
-## Responsibilities
+# Responsibilities
 
 - `anvil_core::issue_report`: `IssueDraft` to `QueuedIssue` (sanitize, validate, fingerprint), `IssueStore` (`~/.anvil/issues/pending|sent/<id>.json`), `report` (honours `issues.mode`), the issue title, body and repeat comment.
 - `anvil_core::issue_report::sanitize`: removes secrets (the memory redactor, passed in), the repository and home paths (as given, resolved, and without macOS's `/private` prefix), other absolute paths (keeps the file name), the project and parent folder names (unless generic), e-mail addresses; caps every field.
@@ -31,7 +54,7 @@ Agents hit Anvil's own defects (a Vite app's root files flagged by root hygiene,
 - `anvil-mcp` `tools_issue`: the `issue_report` tool.
 - Not responsible for deciding what is a defect: the agent does, following the managed instructions.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `function` `execute` - `crates/anvil-cli/src/commands/issue.rs:21`
@@ -80,18 +103,18 @@ Agents hit Anvil's own defects (a Vite app's root files flagged by root hygiene,
 - `function` `handle_issue_report` - `crates/anvil-mcp/src/tools_issue.rs:12`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
 - Nothing unsanitized is stored or sent: drafts are cleaned before they reach disk.
 - One defect, one issue: the report id (12 hex of kind, component, title words) is written in the body; `send` searches it (`gh issue list --search`) and comments on a match instead of filing again; a report already filed for this Anvil version is not queued again.
 - At most `max_per_day` filings in 24 hours; one sender at a time (`issues/send.lock`); a failure keeps the report pending with `last_error`, shown at the next session.
 - Filing never runs in CI or with `ANVIL_NO_ISSUES`, and never blocks a hook: the `Stop` hook only starts a detached process.
 
-## Dependencies
+# Dependencies
 
 The GitHub CLI (`gh`, or `ANVIL_GH`) signed in with rights to open issues on the repository; `user_config::anvil_dir` for the store; `chrono` and `sha2`.
 
-## Related
+# Related
 
 - [self_update](../self_update/overview.md)
 - [config](../config/overview.md)

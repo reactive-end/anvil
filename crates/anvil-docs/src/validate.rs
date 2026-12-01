@@ -54,6 +54,19 @@ pub fn validate_bundle(root: &Path, bundle: &Bundle, repo_files: &[String]) -> V
     for path in markdown_files(&bundle.dir) {
         issues.extend(validate_file(root, bundle, &path, repo_files));
     }
+    let outdated = crate::index::outdated(&bundle.dir);
+    if let Some(first) = outdated.first() {
+        let shown = first.strip_prefix(root).unwrap_or(first).to_string_lossy().replace('\\', "/");
+        issues.push(Issue {
+            file: bundle.repo_rel(),
+            severity: Severity::Warning,
+            message: format!(
+                "{} index.md file(s) differ from what the OKF index generator writes (first: \
+                 `{shown}`); run `anvil docs upgrade`",
+                outdated.len()
+            ),
+        });
+    }
     issues
 }
 

@@ -1,9 +1,12 @@
-# Log
+# Bundle history
 
-Change history of this bundle, newest first.
+## 2026-12-01
+
+* **Update**: Refreshed [anvil/integrations](integrations/overview.md).
+* **Update**: Refreshed [anvil/scripts](scripts/overview.md).
 
 ## 2026-11-29
 
-- Initialised the bundle.
-- Created [integrations](integrations/overview.md).
-- Created [scripts](scripts/overview.md).
+* **Initialization**: Initialised the bundle.
+* **Creation**: Created [integrations](integrations/overview.md).
+* **Creation**: Created [scripts](scripts/overview.md).

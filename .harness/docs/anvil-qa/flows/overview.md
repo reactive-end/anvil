@@ -1,27 +1,38 @@
 ---
 type: Code Module
 title: flows
-description: "9 source files, 82 exported symbols."
+description: "Repeatable browser flows: scripted steps with network, text, and visual expectations, run through Playwright and compared with stored screenshot baselines."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:15.691Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:28.239Z"
+sources:
+  - id: flows
+    resource: "../../../../crates/anvil-qa/src/flows/"
+    title: crates/anvil-qa/src/flows/**
+    last_modified: "2026-11-27T19:44:50-04:00"
+  - id: flows.rs
+    resource: "../../../../crates/anvil-qa/src/flows.rs"
+    title: crates/anvil-qa/src/flows.rs
+    last_modified: "2026-11-27T17:43:04-04:00"
 x-anvil-paths:
   - crates/anvil-qa/src/flows/**
   - crates/anvil-qa/src/flows.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# flows
 
-## Purpose
+# Purpose
 
-9 source files, 82 exported symbols.
+UI changes need checks a person would otherwise click through; a flow file describes them once and runs the same way every time.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `spec`: flow files (`.harness/qa/flows/<name>.json`).
+- `plan`: turns a flow into a standalone Playwright script (the embedded `flow_runner.js`).
+- `run`: executes it in a real browser; `eval`: judges what was observed; `diff`: pixel comparison with baselines.
+- `server`: starts, waits for, and stops the app under test; `report` and `summary`: results.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `diff` - `crates/anvil-qa/src/flows.rs:8`
@@ -87,14 +98,16 @@ _What this module is responsible for, and what it is not._
 - ... and 22 more exported symbols
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The Rust side judges the expectations; the browser script only observes and reports.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+Playwright in the project or on the machine, [scripts](../scripts/overview.md), and `anvil-core` config (`qa`).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [scripts](../scripts/overview.md)
+- [web](../web/overview.md)
+- [api](../api/overview.md)

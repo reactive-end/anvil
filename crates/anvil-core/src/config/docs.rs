@@ -2,6 +2,38 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Language of the text Anvil writes into the docs (section headings, hints, default descriptions,
+/// log messages). OKF's machine-read tokens (frontmatter keys, `status` values, `type`,
+/// `index.md`/`log.md`, `# Subdirectories`) stay English in every language.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DocsLanguage {
+    #[default]
+    En,
+    Es,
+}
+
+impl DocsLanguage {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::En => "en",
+            Self::Es => "es",
+        }
+    }
+}
+
+impl std::str::FromStr for DocsLanguage {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> anyhow::Result<Self> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "en" | "english" => Ok(Self::En),
+            "es" | "spanish" | "español" | "espanol" => Ok(Self::Es),
+            other => anyhow::bail!("unknown docs language `{other}` (use `en` or `es`)"),
+        }
+    }
+}
+
 /// Settings of `anvil docs` and its hooks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DocsConfig {
@@ -11,14 +43,31 @@ pub struct DocsConfig {
     /// Remind the agent to update a concept after it edits a file the concept documents.
     #[serde(default = "default_remind_on_edit")]
     pub remind_on_edit: bool,
+    /// Language of this repository's docs; unset follows the user's `docs.language`, then English.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<DocsLanguage>,
 }
 
 impl Default for DocsConfig {
     fn default() -> Self {
-        Self { project: None, remind_on_edit: default_remind_on_edit() }
+        Self { project: None, remind_on_edit: default_remind_on_edit(), language: None }
     }
 }
 
 fn default_remind_on_edit() -> bool {
     true
+}
+
+/// The user's docs defaults in `~/.anvil/config.json`, for every repository.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UserDocsConfig {
+    /// Language of the docs of repositories that do not set their own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<DocsLanguage>,
+}
+
+impl UserDocsConfig {
+    pub fn is_default(&self) -> bool {
+        self.language.is_none()
+    }
 }

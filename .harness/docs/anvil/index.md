@@ -1,14 +1,8 @@
 ---
 okf_version: "0.3"
-title: anvil documentation
-description: Living documentation of anvil, kept in sync with the code by Anvil.
 ---
 
-# anvil
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [integrations](integrations/overview.md) - 13 source files, 50 exported symbols.
-- [scripts](scripts/overview.md) - 1 source files, 1 exported symbols.
+* [integrations](integrations/index.md) - Source of the `anvil-mode` Claude Code mod: the status band above the prompt, its model catalog, Antigravity models, and locale handling, in TypeScript.
+* [scripts](scripts/index.md) - Maintenance script that regenerates `docs/anvil-logo.svg` from the Braille banner art of the CLI.

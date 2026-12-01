@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: diff_grep
-description: "13 source files, 40 exported symbols."
+description: "Token-bounded, noise-filtered diffs and gitignore-aware repository search (`anvil diff`, `anvil grep`, the MCP `grep` tool), annotated with enclosing symbols."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:07.845Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:18.248Z"
+sources:
+  - id: diff_grep
+    resource: "../../../../crates/anvil-core/src/diff_grep/"
+    title: crates/anvil-core/src/diff_grep/**
+    last_modified: "2026-11-27T14:34:39-04:00"
+  - id: diff_grep.rs
+    resource: "../../../../crates/anvil-core/src/diff_grep.rs"
+    title: crates/anvil-core/src/diff_grep.rs
+    last_modified: "2026-11-27T14:34:39-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/diff_grep/**
   - crates/anvil-core/src/diff_grep.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# diff_grep
 
-## Purpose
+# Purpose
 
-13 source files, 40 exported symbols.
+Agents read diffs and search results constantly; these utilities return only what fits a token budget and skip lockfiles, generated files, and other noise.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `diff`: unified diff compression with line and token caps.
+- `grep`: search through the built-in engine (`ignore` walker with ripgrep's `grep-regex`/`grep-searcher`) or the optional Microsoft `tgrep` backend, configured in `.harness/config.json`.
+- `paths`: which repository paths a search may read; `render` and `compat`: compact grouped text and the flat legacy view.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `diff` - `crates/anvil-core/src/diff_grep.rs:5`
@@ -66,14 +76,16 @@ _What this module is responsible for, and what it is not._
 - `function` `parse_json_stream` - `crates/anvil-core/src/diff_grep/tgrep_parse.rs:23`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Anvil never builds a `.tgrep/` index or starts `tgrep serve`; it only uses what the user already runs.
+- Hidden and ignored paths are skipped except the folders that are always searched (`.github/`, `.claude/`, `.agents/`, the docs and rules under `.harness/`).
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`config` (backend choice), `fs_util`, `proc_util`, and `stats`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [compressor](../compressor/overview.md)
+- [query](../../anvil-graph/query/overview.md)

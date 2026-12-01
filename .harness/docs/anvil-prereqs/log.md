@@ -1,9 +1,12 @@
-# Log
+# Bundle history
 
-Change history of this bundle, newest first.
+## 2026-12-01
+
+* **Update**: Refreshed [anvil-prereqs/check](check/overview.md).
+* **Update**: Refreshed [anvil-prereqs/detect](detect/overview.md).
 
 ## 2026-11-29
 
-- Initialised the bundle.
-- Created [check](check/overview.md).
-- Created [detect](detect/overview.md).
+* **Initialization**: Initialised the bundle.
+* **Creation**: Created [check](check/overview.md).
+* **Creation**: Created [detect](detect/overview.md).

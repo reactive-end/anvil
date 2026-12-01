@@ -60,3 +60,21 @@ pub fn emit(map: &Mapping) -> String {
     let body = out.strip_prefix("---\n").unwrap_or(&out);
     format!("{}\n", body.trim_end_matches('\n'))
 }
+
+/// Sets `name` just before the key `before` (last when `before` is absent); an existing `name` keeps
+/// its position.
+pub fn insert_before(map: &mut Mapping, before: &str, name: &str, value: Yaml) {
+    if get(map, name).is_some() || get(map, before).is_none() {
+        set(map, name, value);
+        return;
+    }
+    let mut value = Some(value);
+    for (key, item) in std::mem::take(map) {
+        if key.as_str() == Some(before)
+            && let Some(value) = value.take()
+        {
+            map.insert(Yaml::String(name.to_owned()), value);
+        }
+        map.insert(key, item);
+    }
+}

@@ -1,39 +1,45 @@
 ---
 type: Code Module
 title: scripts
-description: "2 source files, 0 exported symbols."
+description: "Browser-side JavaScript embedded in the binary: `dom_audit.js` audits a rendered page and `flow_runner.js` runs one flow with Playwright."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:16.408Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:29.148Z"
+sources:
+  - id: scripts
+    resource: "../../../../crates/anvil-qa/scripts/"
+    title: crates/anvil-qa/scripts/**
+    last_modified: "2026-11-27T17:43:04-04:00"
 x-anvil-paths:
   - crates/anvil-qa/scripts/**
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# scripts
 
-## Purpose
+# Purpose
 
-2 source files, 0 exported symbols.
+Some QA work must run inside the browser or Node; these scripts do that and report JSON that the Rust side judges.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `dom_audit.js`: reports page errors, horizontal overflow, clipped text, overlapping interactive elements, zero-size controls, and broken images.
+- `flow_runner.js`: loads Playwright from the project, executes the plan the Rust side fills in (`__ANVIL_FLOW_PLAN__`), and prints what the browser observed.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 _No exported symbols found._
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The scripts report observations only; judging them against expectations stays in Rust.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+Embedded by [web](../web/overview.md) (`DOM_AUDIT_SCRIPT`) and [flows](../flows/overview.md) (`FLOW_RUNNER_SCRIPT`); Playwright for the flow runner.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [web](../web/overview.md)
+- [flows](../flows/overview.md)

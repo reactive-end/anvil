@@ -1,16 +1,10 @@
 ---
 okf_version: "0.3"
-title: anvil-adapters documentation
-description: Living documentation of anvil-adapters, kept in sync with the code by Anvil.
 ---
 
-# anvil-adapters
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [antigravity](antigravity/overview.md) - 2 source files, 13 exported symbols.
-- [claude_code](claude_code/overview.md) - 5 source files, 31 exported symbols.
-- [managed_mcp](managed_mcp/overview.md) - 2 source files, 9 exported symbols.
-- [sync](sync/overview.md) - 4 source files, 24 exported symbols.
+* [antigravity](antigravity/index.md) - Antigravity adapter: translates its hook JSON to Anvil's contract and generates `.agents/hooks.json` and `.agents/mcp_config.json` without overwriting user entries.
+* [claude_code](claude_code/index.md) - Claude Code adapter: hook JSON translation, non-destructive `.claude/settings.json` and `.mcp.json` merging, the orchestrator/executor agent files, and the embedded `anvil-mode` mod.
+* [managed_mcp](managed_mcp/index.md) - MCP servers Anvil registers on request (Chrome DevTools, the database Toolbox) in every adapter's config, plus an executor grant, removed again when switched off.
+* [sync](sync/index.md) - Non-destructive `anvil init` and `anvil sync`: managed blocks in agent docs, built-in skills, `.gitignore` entries, umbrella workspaces, and drift detection.

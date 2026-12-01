@@ -1,27 +1,40 @@
 ---
 type: Code Module
 title: check
-description: "6 source files, 12 exported symbols."
+description: "Runs a project's prerequisite set against the machine: tools and versions, env files and variables, required paths, MCP servers, custom checks, and a secret-hygiene scan."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:14.973Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:27.303Z"
+sources:
+  - id: check
+    resource: "../../../../crates/anvil-prereqs/src/check/"
+    title: crates/anvil-prereqs/src/check/**
+    last_modified: "2026-11-27T16:21:25-04:00"
+  - id: check.rs
+    resource: "../../../../crates/anvil-prereqs/src/check.rs"
+    title: crates/anvil-prereqs/src/check.rs
+    last_modified: "2026-11-27T16:21:25-04:00"
 x-anvil-paths:
   - crates/anvil-prereqs/src/check/**
   - crates/anvil-prereqs/src/check.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# check
 
-## Purpose
+# Purpose
 
-6 source files, 12 exported symbols.
+A new machine fails in confusing ways when a tool or env file is missing; `anvil prereqs check` says exactly what is missing and how to fix it.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `check.rs`: runs the set and collects the report.
+- `tools`: installed and within the version constraint.
+- `files`: env files, environment variables, and required paths.
+- `mcp`: servers declared in `.mcp.json` (resolvable command, portable path, maintained package, no inline credentials).
+- `custom`: user commands that must exit 0.
+- `secrets`: connection strings with embedded passwords in agent configs and helper scripts.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `CheckOptions` - `crates/anvil-prereqs/src/check.rs:20`
@@ -38,14 +51,14 @@ _What this module is responsible for, and what it is not._
 - `function` `check_tools` - `crates/anvil-prereqs/src/check/tools.rs:15`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Credentials are never printed: findings carry only `file:line` and `scheme://host`.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The probes, host, hints, and report of `anvil-prereqs`, and `anvil-core` config.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [detect](../detect/overview.md)

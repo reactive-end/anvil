@@ -1,27 +1,36 @@
 ---
 type: Code Module
 title: review_gate
-description: "2 source files, 7 exported symbols."
+description: "Review gate of orchestrator mode: a task with changed files closes only after the orchestrator read a review packet of its current content and approved it."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:09.253Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:20.126Z"
+sources:
+  - id: review_gate
+    resource: "../../../../crates/anvil-core/src/review_gate/"
+    title: crates/anvil-core/src/review_gate/**
+    last_modified: "2026-11-26T10:09:03-04:00"
+  - id: review_gate.rs
+    resource: "../../../../crates/anvil-core/src/review_gate.rs"
+    title: crates/anvil-core/src/review_gate.rs
+    last_modified: "2026-11-26T09:38:35-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/review_gate/**
   - crates/anvil-core/src/review_gate.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# review_gate
 
-## Purpose
+# Purpose
 
-2 source files, 7 exported symbols.
+Executors write and the orchestrator judges; the gate makes the judgement mandatory and tied to exactly what was reviewed.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `review_gate.rs`: approvals bound to a fingerprint of the task's files, and the check `task_done` runs.
+- `packet`: a compact, deterministic digest of the change (files with line and assertion counts, the last check, a checklist, a capped diff).
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `PacketRecord` - `crates/anvil-core/src/review_gate.rs:25`
@@ -33,14 +42,16 @@ _What this module is responsible for, and what it is not._
 - `function` `build_packet` - `crates/anvil-core/src/review_gate/packet.rs:27`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Any edit after the review changes the fingerprint and invalidates the approval.
+- Executors cannot approve.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[git](../git/overview.md), [diff_grep](../diff_grep/overview.md), [orchestrator_mode](../orchestrator_mode/overview.md), `stats`, and `test_tampering`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [orchestrator_mode](../orchestrator_mode/overview.md)
+- [git](../git/overview.md)

@@ -1,14 +1,8 @@
 ---
 okf_version: "0.3"
-title: anvil-prereqs documentation
-description: Living documentation of anvil-prereqs, kept in sync with the code by Anvil.
 ---
 
-# anvil-prereqs
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [check](check/overview.md) - 6 source files, 12 exported symbols.
-- [detect](detect/overview.md) - 8 source files, 22 exported symbols.
+* [check](check/index.md) - Runs a project's prerequisite set against the machine: tools and versions, env files and variables, required paths, MCP servers, custom checks, and a secret-hygiene scan.
+* [detect](detect/index.md) - Detects what a project needs from the files it already has: manifests, lockfiles, and version pins for Node, Python, JVM/Android/iOS, Rust, Go, Dart, PHP, and infrastructure.

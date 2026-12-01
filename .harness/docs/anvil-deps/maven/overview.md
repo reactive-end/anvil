@@ -1,27 +1,36 @@
 ---
 type: Code Module
 title: maven
-description: "2 source files, 9 exported symbols."
+description: "Maven dependencies: parses `build.gradle*` and `libs.versions.toml`, and fetches metadata from Maven Central with Google Maven as fallback."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:10.703Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:21.981Z"
+sources:
+  - id: maven
+    resource: "../../../../crates/anvil-deps/src/maven/"
+    title: crates/anvil-deps/src/maven/**
+    last_modified: "2026-11-27T15:26:14-04:00"
+  - id: maven.rs
+    resource: "../../../../crates/anvil-deps/src/maven.rs"
+    title: crates/anvil-deps/src/maven.rs
+    last_modified: "2026-11-27T15:26:14-04:00"
 x-anvil-paths:
   - crates/anvil-deps/src/maven/**
   - crates/anvil-deps/src/maven.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# maven
 
-## Purpose
+# Purpose
 
-2 source files, 9 exported symbols.
+Android and Kotlin projects declare dependencies in Gradle files and pull many from Google's repository, which Maven Central does not serve.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Gradle and version-catalog parsing, Maven Central lookups.
+- `google`: the `dl.google.com` `maven-metadata.xml` fallback.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `google` - `crates/anvil-deps/src/maven.rs:3`
@@ -35,14 +44,14 @@ _What this module is responsible for, and what it is not._
 - `function` `parse_google_maven_metadata_xml` - `crates/anvil-deps/src/maven/google.rs:32`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Google Maven is asked only when Maven Central has no answer.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The `http` client of `anvil-deps`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [audit](../audit/overview.md)

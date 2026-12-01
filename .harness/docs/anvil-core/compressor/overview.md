@@ -1,27 +1,36 @@
 ---
 type: Code Module
 title: compressor
-description: "12 source files, 30 exported symbols."
+description: "Token-bounded compression of build, test, and lint output for `anvil run`: one line on success, a capped failure summary otherwise, raw log archived."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:07.155Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:17.295Z"
+sources:
+  - id: compressor
+    resource: "../../../../crates/anvil-core/src/compressor/"
+    title: crates/anvil-core/src/compressor/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: compressor.rs
+    resource: "../../../../crates/anvil-core/src/compressor.rs"
+    title: crates/anvil-core/src/compressor.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/compressor/**
   - crates/anvil-core/src/compressor.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# compressor
 
-## Purpose
+# Purpose
 
-12 source files, 30 exported symbols.
+Raw tool output floods an agent's context; each parser keeps what a failure needs (file, line, message) and archives the full log under `.harness/.state/logs/`.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `compressor.rs`: command detection, compression, and raw log archival.
+- Parsers per tool family: Cargo/rustc/clippy, TypeScript (`tsc`, `ngc`, `vue-tsc`), Vitest/Jest, ESLint/Biome, Pytest/Ruff, PHP (PHPStan, Psalm, PHPUnit, Pest, Pint), Dart/Flutter, Gradle/Kotlin, Godot, SonarQube, and a generic fallback.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `cargo` - `crates/anvil-core/src/compressor.rs:3`
@@ -56,14 +65,16 @@ _What this module is responsible for, and what it is not._
 - `class` `VitestJestParser` - `crates/anvil-core/src/compressor/vitest_jest.rs:6`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- A pass is a single line; a failure keeps at most the configured number of lines, and the raw log path is always reported.
+- A command killed by its timeout is reported as a timeout, not as a plain failure.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`proc_util` (bounded subprocess execution) and the shared traits of `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [diff_grep](../diff_grep/overview.md)
+- [sonar](../sonar/overview.md)

@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: daemon
-description: "3 source files, 11 exported symbols."
+description: Resident local daemon that keeps the code graph hot in memory and answers the CLI over newline-delimited JSON on TCP.
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:06.416Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:16.426Z"
+sources:
+  - id: daemon
+    resource: "../../../../crates/anvil-cli/src/daemon/"
+    title: crates/anvil-cli/src/daemon/**
+    last_modified: "2026-11-29T11:18:41-04:00"
+  - id: daemon.rs
+    resource: "../../../../crates/anvil-cli/src/daemon.rs"
+    title: crates/anvil-cli/src/daemon.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-cli/src/daemon/**
   - crates/anvil-cli/src/daemon.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# daemon
 
-## Purpose
+# Purpose
 
-3 source files, 11 exported symbols.
+Loading and updating the graph on every command costs time; the daemon holds a `CodeGraphEngine` in RAM so graph queries and incremental updates answer in milliseconds.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `daemon.rs`: client helpers and the daemon's state files (`anvil daemon start|stop|status`).
+- `server`: the TCP server around the in-memory engine.
+- `protocol`: the newline-delimited JSON requests and replies.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `protocol` - `crates/anvil-cli/src/daemon.rs:3`
@@ -37,14 +47,15 @@ _What this module is responsible for, and what it is not._
 - `function` `run_foreground` - `crates/anvil-cli/src/daemon/server.rs:41`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The daemon is an accelerator: commands work without it by loading the graph from disk.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-graph` (the engine) and `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [commands](../commands/overview.md)
+- [builder](../../anvil-graph/builder/overview.md)

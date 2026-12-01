@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: model
-description: "4 source files, 33 exported symbols."
+description: "The code graph's data structures: interned `u32` node ids, compact edges, and the adjacency, file, symbol, and tombstone indexes."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:12.142Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:23.568Z"
+sources:
+  - id: model
+    resource: "../../../../crates/anvil-graph/src/model/"
+    title: crates/anvil-graph/src/model/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: model.rs
+    resource: "../../../../crates/anvil-graph/src/model.rs"
+    title: crates/anvil-graph/src/model.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/model/**
   - crates/anvil-graph/src/model.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# model
 
-## Purpose
+# Purpose
 
-4 source files, 33 exported symbols.
+The graph holds every symbol of a repository in memory and on disk; compact ids and edges keep it small and fast to traverse.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `types`: node, edge, and id primitives.
+- `indexes`: in-memory adjacency, file and symbol indexes, and tombstone compaction.
+- `serde_fxmap`: serialization of the hash maps.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `CodeGraph` - `crates/anvil-graph/src/model.rs:16`
@@ -59,14 +69,15 @@ _What this module is responsible for, and what it is not._
 - `method` `external_index` - `crates/anvil-graph/src/model/types.rs:107`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Node ids are stable `u32` slots; removed nodes are tombstoned and compacted, not shifted.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-core` types.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [builder](../builder/overview.md)
+- [store](../store/overview.md)

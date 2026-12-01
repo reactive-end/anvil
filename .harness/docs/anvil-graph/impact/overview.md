@@ -1,28 +1,39 @@
 ---
 type: Code Module
 title: impact
-description: "15 source files, 42 exported symbols."
+description: "Tier 1 of `anvil check`: reverse-BFS blast radius, targeted tests, filtered typechecks, architecture boundaries, and the unused-new-code guard."
 status: draft
 generated:
-  by: anvil/0.9.0
-  at: "2026-11-30T16:16:26.243Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:23.264Z"
+sources:
+  - id: impact
+    resource: "../../../../crates/anvil-graph/src/impact/"
+    title: crates/anvil-graph/src/impact/**
+    last_modified: "2026-11-30T02:19:03-04:00"
+  - id: impact.rs
+    resource: "../../../../crates/anvil-graph/src/impact.rs"
+    title: crates/anvil-graph/src/impact.rs
+    last_modified: "2026-11-30T12:23:19-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/impact/**
   - crates/anvil-graph/src/impact.rs
-x-anvil-synced-commit: a92014c694ec
-x-anvil-synced-digest: 12b9fa3ee9f8749e
+x-anvil-synced-commit: db2aded14f2c
 ---
-# impact
 
-## Purpose
+# Purpose
 
-15 source files, 42 exported symbols.
+Running every test and a full typecheck after each edit is slow; following the graph backwards from the changed files finds what can break and runs only that.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `impact.rs`: reverse BFS from the changed files and the mapping to test suites.
+- `tests_runner`, `tests_native`, `sibling`: targeted test runs (including Rust and Kotlin/Gradle) and sibling test discovery.
+- `typecheck*`: native compilers and typecheckers per stack (TypeScript, PHP, Godot, ...), output filtered to the changed files and compressed.
+- `boundaries`, `arch`, `conventions`: architecture layer rules and import cycles.
+- `guard`: new code that no non-test file uses.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `ImpactedItem` - `crates/anvil-graph/src/impact.rs:32`
@@ -69,14 +80,16 @@ _What this module is responsible for, and what it is not._
 - `function` `run_ts_typecheck` - `crates/anvil-graph/src/impact/typecheck_ts.rs:60`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The guard treats a graph edge as proof of use and confirms a missing edge with a word search before reporting; what the graph cannot see (entry points, frameworks, macros) is left alone.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[model](../model/overview.md), [resolvers](../resolvers/overview.md), and the compressor of `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [builder](../builder/overview.md)
+- [query](../query/overview.md)
+- [compressor](../../anvil-core/compressor/overview.md)

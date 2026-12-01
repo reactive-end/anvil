@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: managed_mcp
-description: "2 source files, 9 exported symbols."
+description: "MCP servers Anvil registers on request (Chrome DevTools, the database Toolbox) in every adapter's config, plus an executor grant, removed again when switched off."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:04.802Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:14.297Z"
+sources:
+  - id: managed_mcp
+    resource: "../../../../crates/anvil-adapters/src/managed_mcp/"
+    title: crates/anvil-adapters/src/managed_mcp/**
+    last_modified: "2026-11-27T19:44:50-04:00"
+  - id: managed_mcp.rs
+    resource: "../../../../crates/anvil-adapters/src/managed_mcp.rs"
+    title: crates/anvil-adapters/src/managed_mcp.rs
+    last_modified: "2026-11-27T19:44:50-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/managed_mcp/**
   - crates/anvil-adapters/src/managed_mcp.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# managed_mcp
 
-## Purpose
+# Purpose
 
-2 source files, 9 exported symbols.
+Some tools are only useful to agents as MCP servers; Anvil adds them for every agent host at once so a user enables a server with one command instead of editing several config files.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Writes one entry per managed server in each adapter's MCP config (Claude Code, Antigravity, Codex) and grants it to executors.
+- `codex_toml`: the server's section in `.codex/config.toml`.
+- Removes the entries when the server is switched off.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `ManagedServer` - `crates/anvil-adapters/src/managed_mcp.rs:22`
@@ -35,14 +45,15 @@ _What this module is responsible for, and what it is not._
 - `function` `codex_server_present` - `crates/anvil-adapters/src/managed_mcp/codex_toml.rs:44`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Only the entry Anvil wrote is ever touched: a server of the same name that the user configured with other options stays as it is.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-core` config and the adapters' config writers ([claude_code](../claude_code/overview.md), [antigravity](../antigravity/overview.md)).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [claude_code](../claude_code/overview.md)
+- [antigravity](../antigravity/overview.md)

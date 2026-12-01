@@ -2,6 +2,7 @@
 
 use anvil_graph::model::{CodeGraph, NodeKind};
 
+use crate::lang::{self, DocsLanguage};
 use crate::paths::PathMatcher;
 
 /// Opening marker of the generated block.
@@ -11,12 +12,13 @@ pub const END: &str = "<!-- anvil:outline:end -->";
 /// Most symbols listed before the rest is summarised.
 pub const MAX_SYMBOLS: usize = 60;
 
-/// Hint shown while no graph is available.
-pub const NO_GRAPH_HINT: &str =
-    "_No code graph yet: run `anvil graph build`, then `anvil docs refresh`._\n";
-
 /// Lines of the exported symbols of the files matched by `matcher`, sorted by file and line.
 pub fn render(graph: &CodeGraph, matcher: &PathMatcher) -> String {
+    render_in(graph, matcher, DocsLanguage::En)
+}
+
+/// [`render`] with its notes in `lang`.
+pub fn render_in(graph: &CodeGraph, matcher: &PathMatcher, lang: DocsLanguage) -> String {
     let mut symbols: Vec<(&str, u32, String)> = graph
         .nodes
         .iter()
@@ -27,14 +29,14 @@ pub fn render(graph: &CodeGraph, matcher: &PathMatcher) -> String {
     symbols.sort();
     symbols.dedup();
     if symbols.is_empty() {
-        return "_No exported symbols found._\n".to_owned();
+        return lang::no_symbols(lang).to_owned();
     }
     let mut out = String::new();
     for (file, line, text) in symbols.iter().take(MAX_SYMBOLS) {
         out.push_str(&format!("- {text} - `{file}:{line}`\n"));
     }
     if symbols.len() > MAX_SYMBOLS {
-        out.push_str(&format!("- ... and {} more exported symbols\n", symbols.len() - MAX_SYMBOLS));
+        out.push_str(&lang::more_symbols(lang, symbols.len() - MAX_SYMBOLS));
     }
     out
 }

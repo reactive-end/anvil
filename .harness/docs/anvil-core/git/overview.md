@@ -1,46 +1,54 @@
 ---
 type: Code Module
 title: git
-description: "2 source files, 19 exported symbols."
+description: "Fast, batched Git queries for checks: repository root, working-tree status, per-file diffs, and the line ranges the pending change touched."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-30T05:24:54.686Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:19.190Z"
+sources:
+  - id: git
+    resource: "../../../../crates/anvil-core/src/git/"
+    title: crates/anvil-core/src/git/**
+    last_modified: "2026-11-30T02:19:03-04:00"
+  - id: git.rs
+    resource: "../../../../crates/anvil-core/src/git.rs"
+    title: crates/anvil-core/src/git.rs
+    last_modified: "2026-11-30T02:19:03-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/git/**
   - crates/anvil-core/src/git.rs
-x-anvil-synced-commit: 45c495f234c7
-x-anvil-synced-digest: f72aa77528c9f835
+x-anvil-synced-commit: db2aded14f2c
 ---
-# git
 
-## Purpose
+# Purpose
 
-2 source files, 19 exported symbols.
+Checks need to know what changed, often for hundreds of files; batching the queries keeps that to a few `git` calls, and a pure-Rust root walk avoids one call entirely.
 
-## Responsibilities
+# Responsibilities
 
 Fast, batched Git queries: repository root, working-tree status, per-file diffs, and the lines
 the pending change touched (`line_changes`: added ranges plus the points where it removed lines,
 untracked files counting as fully added). It does not judge the change; checks do.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
-- `class` `DiffScope` - `crates/anvil-core/src/git.rs:18`
-- `class` `WorkingTreeStatus` - `crates/anvil-core/src/git.rs:27`
-- `function` `repo_root` - `crates/anvil-core/src/git.rs:35`
-- `function` `current_branch` - `crates/anvil-core/src/git.rs:79`
-- `function` `head_commit` - `crates/anvil-core/src/git.rs:91`
-- `function` `working_tree_status` - `crates/anvil-core/src/git.rs:97`
-- `function` `changed_files` - `crates/anvil-core/src/git.rs:135`
-- `function` `file_diff` - `crates/anvil-core/src/git.rs:173`
-- `function` `all_diff` - `crates/anvil-core/src/git.rs:182`
-- `function` `staged_content` - `crates/anvil-core/src/git.rs:195`
-- `function` `pending_diffs` - `crates/anvil-core/src/git.rs:218`
-- `function` `new_file_diff` - `crates/anvil-core/src/git.rs:230`
-- `function` `added_line_ranges` - `crates/anvil-core/src/git.rs:250`
-- `function` `run_git_unquoted` - `crates/anvil-core/src/git.rs:281`
+- `class` `DiffScope` - `crates/anvil-core/src/git.rs:19`
+- `class` `WorkingTreeStatus` - `crates/anvil-core/src/git.rs:28`
+- `function` `repo_root` - `crates/anvil-core/src/git.rs:36`
+- `function` `current_branch` - `crates/anvil-core/src/git.rs:80`
+- `function` `head_commit` - `crates/anvil-core/src/git.rs:92`
+- `function` `working_tree_status` - `crates/anvil-core/src/git.rs:98`
+- `function` `changed_files` - `crates/anvil-core/src/git.rs:136`
+- `function` `file_diff` - `crates/anvil-core/src/git.rs:174`
+- `function` `all_diff` - `crates/anvil-core/src/git.rs:183`
+- `function` `staged_content` - `crates/anvil-core/src/git.rs:196`
+- `function` `pending_diffs` - `crates/anvil-core/src/git.rs:219`
+- `function` `new_file_diff` - `crates/anvil-core/src/git.rs:231`
+- `function` `added_line_ranges` - `crates/anvil-core/src/git.rs:251`
+- `function` `line_changes` - `crates/anvil-core/src/git.rs:256`
+- `function` `run_git_unquoted` - `crates/anvil-core/src/git.rs:287`
 - `function` `batched_working_tree_diffs` - `crates/anvil-core/src/git/diff.rs:11`
 - `function` `batched_staged_diffs` - `crates/anvil-core/src/git/diff.rs:23`
 - `typealias` `AddedLines` - `crates/anvil-core/src/git/diff.rs:88`
@@ -52,17 +60,18 @@ untracked files counting as fully added). It does not judge the change; checks d
 - `function` `line_changes_of` - `crates/anvil-core/src/git/diff.rs:124`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
 - One `git diff` call serves every file; paths are repository-relative with `/` separators.
 - A removal point is the new-side line the removed lines follow (`0` before the first line),
   also for `-U0` hunks whose header names the line before the gap (`+6,0`).
 - `added_line_ranges` equals `line_changes(...).added`.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The `git` executable on the PATH.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [duplication](../duplication/overview.md)
+- [review_gate](../review_gate/overview.md)

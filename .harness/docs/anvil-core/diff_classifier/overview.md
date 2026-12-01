@@ -1,27 +1,36 @@
 ---
 type: Code Module
 title: diff_classifier
-description: "2 source files, 8 exported symbols."
+description: "Classifies the changed files and hunks of a diff (docs, style, config, logic, contracts, UI, deps) to pick the verification tier `anvil check` runs."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:07.616Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:17.933Z"
+sources:
+  - id: diff_classifier
+    resource: "../../../../crates/anvil-core/src/diff_classifier/"
+    title: crates/anvil-core/src/diff_classifier/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: diff_classifier.rs
+    resource: "../../../../crates/anvil-core/src/diff_classifier.rs"
+    title: crates/anvil-core/src/diff_classifier.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/diff_classifier/**
   - crates/anvil-core/src/diff_classifier.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# diff_classifier
 
-## Purpose
+# Purpose
 
-2 source files, 8 exported symbols.
+Not every change needs a typecheck and tests; classifying the diff first lets `anvil check` skip work a docs or style change cannot break.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Maps each changed file and hunk to a category and the categories to a tier.
+- `style`: recognizes style-only hunks in JSX, TSX, HTML, and CSS.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `ChangedFile` - `crates/anvil-core/src/diff_classifier.rs:12`
@@ -34,14 +43,15 @@ _What this module is responsible for, and what it is not._
 - `function` `hunks_are_style_only` - `crates/anvil-core/src/diff_classifier/style.rs:8`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- When a change mixes categories, the strictest one decides the tier.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The shared traits of `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [duplication](../duplication/overview.md)
+- [git](../git/overview.md)

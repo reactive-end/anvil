@@ -1,28 +1,39 @@
 ---
 type: Code Module
 title: query
-description: "6 source files, 21 exported symbols."
+description: "Graph queries for agents: BM25 symbol search, file outlines, symbol reads by AST span, enclosing-symbol lookup, shortest paths, explanations, and origin tracing."
 status: draft
 generated:
-  by: anvil/0.9.0
-  at: "2026-11-30T16:16:26.057Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:23.873Z"
+sources:
+  - id: query
+    resource: "../../../../crates/anvil-graph/src/query/"
+    title: crates/anvil-graph/src/query/**
+    last_modified: "2026-11-30T12:23:19-04:00"
+  - id: query.rs
+    resource: "../../../../crates/anvil-graph/src/query.rs"
+    title: crates/anvil-graph/src/query.rs
+    last_modified: "2026-11-30T12:23:19-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/query/**
   - crates/anvil-graph/src/query.rs
-x-anvil-synced-commit: a92014c694ec
-x-anvil-synced-digest: 4667c88b3ee41ca6
+x-anvil-synced-commit: db2aded14f2c
 ---
-# query
 
-## Purpose
+# Purpose
 
-6 source files, 21 exported symbols.
+Reading whole files wastes context; these queries return the symbol, outline, or path an agent needs within a token budget (`graph_query`, `graph_outline`, `graph_read_symbol`, `graph_path`, `graph_explain`, `graph_origin`).
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `query.rs`: token-scored BM25 search.
+- `outline`: body-free file and directory outlines under a token budget.
+- `symbol_read`: reads one symbol by its AST span.
+- `enclosing`: maps a line to its innermost symbol and annotates grep results.
+- `trace`: shortest paths and node explanations; `origin`: traces a symbol upstream through re-exports, inheritance, and barrels.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `QueryHit` - `crates/anvil-graph/src/query.rs:22`
@@ -34,28 +45,29 @@ _What this module is responsible for, and what it is not._
 - `function` `annotate_grep_report` - `crates/anvil-graph/src/query/enclosing.rs:38`
 - `class` `OriginResult` - `crates/anvil-graph/src/query/origin.rs:13`
 - `function` `find_origin` - `crates/anvil-graph/src/query/origin.rs:23`
-- `class` `OutlineSymbol` - `crates/anvil-graph/src/query/outline.rs:14`
-- `class` `FileOutline` - `crates/anvil-graph/src/query/outline.rs:25`
-- `class` `RepoOutline` - `crates/anvil-graph/src/query/outline.rs:33`
-- `function` `outline` - `crates/anvil-graph/src/query/outline.rs:41`
+- `class` `OutlineSymbol` - `crates/anvil-graph/src/query/outline.rs:15`
+- `class` `FileOutline` - `crates/anvil-graph/src/query/outline.rs:26`
+- `class` `RepoOutline` - `crates/anvil-graph/src/query/outline.rs:34`
+- `function` `outline` - `crates/anvil-graph/src/query/outline.rs:42`
 - `class` `SymbolSlice` - `crates/anvil-graph/src/query/symbol_read.rs:18`
 - `function` `read_symbol` - `crates/anvil-graph/src/query/symbol_read.rs:31`
 - `class` `PathStep` - `crates/anvil-graph/src/query/trace.rs:15`
 - `class` `PathResult` - `crates/anvil-graph/src/query/trace.rs:24`
 - `class` `NeighborEdge` - `crates/anvil-graph/src/query/trace.rs:32`
-- `class` `ExplainResult` - `crates/anvil-graph/src/query/trace.rs:41`
-- `function` `shortest_path` - `crates/anvil-graph/src/query/trace.rs:50`
-- `function` `explain` - `crates/anvil-graph/src/query/trace.rs:113`
+- `class` `ExplainResult` - `crates/anvil-graph/src/query/trace.rs:45`
+- `function` `shortest_path` - `crates/anvil-graph/src/query/trace.rs:54`
+- `function` `explain` - `crates/anvil-graph/src/query/trace.rs:121`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Queries only read the graph.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[model](../model/overview.md), the `CodeGraphEngine`, and `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [model](../model/overview.md)
+- [search_cascade](../../anvil-mcp/search_cascade/overview.md)

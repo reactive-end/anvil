@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: analytics
-description: "3 source files, 7 exported symbols."
+description: "Graph analytics for `anvil graph`: community detection, god nodes, import cycles, a Markdown report, and a self-contained HTML visualization."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:11.186Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:22.289Z"
+sources:
+  - id: analytics
+    resource: "../../../../crates/anvil-graph/src/analytics/"
+    title: crates/anvil-graph/src/analytics/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: analytics.rs
+    resource: "../../../../crates/anvil-graph/src/analytics.rs"
+    title: crates/anvil-graph/src/analytics.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/analytics/**
   - crates/anvil-graph/src/analytics.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# analytics
 
-## Purpose
+# Purpose
 
-3 source files, 7 exported symbols.
+The graph answers queries, but a codebase also needs an overview: where the hubs are, which modules form clusters, and which imports cycle.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Communities, god nodes, and the Markdown report.
+- `cycles`: file-level import and re-export cycles with an iterative Tarjan SCC.
+- `export`: the static HTML visualization.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `CommunitySummary` - `crates/anvil-graph/src/analytics.rs:18`
@@ -33,14 +43,15 @@ _What this module is responsible for, and what it is not._
 - `function` `export_html` - `crates/anvil-graph/src/analytics/export.rs:11`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The analytics only read the graph; they never change it.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[model](../model/overview.md).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [model](../model/overview.md)
+- [impact](../impact/overview.md)

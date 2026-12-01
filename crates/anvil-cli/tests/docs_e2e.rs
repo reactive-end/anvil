@@ -21,6 +21,7 @@ fn run(root: &Path, args: &[&str], stdin: Option<&str>) -> Output {
         .env("ANVIL_LANG", "en")
         .env("NO_COLOR", "1")
         .env("ANVIL_NO_AUTO_DAEMON", "1")
+        .env("ANVIL_HOME", root.join("anvil-home"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -128,10 +129,23 @@ fn init_and_new_write_the_bundle_and_a_concept_with_all_sections() {
     let index = fs::read_to_string(root.join(".harness/docs").join(&project).join("index.md"))
         .expect("index");
     assert!(index.contains("okf_version: \"0.3\""));
-    assert!(index.contains("[orders](orders/overview.md)"));
+    assert!(
+        index.contains("* [orders](orders/index.md) - Order placement and lifecycle"),
+        "{index}"
+    );
+    let module_index =
+        fs::read_to_string(root.join(".harness/docs").join(&project).join("orders/index.md"))
+            .expect("module index");
+    assert_eq!(
+        module_index,
+        "# Code Module
+
+* [Orders](overview.md) - Order placement and lifecycle
+"
+    );
     let log =
         fs::read_to_string(root.join(".harness/docs").join(&project).join("log.md")).expect("log");
-    assert!(log.contains("Created [orders](orders/overview.md)."), "{log}");
+    assert!(log.contains("* **Creation**: Created [orders](orders/overview.md)."), "{log}");
     let doc = fs::read_to_string(doc_path(root, &project, "orders")).expect("doc");
     for needle in ["type: Code Module", "x-anvil-synced-commit:", "generated:", "x-anvil-paths:"] {
         assert!(
@@ -143,10 +157,173 @@ fn init_and_new_write_the_bundle_and_a_concept_with_all_sections() {
     for heading in
         ["Purpose", "Responsibilities", "Public interface", "Invariants", "Dependencies", "Related"]
     {
-        assert!(doc.contains(&format!("## {heading}")), "missing {heading}");
+        assert!(
+            doc.contains(&format!(
+                "
+# {heading}
+"
+            )),
+            "missing {heading}"
+        );
     }
     assert!(!doc.contains("TODO") && !doc.contains("FIXME"));
-    ok(root, &["docs", "check", "--strict"]);
+    assert!(
+        doc.contains(
+            "sources:\n  - id: orders\n    resource: \"../../../../src/orders/\"\n    title: \
+             src/orders/**\n    last_modified: "
+        ),
+        "{doc}"
+    );
+    let checked = ok(root, &["docs", "check", "--strict"]);
+    assert!(!checked.contains("warning"), "{checked}");
+}
+
+/// What Anvil wrote before the bundles followed the OKF reference format.
+const LEGACY_INDEX: &str = "---
+okf_version: \"0.3\"
+title: shop documentation
+description: Living documentation of shop, kept in sync with the code by Anvil.
+---
+
+# shop
+
+Read this index first, then the concept of the module you are about to change.
+
+## Modules
+
+- [orders](orders/overview.md) - Order placement and lifecycle
+";
+const LEGACY_LOG: &str = "# Log
+
+Change history of this bundle, newest first.
+
+## 2026-11-30
+
+- Refreshed [shop/orders](orders/overview.md).
+- Refreshed [shop/orders](orders/overview.md).
+
+## 2026-11-29
+
+- Initialised the bundle.
+- Created [orders](orders/overview.md).
+";
+const LEGACY_CONCEPT: &str = "---
+type: Code Module
+title: orders
+description: Order placement and lifecycle
+status: draft
+x-anvil-paths:
+  - src/orders/**
+---
+# orders
+
+## Purpose
+
+Places orders.
+
+## Related
+
+- [billing](../billing/overview.md)
+";
+
+#[test]
+fn the_docs_language_sets_headings_hints_descriptions_and_log_in_spanish() {
+    let dir = repo();
+    let root = dir.path();
+    let shown = |args: &[&str]| ok(root, args);
+    assert!(shown(&["docs", "language"]).contains("docs language: en (default)"));
+    let global = shown(&["docs", "language", "es", "--global"]);
+    assert!(global.contains("docs language: es (your default"), "{global}");
+    let repo_en = shown(&["docs", "language", "en"]);
+    assert!(repo_en.contains("docs language: en (set in .harness/config.json)"), "{repo_en}");
+    shown(&["docs", "language", "es"]);
+    ok(root, &["docs", "new", "orders", "--paths", "src/orders/**"]);
+    let project = project_of(root);
+    let doc = fs::read_to_string(doc_path(root, &project, "orders")).expect("doc");
+    let headings = [
+        "Propósito",
+        "Responsabilidades",
+        "Interfaz pública",
+        "Invariantes",
+        "Dependencias",
+        "Relacionados",
+    ];
+    for heading in headings {
+        assert!(doc.contains(&format!("\n# {heading}\n")), "missing {heading}:\n{doc}");
+    }
+    assert!(doc.contains("description: \"Resumen del módulo `orders`.\""), "{doc}");
+    assert!(doc.contains("_De qué es responsable este módulo y de qué no._"), "{doc}");
+    assert!(doc.contains("type: Code Module"), "machine tokens stay English:\n{doc}");
+    let log_path = root.join(".harness/docs").join(&project).join("log.md");
+    let log = fs::read_to_string(log_path).expect("log");
+    assert!(log.contains("* **Creation**: Se creó [orders](orders/overview.md)."), "{log}");
+    assert!(run(root, &["docs", "language", "fr"], None).status.code() != Some(0));
+}
+
+#[test]
+fn upgrade_brings_a_legacy_bundle_to_the_okf_reference_format() {
+    let dir = repo();
+    let root = dir.path();
+    write(root, ".harness/docs/shop/index.md", LEGACY_INDEX);
+    write(root, ".harness/docs/shop/log.md", LEGACY_LOG);
+    write(root, ".harness/docs/shop/orders/overview.md", LEGACY_CONCEPT);
+    write(
+        root,
+        ".harness/docs/shop/billing/overview.md",
+        &LEGACY_CONCEPT.replace("orders", "billing"),
+    );
+    assert!(ok(root, &["docs", "check"]).contains("run `anvil docs upgrade`"));
+
+    assert!(ok(root, &["docs", "upgrade"]).contains("shop: "));
+    let read =
+        |rel: &str| fs::read_to_string(root.join(".harness/docs/shop").join(rel)).expect(rel);
+    assert_eq!(
+        read("index.md"),
+        "---
+okf_version: \"0.3\"
+---
+
+# Subdirectories
+
+* [billing](billing/index.md) - Order placement and lifecycle
+* [orders](orders/index.md) - Order placement and lifecycle
+"
+    );
+    assert_eq!(
+        read("log.md"),
+        "# Bundle history
+
+## 2026-11-30
+
+* **Update**: Refreshed [shop/orders](orders/overview.md).
+
+## 2026-11-29
+
+* **Initialization**: Initialised the bundle.
+* **Creation**: Created [orders](orders/overview.md).
+"
+    );
+    let concept = read("orders/overview.md");
+    assert!(
+        concept.contains(
+            "
+---
+
+# Purpose
+
+Places orders.
+
+# Related
+"
+        ),
+        "{concept}"
+    );
+    assert!(!concept.contains("# orders"), "{concept}");
+    assert!(concept.contains("resource: \"../../../../src/orders/\""), "{concept}");
+    let checked = ok(root, &["docs", "check"]);
+    assert!(!checked.contains("upgrade"), "{checked}");
+    let again = ok(root, &["docs", "upgrade"]);
+    assert!(again.contains("shop: 0 file(s) upgraded"), "{again}");
 }
 
 #[test]

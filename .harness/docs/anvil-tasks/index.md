@@ -1,14 +1,8 @@
 ---
 okf_version: "0.3"
-title: anvil-tasks documentation
-description: Living documentation of anvil-tasks, kept in sync with the code by Anvil.
 ---
 
-# anvil-tasks
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [files](files/overview.md) - 2 source files, 5 exported symbols.
-- [ledger](ledger/overview.md) - 4 source files, 33 exported symbols.
+* [files](files/index.md) - Resolves which project files belong to a task, instead of attributing the whole dirty working tree to it.
+* [ledger](ledger/index.md) - Conflict-free task ledger under `.harness/tasks/<id>/`: per-author entries, sequential id allocation across worktrees, and migration of legacy ids.

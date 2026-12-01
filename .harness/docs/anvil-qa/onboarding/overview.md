@@ -1,27 +1,36 @@
 ---
 type: Code Module
 title: onboarding
-description: "2 source files, 12 exported symbols."
+description: "QA onboarding: detects the project's UI platform, probes the local QA tools, and stores the chosen driver."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:16.170Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:28.853Z"
+sources:
+  - id: onboarding
+    resource: "../../../../crates/anvil-qa/src/onboarding/"
+    title: crates/anvil-qa/src/onboarding/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: onboarding.rs
+    resource: "../../../../crates/anvil-qa/src/onboarding.rs"
+    title: crates/anvil-qa/src/onboarding.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-qa/src/onboarding/**
   - crates/anvil-qa/src/onboarding.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# onboarding
 
-## Purpose
+# Purpose
 
-2 source files, 12 exported symbols.
+Visual QA needs a driver (Playwright, the IDE browser, adb); onboarding finds what the machine has and records the choice once.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `onboarding.rs`: platform detection and driver persistence.
+- `options`: tool probing and the catalog of driver options.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `ToolAvailability` - `crates/anvil-qa/src/onboarding.rs:15`
@@ -38,14 +47,15 @@ _What this module is responsible for, and what it is not._
 - `function` `build_mobile_options` - `crates/anvil-qa/src/onboarding/options.rs:64`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The chosen driver is persisted and reused until onboarding runs again.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The QA model and `anvil-core` config.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [web](../web/overview.md)
+- [mobile](../mobile/overview.md)

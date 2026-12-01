@@ -5,7 +5,7 @@ description: Read, write, and refresh the living project documentation (OKF conc
 
 # Living Docs (Open Knowledge Format)
 
-Project documentation lives in `.harness/docs/<project>/` as an OKF v0.3 bundle: Markdown files with YAML frontmatter. `index.md` lists the modules (read it first); `log.md` is the dated change history. Both are reserved and never concepts. A monorepo has one bundle per subrepo.
+Project documentation lives in `.harness/docs/<project>/` as an OKF v0.3 bundle: Markdown files with YAML frontmatter, in the format the OKF reference tooling writes. Every directory has an `index.md` (the root one lists the modules: read it first); `log.md` is the dated change history (`* **Update**: ...` entries, newest date first). Both are reserved, never concepts, and generated: do not edit them by hand. A monorepo has one bundle per subrepo.
 
 ## 1. Read Before You Touch a Module
 
@@ -14,7 +14,7 @@ Project documentation lives in `.harness/docs/<project>/` as an OKF v0.3 bundle:
 
 ## 2. Write a Concept
 
-`anvil docs new <module> --paths <glob>...` creates `<module>/overview.md`; `anvil docs scaffold` creates one for every module that has none (from the code graph, so run `anvil graph build` first). Then replace each hint with real text:
+`anvil docs new <module> --paths <glob>...` creates `<module>/overview.md`; `anvil docs scaffold` creates one for every module that has none (from the code graph, so run `anvil graph build` first). The body has top-level sections (`# Purpose`, `# Responsibilities`, ...); the title lives only in the frontmatter. Replace each hint with real text:
 
 - **Purpose**: why the module exists, in a few sentences.
 - **Responsibilities**: what it owns and what it does not.
@@ -23,7 +23,7 @@ Project documentation lives in `.harness/docs/<project>/` as an OKF v0.3 bundle:
 - **Dependencies**: what it needs from other modules and why.
 - **Related**: links to neighbouring concepts (plain Markdown links, relative to the file or from the bundle root with a leading `/`).
 
-Frontmatter you may edit: `title`, `description`, `tags`, `status` (`draft`, `stable`, `deprecated`), `x-anvil-paths` (repo-relative globs of the code the concept documents; each must match at least one file). Never write placeholder markers such as TODO or FIXME. Unknown frontmatter keys are preserved.
+Frontmatter you may edit: `title`, `description` (one sentence answering "what is this?": the indexes show it verbatim), `tags`, `status` (`draft`, `stable`, `deprecated`), `x-anvil-paths` (repo-relative globs of the code the concept documents; each must match at least one file), and `sources` (Anvil adds one entry per code path and only updates those; add the other material you read, never remove entries). Attribute a specific claim with a footnote whose label is a `sources[].id` (`[^orders]`). Never write placeholder markers such as TODO or FIXME. Unknown frontmatter keys are preserved.
 
 ## 3. The Outline Block
 
@@ -34,7 +34,9 @@ Inside "Public interface", the text between `<!-- anvil:outline:start -->` and `
 When a hook says a concept documents a file you edited:
 
 1. Decide whether behaviour, contract, or invariants changed. If so, edit the concept's prose.
-2. Run `anvil docs refresh <project>/<module>` (or `anvil docs refresh --stale`). It regenerates the outline, sets `generated` to now, records the current commit in `x-anvil-synced-commit`, and appends to `log.md`.
+2. Run `anvil docs refresh <project>/<module>` (or `anvil docs refresh --stale`). It regenerates the outline, sets `generated` to now, records the current commit in `x-anvil-synced-commit`, updates the code `sources`, regenerates the `index.md` files, and appends to `log.md`. A bundle written by an earlier Anvil is brought to this format by `anvil docs upgrade`.
+
+**Language.** Write titles, descriptions, prose, and log messages in the docs language (`anvil docs language` prints it: the repository's `docs.language`, else the user's default, else English); with `es`, Anvil scaffolds `# Propósito`, `# Responsabilidades`, ... and Spanish hints. OKF's machine tokens stay English in every language: frontmatter keys, `status` values, `type`, `index.md`/`log.md`, the bold log kinds, `# Subdirectories`.
 3. Run `anvil docs check` before finishing: errors (missing `type`, broken links, globs matching nothing, missing `okf_version`) must be fixed; stale warnings should be cleared.
 
 ## 5. Refresh vs Verify

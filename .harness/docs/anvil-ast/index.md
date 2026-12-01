@@ -1,15 +1,9 @@
 ---
 okf_version: "0.3"
-title: anvil-ast documentation
-description: Living documentation of anvil-ast, kept in sync with the code by Anvil.
 ---
 
-# anvil-ast
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [extractors](extractors/overview.md) - 17 source files, 56 exported symbols.
-- [godot](godot/overview.md) - 7 source files, 53 exported symbols.
-- [rules](rules/overview.md) - 9 source files, 29 exported symbols.
+* [extractors](extractors/index.md) - Single-pass tree-sitter extractors that record each file's symbols and raw edges (imports, calls, inheritance, HTTP routes, template renders) for the code graph.
+* [godot](godot/index.md) - Pure-Rust analyzer for Godot 4 files (`.gd`, `.tscn`, `.tres`, `.gdshader`): symbols, edges, and the Tier 0 Godot rules without a tree-sitter grammar.
+* [rules](rules/index.md) - Tier 0 AST rules run on each changed file: escape hatches, deferred-work markers, narrative comments, swallowed errors, debug leftovers, commented-out code, `any`, barrels, and root hygiene.

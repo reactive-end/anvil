@@ -1,28 +1,38 @@
 ---
 type: Code Module
 title: ledger
-description: "4 source files, 33 exported symbols."
+description: "Conflict-free task ledger under `.harness/tasks/<id>/`: per-author entries, sequential id allocation across worktrees, and migration of legacy ids."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-30T05:31:44.378Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:30.033Z"
+sources:
+  - id: ledger
+    resource: "../../../../crates/anvil-tasks/src/ledger/"
+    title: crates/anvil-tasks/src/ledger/**
+    last_modified: "2026-11-29T11:18:42-04:00"
+  - id: ledger.rs
+    resource: "../../../../crates/anvil-tasks/src/ledger.rs"
+    title: crates/anvil-tasks/src/ledger.rs
+    last_modified: "2026-11-30T02:19:14-04:00"
 x-anvil-paths:
   - crates/anvil-tasks/src/ledger/**
   - crates/anvil-tasks/src/ledger.rs
-x-anvil-synced-commit: 45c495f234c7
-x-anvil-synced-digest: 963e30a012d5b117
+x-anvil-synced-commit: db2aded14f2c
 ---
-# ledger
 
-## Purpose
+# Purpose
 
-4 source files, 33 exported symbols.
+Tasks are recorded in Git by several people and agents at once; one file per entry avoids merge conflicts, and a shared lock keeps ids unique.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `ledger.rs`: task operations (start, update, done, resume, record, skip).
+- `ids`: ordering, sequential and grouped allocation, and validation of explicit ids.
+- `git_ids`: ids known to other worktrees and committed branches, and the lock that serializes allocation.
+- `migrate`: legacy ids to short sequential codes.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `function` `tasks_root` - `crates/anvil-tasks/src/ledger.rs:29`
@@ -60,14 +70,15 @@ _What this module is responsible for, and what it is not._
 - `function` `migrate_one_legacy_dir` - `crates/anvil-tasks/src/ledger/migrate.rs:73`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Two worktrees never allocate the same id: allocation holds a shared lock and sees ids on other branches.
+- Entries are append-only files per author, so concurrent writers do not conflict.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The identity, model, and progress of `anvil-tasks`, and `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [files](../files/overview.md)

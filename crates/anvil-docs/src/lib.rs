@@ -10,6 +10,8 @@ pub mod create;
 pub mod drift;
 pub mod frontmatter;
 pub mod git;
+pub mod index;
+pub mod lang;
 pub mod links;
 pub mod markdown_edit;
 pub mod meta;
@@ -19,7 +21,9 @@ pub mod refresh;
 pub mod repo_files;
 pub mod scaffold;
 pub mod search;
+pub mod sources;
 pub mod trust;
+pub mod upgrade;
 pub mod validate;
 pub mod yaml;
 
