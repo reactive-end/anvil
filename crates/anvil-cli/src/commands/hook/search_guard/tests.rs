@@ -369,3 +369,22 @@ fn anvil_search_is_readable_for_both_orchestrator_roles() {
         assert_eq!(why_not_executor(ok), None, "executor: {ok}");
     }
 }
+
+#[test]
+fn meaningless_queries_and_unindexed_files_are_left_to_grep() {
+    let dir = repo();
+    std::fs::write(dir.path().join("package-lock.json"), "{}\n").expect("lockfile");
+    for call in [
+        grep("$t"),
+        grep("pub fn"),
+        shell("grep -rn -- \"${name}\" src"),
+        call(
+            None,
+            "mcp__anvil__grep",
+            json!({ "pattern": "jest", "paths": ["package-lock.json"] }),
+        ),
+    ] {
+        assert!(guard(&dir, &call).is_none(), "{call:?}");
+    }
+    denied_reason(guard(&dir, &grep("formatDate")));
+}

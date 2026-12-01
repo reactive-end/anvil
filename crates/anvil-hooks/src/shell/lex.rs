@@ -30,6 +30,13 @@ pub fn parse(cmd: &str) -> Script {
     lexer.out
 }
 
+/// [`parse`] for a POSIX shell, where `\"` inside double quotes always escapes the quote.
+pub fn parse_posix(cmd: &str) -> Script {
+    let mut lexer = Lexer { chars: cmd.chars().collect(), posix: true, ..Lexer::default() };
+    lexer.run();
+    lexer.out
+}
+
 #[derive(Debug)]
 struct Heredoc {
     delimiter: String,
@@ -54,6 +61,8 @@ struct Lexer {
     seg: Segment,
     heredocs: Vec<Heredoc>,
     ambiguous_escape: Option<usize>,
+    /// The command runs in a POSIX shell: `\"` is never a closing quote.
+    posix: bool,
     out: Script,
 }
 
@@ -242,6 +251,11 @@ impl Lexer {
     fn read_in_double_quotes(&mut self, ch: char) -> bool {
         match (ch, self.peek(1)) {
             ('\\', Some('"')) => {
+                if self.posix {
+                    self.word.push('"');
+                    self.pos += 2;
+                    return true;
+                }
                 if !self.chars[self.pos + 2..].contains(&'"') {
                     return false;
                 }

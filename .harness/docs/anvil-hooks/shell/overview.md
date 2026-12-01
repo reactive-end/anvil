@@ -4,8 +4,8 @@ title: shell
 description: "Shell command inspection shared by the hook guards: a quote-aware lexer, wrapper expansion, and the rules for destructive, cloud, infrastructure, container, SQL, and secret-file operations."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:25.738Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:51.763Z"
 sources:
   - id: shell
     resource: "../../../../crates/anvil-hooks/src/shell/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/shell/**
   - crates/anvil-hooks/src/shell.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-digest: ad2369b2d28e5521
 ---
 
 # Purpose
@@ -64,6 +65,8 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - `function` `split_git_subcommand` - `crates/anvil-hooks/src/shell/destructive.rs:107`
 - `function` `describe_invocation` - `crates/anvil-hooks/src/shell/destructive/sql.rs:34`
 - `function` `describe_text` - `crates/anvil-hooks/src/shell/destructive/sql.rs:49`
+- `function` `with_dirs` - `crates/anvil-hooks/src/shell/dirs.rs:12`
+- `function` `resolve` - `crates/anvil-hooks/src/shell/dirs.rs:29`
 - `class` `Invocation` - `crates/anvil-hooks/src/shell/expand.rs:68`
 - `class` `Expansion` - `crates/anvil-hooks/src/shell/expand.rs:90`
 - `function` `is_inert_text_command` - `crates/anvil-hooks/src/shell/expand.rs:99`
@@ -73,6 +76,7 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - `class` `Segment` - `crates/anvil-hooks/src/shell/lex.rs:5`
 - `class` `Script` - `crates/anvil-hooks/src/shell/lex.rs:21`
 - `function` `parse` - `crates/anvil-hooks/src/shell/lex.rs:27`
+- `function` `parse_posix` - `crates/anvil-hooks/src/shell/lex.rs:34`
 - `function` `is_secret_file` - `crates/anvil-hooks/src/shell/secrets.rs:83`
 - `function` `describe` - `crates/anvil-hooks/src/shell/secrets.rs:98`
 - `function` `describe_code` - `crates/anvil-hooks/src/shell/secrets.rs:105`
@@ -84,6 +88,8 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 # Invariants
 
 - Deleting ignored, regenerable output (`node_modules`, `target`) is routine; deleting files git tracks or has not saved is destructive.
+- `dirs::with_dirs` gives each invocation the directory it runs in: a top-level `cd` moves the ones after it, Git Bash drive paths (`/c/x`) resolve to `C:/x`, and an unreadable target (`cd`, `cd -`, `cd ~`) keeps the directory.
+- `lex::parse_posix` and `expand::expand_posix` read `\"` as an escaped quote at the top level only; nested scripts keep the cautious reading.
 
 # Dependencies
 

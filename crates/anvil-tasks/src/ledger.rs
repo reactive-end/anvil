@@ -109,6 +109,7 @@ pub fn start_task_in_group(
     group: Option<&str>,
     explicit_id: Option<&str>,
 ) -> Result<TaskMeta> {
+    crate::active::ensure_no_other_task_in_progress(repo, None)?;
     let clean_author = sanitize_author(author);
     let meta = create_task_meta_in_group(repo, &clean_author, request, group, explicit_id)?;
     let initial_summary = format!("Started task: {}", truncate_chars(request.trim(), 120));
@@ -203,6 +204,7 @@ pub fn append_entry_with_evidence(
             blocker: None,
             evidence,
             files: files_touched,
+            verify: None,
         },
     )
 }
@@ -236,6 +238,7 @@ pub fn append_entry_with_details(
         done_steps: normalize_steps(details.done_steps),
         next_steps: normalize_steps(details.next_steps),
         blocker: opt_trimmed(details.blocker),
+        verify: opt_trimmed(details.verify),
         timestamp: Utc::now(),
     };
 

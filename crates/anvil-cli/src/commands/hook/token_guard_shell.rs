@@ -9,6 +9,7 @@ use anvil_core::diff_grep::is_noise_file;
 use anvil_core::stats::estimate_tokens;
 
 use super::payload::{extract_command_field, extract_rel_file, is_within_root};
+use super::shell::dirs::{resolve, with_dirs};
 use super::shell::expand::{Invocation, expand};
 use super::token_guard::{count_lines_if_heavy, record_block};
 
@@ -26,9 +27,12 @@ pub fn check_shell_token_guard(
     let (_, cmd) = extract_command_field(input.tool_input.as_ref())?;
     let cwd = input.cwd.as_deref().map_or_else(|| root.to_path_buf(), PathBuf::from);
     let tg = &config.token_guard;
-    for inv in expand(cmd).invocations.iter().filter(|inv| dumps_whole_files(inv)) {
+    let expansion = expand(cmd);
+    // `cd sub && cat big.txt` reads `sub/big.txt`: each operand resolves where its program runs.
+    let runs = with_dirs(&cwd, &expansion.invocations);
+    for (dir, inv) in runs.into_iter().filter(|(_, inv)| dumps_whole_files(inv)) {
         for operand in inv.args.iter().chain(&inv.inputs).filter(|a| !a.starts_with('-')) {
-            let abs = cwd.join(operand);
+            let abs = resolve(&dir, operand);
             if !abs.is_file() || !is_within_root(root, &abs) {
                 continue;
             }
@@ -54,4 +58,39 @@ fn dumps_whole_files(inv: &Invocation) -> bool {
     DUMPERS.contains(&inv.name.as_str())
         && !inv.captured_out
         && !inv.args.iter().any(|a| BOUNDING_FLAGS.contains(&a.to_ascii_lowercase().as_str()))
+}
+
+#[cfg(test)]
+mod tests {
+    use anvil_adapters::claude_code;
+    use anvil_adapters::contract::HookEvent;
+    use serde_json::json;
+
+    use super::*;
+
+    fn run(root: &Path, cmd: &str) -> Option<HookOutcome> {
+        let payload = json!({
+            "session_id": "s",
+            "cwd": root.to_string_lossy(),
+            "tool_name": "Bash",
+            "tool_input": { "command": cmd },
+        });
+        let input = claude_code::parse_input(&payload.to_string(), Some(HookEvent::PreToolUse))
+            .expect("parse");
+        check_shell_token_guard(root, &AnvilConfig::default(), &input)
+    }
+
+    #[test]
+    fn a_leading_cd_decides_which_file_is_read() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let root = dir.path();
+        fs::create_dir_all(root.join(".harness")).expect("harness");
+        fs::create_dir_all(root.join("notes")).expect("notes");
+        let huge = "line\n".repeat(5000);
+        fs::write(root.join("notes/huge.txt"), &huge).expect("huge");
+        fs::write(root.join("notes/small.txt"), "short\n").expect("small");
+        fs::write(root.join("small.txt"), &huge).expect("root namesake");
+        assert!(run(root, "cd notes && cat huge.txt").is_some(), "the big file is caught");
+        assert!(run(root, "cd notes && cat small.txt").is_none(), "the small file is read");
+    }
 }

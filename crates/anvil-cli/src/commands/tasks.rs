@@ -90,6 +90,7 @@ fn execute_progress_cmd(root: &Path, sub: TasksSubcmd) -> Result<()> {
             next,
             blocker,
             evidence,
+            verify,
             files,
             author,
         } => cmd_append(
@@ -103,6 +104,7 @@ fn execute_progress_cmd(root: &Path, sub: TasksSubcmd) -> Result<()> {
                 blocker: blocker.as_deref(),
                 evidence: evidence.as_deref(),
                 files: &files,
+                verify: verify.as_deref(),
             },
             author.as_deref(),
         ),

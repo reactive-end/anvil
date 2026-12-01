@@ -30,20 +30,8 @@ pub(super) fn cmd_verify(root: &Path, task_id: &str, record: bool) -> Result<()>
     )?;
     let _ = record_active_command_outcome(root, verify_cmd, compressed.passed);
     if record {
-        let author = resolve_author(root)?;
-        let st = if compressed.passed { TaskStatus::Done } else { TaskStatus::InProgress };
         let ev = format!("verify (exit={}): {}", timed.status_code, compressed.summary);
-        let _ = record_task_progress(
-            root,
-            task_id,
-            &author,
-            ProgressUpdate {
-                status: st,
-                summary: &ev,
-                evidence: Some(&ev),
-                ..ProgressUpdate::default()
-            },
-        )?;
+        record_verify_result(root, task_id, compressed.passed, &ev)?;
     }
     print_verify_result(task_id, &compressed);
     if !compressed.passed {
@@ -86,4 +74,29 @@ pub(super) fn run_verify_shell(
         run_command_with_timeout(&mut command, timeout)
             .with_context(|| format!("failed to run verify command `{raw_cmd}`"))
     }
+}
+
+/// Records a verification run on the task: a pass closes it when it may close (in orchestrator
+/// mode, after its review), and saves the work record when it does.
+fn record_verify_result(root: &Path, task_id: &str, passed: bool, ev: &str) -> Result<()> {
+    let author = resolve_author(root)?;
+    let reviewed = anvil_tasks::review::ensure_reviewed(root, task_id);
+    if let Err(err) = &reviewed
+        && passed
+    {
+        eprintln!("verify: recorded as in progress, not done: {err:#}");
+    }
+    let st = if passed && reviewed.is_ok() { TaskStatus::Done } else { TaskStatus::InProgress };
+    let (task, _) = record_task_progress(
+        root,
+        task_id,
+        &author,
+        ProgressUpdate { status: st, summary: ev, evidence: Some(ev), ..ProgressUpdate::default() },
+    )?;
+    if st == TaskStatus::Done
+        && let Err(err) = record_closed_task(root, &author, &task, ev, Some(ev))
+    {
+        eprintln!("memory: work record not saved: {err:#}");
+    }
+    Ok(())
 }

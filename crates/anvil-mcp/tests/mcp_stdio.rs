@@ -584,3 +584,135 @@ fn mcp_review_log_records_a_finding_and_reports_the_category() {
     assert_eq!(payload["finding"]["category"], "error-handling");
     assert_eq!(resps[1].result.as_ref().unwrap()["isError"], true);
 }
+
+/// A file edited behind the hooks' back (a shell command, `git checkout`, a formatter) is
+/// re-indexed before the graph answers: the symbol is read from its new lines, not the old ones.
+#[test]
+fn mcp_read_symbol_follows_a_file_edited_outside_the_hooks() {
+    let repo = setup_sample_repo();
+    let mut server = McpServer::new(repo.path()).unwrap();
+    let before =
+        run_session(&mut server, &[call_req(1, "graph_read_symbol", json!({ "symbol": "add" }))]);
+    assert_eq!(parse_tool_json(&before[0])["slice"]["start_line"], json!(1));
+
+    let shifted = "// one\n// two\n// three\nexport function add(a: number, b: number): number {\n  return a + b;\n}\n";
+    fs::write(repo.path().join("src/math.ts"), shifted).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    let after =
+        run_session(&mut server, &[call_req(2, "graph_read_symbol", json!({ "symbol": "add" }))]);
+    let slice = &parse_tool_json(&after[0])["slice"];
+    assert_eq!(slice["start_line"], json!(4), "{slice}");
+    assert!(slice["body"].as_str().unwrap().starts_with("export function add"), "{slice}");
+}
+
+/// One task at a time: a second `task_start` is refused while the first is in progress, and
+/// closing through `task_update` records the work like `task_done`.
+#[test]
+fn mcp_task_start_refuses_a_second_open_task_and_task_update_done_records_the_work() {
+    let repo = setup_sample_repo();
+    let mut server = McpServer::new(repo.path()).unwrap();
+    let resps = run_session(
+        &mut server,
+        &[
+            call_req(1, "task_start", json!({ "title": "First task" })),
+            call_req(2, "task_start", json!({ "title": "Second task" })),
+            call_req(
+                3,
+                "task_update",
+                json!({ "task_id": "T-001", "summary": "finished", "status": "done" }),
+            ),
+            call_req(4, "task_start", json!({ "title": "Second task" })),
+        ],
+    );
+    assert_eq!(parse_tool_json(&resps[0])["task_id"], json!("T-001"));
+    let refused = resps[1].result.as_ref().expect("result");
+    assert_eq!(refused["isError"], json!(true), "{refused}");
+    assert!(refused["content"][0]["text"].as_str().unwrap().contains("T-001 is still in progress"));
+    let closed = parse_tool_json(&resps[2]);
+    assert_eq!(closed["status"], json!("done"));
+    assert_eq!(closed["memory"]["recorded"], json!("session:task:T-001"), "{closed}");
+    assert_eq!(parse_tool_json(&resps[3])["task_id"], json!("T-002"));
+}
+
+/// `context_pack` brings the memories linked to a symbol target, and `mem_save` refuses a scope it
+/// does not know instead of saving to the repository.
+#[test]
+fn mcp_context_pack_finds_symbol_memories_and_mem_save_rejects_unknown_scopes() {
+    let repo = setup_sample_repo();
+    let mut server = McpServer::new(repo.path()).unwrap();
+    let memory = json!({
+        "kind": "gotcha",
+        "title": "runApp adds before it logs",
+        "what": "The sum is computed first.",
+        "why": "Order matters for the log.",
+        "where": "src/app.ts",
+        "learned": "Keep the order.",
+        "related_symbols": ["runApp"],
+    });
+    let mut unknown = memory.clone();
+    unknown["scope"] = json!("user");
+    let resps = run_session(
+        &mut server,
+        &[
+            call_req(1, "mem_save", memory),
+            call_req(2, "context_pack", json!({ "targets": ["runApp"] })),
+            call_req(3, "mem_save", unknown),
+        ],
+    );
+    parse_tool_json(&resps[0]);
+    let pack = parse_tool_json(&resps[1]);
+    let titles: Vec<&str> =
+        pack["memories"].as_array().unwrap().iter().filter_map(|m| m["title"].as_str()).collect();
+    assert!(titles.contains(&"runApp adds before it logs"), "{pack}");
+    let refused = resps[2].result.as_ref().expect("result");
+    assert_eq!(refused["isError"], json!(true), "{refused}");
+    assert!(refused["content"][0]["text"].as_str().unwrap().contains("invalid `scope`"));
+}
+
+/// `graph_read_symbol` takes a member the way `search` prints it.
+#[test]
+fn mcp_read_symbol_accepts_the_qualified_names_search_prints() {
+    let repo = setup_sample_repo();
+    fs::write(
+        repo.path().join("src/cart.ts"),
+        "export class Cart {\n  total(): number {\n    return 0;\n  }\n}\n",
+    )
+    .unwrap();
+    let mut server = McpServer::new(repo.path()).unwrap();
+    let resps = run_session(
+        &mut server,
+        &[
+            call_req(1, "graph_read_symbol", json!({ "symbol": "Cart.total" })),
+            call_req(2, "graph_read_symbol", json!({ "symbol": "Cart::total" })),
+        ],
+    );
+    for resp in &resps {
+        let out = parse_tool_json(resp);
+        assert_eq!(out["found"], json!(true), "{out}");
+        assert!(out["slice"]["body"].as_str().unwrap().contains("total(): number"), "{out}");
+    }
+}
+
+/// A task an agent creates can carry the command that verifies it, and an update can change it.
+#[test]
+fn mcp_tasks_carry_a_verify_command() {
+    let repo = setup_sample_repo();
+    let mut server = McpServer::new(repo.path()).unwrap();
+    let resps = run_session(
+        &mut server,
+        &[
+            call_req(1, "task_start", json!({ "title": "Checked task", "verify": "echo first" })),
+            call_req(2, "task_get", json!({ "task_id": "T-001" })),
+            call_req(
+                3,
+                "task_update",
+                json!({ "task_id": "T-001", "summary": "stricter check", "verify": "echo second" }),
+            ),
+            call_req(4, "task_get", json!({ "task_id": "T-001" })),
+        ],
+    );
+    let first = parse_tool_json(&resps[1]);
+    assert!(first.to_string().contains("echo first"), "{first}");
+    let second = parse_tool_json(&resps[3]);
+    assert!(second.to_string().contains("echo second"), "{second}");
+}

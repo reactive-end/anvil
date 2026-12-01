@@ -3,6 +3,7 @@
 pub mod agents;
 pub mod config;
 pub mod mcp_servers;
+pub mod permissions;
 pub mod plugin;
 
 use std::path::Path;
@@ -38,6 +39,8 @@ struct RawClaudeInput {
     prompt: Option<String>,
     #[serde(alias = "userPrompt")]
     user_prompt: Option<String>,
+    /// Why the tool call failed (`PostToolUseFailure`).
+    error: Option<Value>,
 }
 
 /// Parses Claude Code hook stdin JSON into a normalized hook input.
@@ -59,6 +62,7 @@ pub fn parse_input(raw_json: &str, event_hint: Option<HookEvent>) -> Result<Norm
         .filter(|s| !s.trim().is_empty())
         .or_else(|| raw.prompt.clone().filter(|s| !s.trim().is_empty()));
 
+    let tool_output = tool_outcome(event, raw.tool_name.as_deref(), raw.tool_response, raw.error);
     Ok(NormalizedHookInput {
         adapter: AdapterKind::ClaudeCode,
         event,
@@ -70,10 +74,40 @@ pub fn parse_input(raw_json: &str, event_hint: Option<HookEvent>) -> Result<Norm
         tool_use_id: raw.tool_use_id,
         tool_name: raw.tool_name,
         tool_input: raw.tool_input,
-        tool_output: raw.tool_response,
+        tool_output,
         prompt: raw.prompt,
         user_prompt,
     })
+}
+
+/// The tool output with the exit code Claude Code leaves out: its shell tools report no exit code,
+/// `PostToolUse` fires only after a call that succeeded, and `PostToolUseFailure` after one that
+/// failed. An interrupted command gets no code: it neither passed nor failed.
+fn tool_outcome(
+    event: HookEvent,
+    tool: Option<&str>,
+    response: Option<Value>,
+    error: Option<Value>,
+) -> Option<Value> {
+    let code = match event {
+        HookEvent::PostToolUseFailure => 1,
+        HookEvent::PostToolUse if matches!(tool, Some("Bash" | "PowerShell")) => 0,
+        _ => return response,
+    };
+    let mut out = match response {
+        Some(Value::Object(map)) => map,
+        Some(Value::Null) | None => serde_json::Map::new(),
+        Some(other) => serde_json::Map::from_iter([("output".to_owned(), other)]),
+    };
+    let interrupted = out.get("interrupted").and_then(Value::as_bool) == Some(true);
+    let has_code = out.contains_key("exitCode") || out.contains_key("exit_code");
+    if !has_code && !interrupted {
+        out.insert("exitCode".to_owned(), Value::from(code));
+    }
+    if let Some(error) = error {
+        out.entry("error").or_insert(error);
+    }
+    Some(Value::Object(out))
 }
 
 /// Renders a normalized `HookOutcome` into Claude Code's stdout JSON contract.
@@ -82,14 +116,17 @@ pub fn parse_input(raw_json: &str, event_hint: Option<HookEvent>) -> Result<Norm
 pub fn render_output(repo_root: &Path, event: HookEvent, outcome: &HookOutcome) -> Result<Value> {
     match event {
         HookEvent::PreToolUse => Ok(render_pre_tool_use(outcome)),
-        HookEvent::PostToolUse => {
+        HookEvent::PostToolUse | HookEvent::PostToolUseFailure => {
             let mut combined = inbox::drain_inbox(repo_root)?;
             combined.extend(outcome.messages.iter().cloned());
-            Ok(render_additional_context("PostToolUse", &combined))
+            Ok(render_additional_context(event.as_pascal_case(), &combined))
         }
         HookEvent::SessionStart => Ok(render_additional_context("SessionStart", &outcome.messages)),
         HookEvent::UserPromptSubmit => {
-            Ok(render_additional_context("UserPromptSubmit", &outcome.messages))
+            // What the last turn left for the agent (a docs refresh it owes) comes first.
+            let mut combined = inbox::drain_inbox(repo_root)?;
+            combined.extend(outcome.messages.iter().cloned());
+            Ok(render_additional_context("UserPromptSubmit", &combined))
         }
         HookEvent::PreInvocation => Ok(json!({})),
         HookEvent::Stop => Ok(render_stop(outcome)),

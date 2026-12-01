@@ -1,7 +1,7 @@
 //! Memory the agent gets without asking for it: the digest that opens a session and, when the agent
 //! reads or edits a file, the records linked to that file, each record once per session.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -23,11 +23,13 @@ const PER_FILE: usize = 3;
 const CANDIDATES: usize = 12;
 const OPEN_HINT: &str = "open one with `mem_get <key>` before relying on it";
 
-/// The linked records already shown to `session`.
+/// The linked records already shown in `session`, per agent: a subagent starts with a context of
+/// its own, so what the main thread was shown does not count for it.
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct Recalled {
     session: String,
-    ids: BTreeSet<String>,
+    #[serde(default)]
+    agents: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// `[gotcha] Title (key)`: the kind, the title, and the key `mem_get` opens the record with.
@@ -67,16 +69,18 @@ pub fn on_file_opened(root: &Path, input: &NormalizedHookInput, rel: &str) -> Op
         }
     };
     let session = input.session_id.clone().unwrap_or_default();
+    let agent = input.agent_id.clone().unwrap_or_default();
     // A missing or unreadable state file only means nothing was shown yet.
     let mut recalled = load(root)
         .filter(|r| r.session == session)
-        .unwrap_or_else(|| Recalled { session, ids: BTreeSet::new() });
+        .unwrap_or_else(|| Recalled { session, agents: BTreeMap::new() });
+    let shown = recalled.agents.entry(agent).or_default();
     let fresh: Vec<&SearchHit> =
-        hits.iter().filter(|h| !recalled.ids.contains(&h.id)).take(PER_FILE).collect();
+        hits.iter().filter(|h| !shown.contains(&h.id)).take(PER_FILE).collect();
     if fresh.is_empty() {
         return None;
     }
-    recalled.ids.extend(fresh.iter().map(|h| h.id.clone()));
+    shown.extend(fresh.iter().map(|h| h.id.clone()));
     save(root, &recalled);
     let labels: Vec<String> = fresh.into_iter().map(label).collect();
     let text = format!("Memory linked to {rel}: {} — {OPEN_HINT}", labels.join("; "));

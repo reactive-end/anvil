@@ -398,7 +398,8 @@ fn task_start_schema() -> Value {
                 "task_id": { "type": "string", "description": "Existing queued ID (`voz/F001`, `T-001`) or custom short ID for a new task." },
                 "title": { "type": "string", "description": "Concise title when creating a new task." },
                 "group": { "type": "string", "description": "Optional subdirectory group under `.harness/tasks/` when creating a new task." },
-                "summary": { "type": "string", "description": "Optional initial scope or plan note." }
+                "summary": { "type": "string", "description": "Optional initial scope or plan note." },
+                "verify": { "type": "string", "description": "Command that checks the task (`cargo test -p x`); `anvil tasks verify <ID> --record` runs it." }
             }
         }),
     )
@@ -418,6 +419,7 @@ fn task_update_schema() -> Value {
                 "next_steps": { "type": "array", "items": { "type": "string" } },
                 "blocker": { "type": "string" },
                 "evidence": { "type": "string" },
+                "verify": { "type": "string", "description": "Sets or changes the command `anvil tasks verify <ID>` runs." },
                 "files": { "type": "array", "items": { "type": "string" } }
             },
             "required": ["task_id", "summary"]

@@ -4,11 +4,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anvil_core::fs_util::with_file_lock;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::builder::build_root_tasks_json;
+use crate::builder::{build_root_tasks_json, read_single_task};
 use crate::curate::{clear_untracked_edits, is_conversational_or_trivial_prompt};
 use crate::identity::resolve_author_fast;
 use crate::ledger::{start_task_as, task_dir};
@@ -419,4 +419,28 @@ fn is_ignored_prompt(trimmed: &str) -> bool {
 
 pub(crate) fn hash_prompt(trimmed: &str) -> String {
     blake3::hash(trimmed.as_bytes()).to_hex().to_string()
+}
+
+/// Refuses to start a task while another one is still in progress, so work stays one task at a
+/// time: `next` is the task about to start (`None` for a new one); continuing the active task is
+/// allowed.
+pub fn ensure_no_other_task_in_progress(repo: &Path, next: Option<&str>) -> Result<()> {
+    let Some(active) = load_active_task(repo)? else {
+        return Ok(());
+    };
+    if active.skipped
+        || active.status != TaskStatus::InProgress
+        || next.is_some_and(|id| id == active.task_id)
+    {
+        return Ok(());
+    }
+    let open = read_single_task(repo, &active.task_id)
+        .is_ok_and(|task| task.status == TaskStatus::InProgress);
+    if open {
+        let id = active.task_id;
+        bail!(
+            "{id} is still in progress (one task at a time): close it with `task_done`, park it              with `task_update` status `blocked`, or continue it with `task_start` task_id `{id}`"
+        );
+    }
+    Ok(())
 }

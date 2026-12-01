@@ -4,8 +4,8 @@ title: ledger
 description: "Conflict-free task ledger under `.harness/tasks/<id>/`: per-author entries, sequential id allocation across worktrees, and migration of legacy ids."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:30.033Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:52.491Z"
 sources:
   - id: ledger
     resource: "../../../../crates/anvil-tasks/src/ledger/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-tasks/src/ledger/**
   - crates/anvil-tasks/src/ledger.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-digest: 6fd9265727243164
 ---
 
 # Purpose
@@ -74,6 +75,9 @@ Tasks are recorded in Git by several people and agents at once; one file per ent
 
 - Two worktrees never allocate the same id: allocation holds a shared lock and sees ids on other branches.
 - Entries are append-only files per author, so concurrent writers do not conflict.
+- One task at a time: starting a task (new or existing) is refused while another is still in progress; continuing the active one is allowed.
+- Every close (`task_done`, `task_update` to done, `tasks verify --record`) passes the orchestrator-mode review gate, and a done `task_record` with changed files is refused in that mode.
+- A task's verify command can change after creation: the newest entry with `verify` wins over `meta.json`, which never changes.
 
 # Dependencies
 

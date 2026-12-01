@@ -56,14 +56,16 @@ fn handle_task_start(root: &Path, args: &Value) -> Result<Value> {
     let meta = start_task_in_group(root, &author, &clean_title, group, task_id)?;
     let _ = anvil_tasks::build_root_tasks_json(root)?;
     activate_task_from_meta(root, &meta)?;
-    if let Some(note) = summary {
+    let verify = opt_str(args, "verify");
+    if summary.is_some() || verify.is_some() {
         let _ = record_task_progress(
             root,
             &meta.task_id,
             &author,
             ProgressUpdate {
                 status: TaskStatus::InProgress,
-                summary: note,
+                summary: summary.unwrap_or("Set the verify command"),
+                verify,
                 ..ProgressUpdate::default()
             },
         )?;
@@ -106,9 +108,10 @@ fn handle_task_update(root: &Path, args: &Value) -> Result<Value> {
             blocker,
             evidence,
             files: &files,
+            verify: opt_str(args, "verify"),
         },
     )?;
-    Ok(json!({
+    let mut out = json!({
         "task_id": task.task_id,
         "status": task.status.to_string(),
         "entry_id": entry.entry_id,
@@ -116,7 +119,27 @@ fn handle_task_update(root: &Path, args: &Value) -> Result<Value> {
         "files_touched": task.files_touched,
         "done_steps": entry.done_steps,
         "next_steps": entry.next_steps,
-    }))
+    });
+    if status == TaskStatus::Done {
+        clear_untracked_edits(root);
+        out["memory"] = closed_task_memory(root, &author, &task, summary, evidence);
+    }
+    Ok(out)
+}
+
+/// Saves the work record of a task that was just closed, whichever tool closed it, and reminds
+/// the agent to save the lessons too.
+fn closed_task_memory(
+    root: &Path,
+    author: &str,
+    task: &anvil_tasks::ConsolidatedTask,
+    summary: &str,
+    evidence: Option<&str>,
+) -> Value {
+    match task_memory::record_closed_task(root, author, task, summary, evidence) {
+        Ok(topic_key) => json!({ "recorded": topic_key, "hint": task_memory::SAVE_LESSONS_HINT }),
+        Err(err) => json!({ "error": format!("{err:#}"), "hint": task_memory::SAVE_LESSONS_HINT }),
+    }
 }
 
 fn handle_task_record(root: &Path, args: &Value) -> Result<Value> {
@@ -140,14 +163,21 @@ fn handle_task_record(root: &Path, args: &Value) -> Result<Value> {
         &explicit_files,
         TaskTarget { author: None, group, task_id: explicit_id },
     )?;
-    Ok(json!({
+    let mut out = json!({
         "task_id": meta.task_id,
         "title": meta.request,
         "status": entry.status.to_string(),
         "entry_id": entry.entry_id,
         "progress_file": task_progress_rel_path(&meta.task_id),
         "files_touched": entry.files_touched,
-    }))
+    });
+    if status == TaskStatus::Done
+        && let Ok(task) = read_single_task(root, &meta.task_id)
+    {
+        let author = resolve_author_fast(root).unwrap_or_else(|_| "mcp".to_owned());
+        out["memory"] = closed_task_memory(root, &author, &task, summary, None);
+    }
+    Ok(out)
 }
 
 fn handle_task_done(root: &Path, args: &Value) -> Result<Value> {
@@ -171,10 +201,7 @@ fn handle_task_done(root: &Path, args: &Value) -> Result<Value> {
         },
     )?;
     clear_untracked_edits(root);
-    let memory = match task_memory::record_closed_task(root, &author, &task, summary, evidence) {
-        Ok(topic_key) => json!({ "recorded": topic_key, "hint": task_memory::SAVE_LESSONS_HINT }),
-        Err(err) => json!({ "error": format!("{err:#}"), "hint": task_memory::SAVE_LESSONS_HINT }),
-    };
+    let memory = closed_task_memory(root, &author, &task, summary, evidence);
     Ok(json!({
         "task_id": task.task_id,
         "status": "done",

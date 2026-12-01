@@ -31,6 +31,9 @@ pub enum HookEvent {
     UserPromptSubmit,
     PreToolUse,
     PostToolUse,
+    /// Claude Code's event for a tool call that failed (a command that exited non-zero, an
+    /// error); handled like `PostToolUse` with a failed outcome.
+    PostToolUseFailure,
     PreInvocation,
     Stop,
 }
@@ -49,6 +52,7 @@ impl HookEvent {
             "userpromptsubmit" => Ok(Self::UserPromptSubmit),
             "pretooluse" => Ok(Self::PreToolUse),
             "posttooluse" => Ok(Self::PostToolUse),
+            "posttoolusefailure" => Ok(Self::PostToolUseFailure),
             "preinvocation" => Ok(Self::PreInvocation),
             "stop" => Ok(Self::Stop),
             _ => bail!("unsupported hook event: {raw}"),
@@ -62,6 +66,7 @@ impl HookEvent {
             Self::UserPromptSubmit => "UserPromptSubmit",
             Self::PreToolUse => "PreToolUse",
             Self::PostToolUse => "PostToolUse",
+            Self::PostToolUseFailure => "PostToolUseFailure",
             Self::PreInvocation => "PreInvocation",
             Self::Stop => "Stop",
         }

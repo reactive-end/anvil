@@ -1,0 +1,15 @@
+{
+  "entry_id": "01M8SMQMTKRATT4B4KPSFCNKB5",
+  "task_id": "T-125",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "The backend database Stop gate drops changed files whose diff against HEAD only touches comments and blank lines (untracked files still count as code); test a_comment_only_edit_does_not_count_as_a_backend_change runs in CI. PostToolUse now notes, after a successful machine-wide install (npm/pnpm/bun -g, yarn global, pip --user, pipx, cargo/go/gem/brew/winget/choco/scoop install, uv/dotnet tool install, apt/dnf/yum), to save it with mem_save scope global; detection unit-tested in anvil-hooks.",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/backend_db.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs",
+    "crates/anvil-hooks/src/payload.rs"
+  ],
+  "timestamp": "2026-12-01T20:28:57.084611900Z"
+}

@@ -4,8 +4,8 @@ title: security_guard
 description: "PreToolUse security guard: asks before destructive shell commands, protects secret files and generated Godot metadata, and keeps its own configuration out of the agent's reach."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:25.414Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:51.410Z"
 sources:
   - id: security_guard
     resource: "../../../../crates/anvil-hooks/src/security_guard/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/security_guard/**
   - crates/anvil-hooks/src/security_guard.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-digest: 296f056212b674eb
 ---
 
 # Purpose
@@ -51,6 +52,7 @@ Agents run shell commands quickly and sometimes destructively; the guard stops t
 
 - Changes to the guard configuration always need the user, whatever the configured decisions say.
 - The guard inspects command text only: scripts on disk and commands built at run time are the host permission system's job.
+- A command of Claude Code's `Bash` tool is parsed as POSIX (`\"` inside double quotes is an escaped quote); `PowerShell` and nested scripts keep the reading where `\"` may end the string.
 
 # Dependencies
 

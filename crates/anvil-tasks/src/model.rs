@@ -63,6 +63,9 @@ pub struct TaskEntry {
     pub next_steps: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocker: Option<String>,
+    /// The task's verification command, set or changed by this entry (`meta.json` never changes).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verify: Option<String>,
     pub timestamp: DateTime<Utc>,
 }
 

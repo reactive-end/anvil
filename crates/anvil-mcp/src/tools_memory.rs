@@ -45,7 +45,14 @@ fn handle_save(server: &mut McpServer, args: &Value) -> Result<Value> {
         ttl_seconds: args.get("ttl_seconds").and_then(Value::as_i64),
     };
 
-    let saved = if optional_str(args, "scope") == Some("global") {
+    let global = match optional_str(args, "scope").map(str::to_ascii_lowercase).as_deref() {
+        None | Some("repo") => false,
+        Some("global") => true,
+        Some(other) => bail!(
+            "invalid `scope` `{other}`: use `repo` (this repository, shared through Git) or              `global` (this machine, every repository)"
+        ),
+    };
+    let saved = if global {
         let global = server.global_memory(true)?.context("no home directory for global memory")?;
         global.save(input)?
     } else {

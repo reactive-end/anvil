@@ -120,17 +120,111 @@ fn tool_search(root: &Path, tool_input: Option<&Value>, to_query: fn(&str) -> St
 
 /// Shared tail of every detector: the query must be searchable and the search must reach the repo.
 pub(super) fn search_call(root: &Path, query: &str, paths: &[String]) -> Call {
-    if !query.chars().any(char::is_alphanumeric) {
+    if !is_meaningful_query(query) {
         return Call::Other;
     }
     let inside: Vec<&String> = paths.iter().filter(|p| in_repo(root, p)).collect();
     if !paths.is_empty() && inside.is_empty() {
         return Call::Other;
     }
+    // The graph has nothing to say about a lockfile, a log, or a data file: grep is the tool.
+    if !inside.is_empty() && inside.iter().all(|p| is_unindexed_file(root, p)) {
+        return Call::Other;
+    }
     if !inside.is_empty() && inside.iter().all(|p| is_docs_path(p)) {
         return Call::Consult;
     }
     Call::Search(SearchCall { query: query.to_owned() })
+}
+
+/// Keywords every language repeats: a query made only of these finds nothing in particular.
+const KEYWORDS: &[&str] = &[
+    "pub",
+    "fn",
+    "function",
+    "def",
+    "class",
+    "const",
+    "let",
+    "var",
+    "import",
+    "export",
+    "return",
+    "struct",
+    "impl",
+    "async",
+    "await",
+    "use",
+    "mod",
+    "interface",
+    "type",
+    "from",
+    "new",
+    "this",
+    "self",
+    "static",
+    "public",
+    "private",
+    "protected",
+    "void",
+    "int",
+    "string",
+    "true",
+    "false",
+    "null",
+    "none",
+    "enum",
+    "trait",
+    "where",
+    "match",
+    "else",
+    "for",
+    "while",
+    "try",
+    "catch",
+];
+
+/// A query worth looking up in the graph: one word of three or more letters or digits that is
+/// neither a shell variable (`$t`, `${name}`) nor a keyword (`pub fn`).
+fn is_meaningful_query(query: &str) -> bool {
+    let chars: Vec<char> = query.chars().collect();
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut i = 0;
+    while i < chars.len() {
+        if !is_word(chars[i]) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < chars.len() && is_word(chars[i]) {
+            i += 1;
+        }
+        let word: String = chars[start..i].iter().collect::<String>().to_ascii_lowercase();
+        let before = |n: usize| start.checked_sub(n).and_then(|at| chars.get(at)).copied();
+        let variable = before(1) == Some('$') || (before(1) == Some('{') && before(2) == Some('$'));
+        if !variable && word.chars().count() >= 3 && !KEYWORDS.contains(&word.as_str()) {
+            return true;
+        }
+    }
+    false
+}
+
+/// An existing file the code graph does not index: a lockfile, minified output, or data and text.
+fn is_unindexed_file(root: &Path, raw: &str) -> bool {
+    let cleaned = raw.trim().trim_matches(['"', '\'']);
+    let path =
+        if Path::new(cleaned).is_absolute() { PathBuf::from(cleaned) } else { root.join(cleaned) };
+    if !path.is_file() {
+        return false;
+    }
+    let name =
+        path.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    let data = [
+        "json", "lock", "log", "txt", "csv", "tsv", "xml", "yaml", "yml", "toml", "ini", "env",
+        "md",
+    ];
+    anvil_core::diff_grep::is_noise_file(&name)
+        || name.rsplit_once('.').is_some_and(|(_, ext)| data.contains(&ext))
 }
 
 fn first_str<'a>(obj: &'a Map<String, Value>, keys: &[&str]) -> Option<&'a str> {

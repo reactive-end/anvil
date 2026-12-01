@@ -19,6 +19,7 @@ const CLAUDE_EVENTS: &[HookEvent] = &[
     HookEvent::UserPromptSubmit,
     HookEvent::PreToolUse,
     HookEvent::PostToolUse,
+    HookEvent::PostToolUseFailure,
     HookEvent::Stop,
 ];
 
@@ -130,7 +131,10 @@ pub fn merge_settings_with_guard(repo_root: &Path, guard: &SecurityGuardConfig) 
             _ => key,
         };
         let command = format!("anvil hook {cli_event} --adapter claude");
-        let use_matcher = matches!(event, HookEvent::PreToolUse | HookEvent::PostToolUse);
+        let use_matcher = matches!(
+            event,
+            HookEvent::PreToolUse | HookEvent::PostToolUse | HookEvent::PostToolUseFailure
+        );
         let list = ensure_array_field(hooks_obj, key)?;
         upsert_claude_hook_entry(list, &command, use_matcher);
     }

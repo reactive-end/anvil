@@ -84,6 +84,8 @@ fn consolidate_single_task(meta: TaskMeta, raw_entries: Vec<TaskEntry>) -> Conso
         .iter()
         .rev()
         .find_map(|e| e.evidence.as_ref().filter(|s| !s.trim().is_empty()).cloned());
+    // The newest entry that set a verify command wins over the one the task was created with.
+    let verify = entries.iter().rev().find_map(|e| e.verify.clone()).or(meta.verify);
 
     let contributors = collect_contributors(&meta.created_by, &entries);
     let branches = collect_branches(&entries);
@@ -95,7 +97,7 @@ fn consolidate_single_task(meta: TaskMeta, raw_entries: Vec<TaskEntry>) -> Conso
         request: meta.request,
         project: meta.project,
         behavior: meta.behavior,
-        verify: meta.verify,
+        verify,
         evidence,
         status,
         created_by: meta.created_by,

@@ -2,6 +2,7 @@
 
 pub mod cloud;
 pub mod destructive;
+pub mod dirs;
 pub mod expand;
 pub mod lex;
 pub mod secrets;

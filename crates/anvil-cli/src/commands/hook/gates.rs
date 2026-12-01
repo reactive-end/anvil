@@ -14,7 +14,7 @@ use anvil_core::tier0_cache::{Tier0Cache, compute_rules_hash};
 use anvil_core::traits::{Diagnostic, Severity};
 use serde_json::Value;
 
-use super::payload::{extract_command_field, is_anvil_run_command};
+use super::payload::{extract_command_field, is_anvil_run_command, should_wrap_with_anvil_run};
 use crate::commands::check::read_bounded_source;
 
 /// Collects Tier 0 AST and promoted ratchet diagnostics for a single modified file.
@@ -140,8 +140,9 @@ pub fn update_circuit_from_output(
     let tool = input.tool_name.as_deref().unwrap_or("command");
     let cmd = extract_command_field(input.tool_input.as_ref()).map(|(_, s)| s).unwrap_or(tool);
     let cb = CircuitBreaker::new(root, config.circuit_breaker_limit);
+    // The resume brief's last command is a build or test, not every `ls` or `git status`.
     if let Some(c) = code
-        && root.join(".harness").is_dir()
+        && (is_anvil_run_command(cmd) || should_wrap_with_anvil_run(cmd))
     {
         let _ = anvil_tasks::record_active_command_outcome(root, cmd, c == 0);
     }
