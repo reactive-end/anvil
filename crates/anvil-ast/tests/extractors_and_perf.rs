@@ -64,6 +64,31 @@ export function ProfileCard({ title }: CardProps) {
 }
 
 #[test]
+fn abstract_classes_are_classes_with_their_methods() {
+    let cfg = AnvilConfig::default();
+    let src = r#"
+export abstract class DomainError extends Error {
+    abstract readonly kind: string;
+    describe(): string { return this.kind; }
+}
+abstract class Hidden {}
+export class NotFound extends DomainError { readonly kind = 'not_found'; }
+"#;
+    let facts = analyze_file(Path::new("src/domain-error.ts"), src, &cfg).expect("ts");
+    let class = |name: &str| {
+        facts
+            .symbols
+            .iter()
+            .find(|s| s.name == name && s.kind == SymbolKind::Class)
+            .map(|s| s.exported)
+    };
+    assert_eq!(class("DomainError"), Some(true), "{:?}", facts.symbols);
+    assert_eq!(class("Hidden"), Some(false));
+    assert_eq!(class("NotFound"), Some(true));
+    assert!(facts.symbols.iter().any(|s| s.qualified_name == "DomainError.describe"));
+}
+
+#[test]
 fn extracts_angular_component_and_html_template() {
     let cfg = AnvilConfig::default();
     let ng_ts = r#"

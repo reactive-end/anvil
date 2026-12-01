@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 118,
-  "updated_at": "2026-12-01T14:23:36.170583100Z",
+  "task_count": 119,
+  "updated_at": "2026-12-01T16:05:43.854462Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2197,6 +2197,24 @@
       "progress_file": ".harness/tasks/T-118/progress.md",
       "created_at": "2026-12-01T13:29:05.024855400Z",
       "updated_at": "2026-12-01T14:23:36.170583100Z"
+    },
+    {
+      "task_id": "T-121",
+      "request": "TS extractor: index abstract classes (abstract_class_declaration)",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/ts-abstract-class"
+      ],
+      "summary": "The TypeScript extractor now indexes `abstract class` declarations: tree-sitter-typescript gives them the node kind `abstract_class_declaration`, which visit_node, enclosing_class_node and http_calls only matched as `class_declaration`, so abstract classes (and their methods' class prefix) were missing from the graph, outlines and docs. Found while generating Spanish docs for tests-anvil (DomainError missing from the shared outline). Test abstract_classes_are_classes_with_the...",
+      "entry_count": 2,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-121/progress.md",
+      "created_at": "2026-12-01T16:04:15.551545500Z",
+      "updated_at": "2026-12-01T16:05:43.854462Z"
     }
   ]
 }
