@@ -104,11 +104,29 @@ pub fn no_symbols(lang: DocsLanguage) -> &'static str {
     }
 }
 
+/// A noun's singular and plural, in English and then in Spanish.
+type Noun = [[&'static str; 2]; 2];
+const FILE: Noun = [["file", "files"], ["archivo", "archivos"]];
+const SOURCE_FILE: Noun = [["source file", "source files"], ["archivo fuente", "archivos fuente"]];
+const EXPORTED_SYMBOL: Noun =
+    [["exported symbol", "exported symbols"], ["símbolo exportado", "símbolos exportados"]];
+
+/// The form of `noun` that goes with `n` in `lang`: singular for one, plural otherwise (zero too).
+fn noun(lang: DocsLanguage, n: usize, noun: Noun) -> &'static str {
+    noun[usize::from(lang == DocsLanguage::Es)][usize::from(n != 1)]
+}
+
+/// `n` and its noun: `1 file`, `0 files`, `2 archivos`.
+fn counted(lang: DocsLanguage, n: usize, of: Noun) -> String {
+    format!("{n} {}", noun(lang, n, of))
+}
+
 /// Last outline line when symbols were left out.
 pub fn more_symbols(lang: DocsLanguage, count: usize) -> String {
+    let symbols = noun(lang, count, EXPORTED_SYMBOL);
     match lang {
-        DocsLanguage::En => format!("- ... and {count} more exported symbols\n"),
-        DocsLanguage::Es => format!("- ... y {count} símbolos exportados más\n"),
+        DocsLanguage::En => format!("- ... and {count} more {symbols}\n"),
+        DocsLanguage::Es => format!("- ... y {count} {symbols} más\n"),
     }
 }
 
@@ -127,10 +145,11 @@ pub fn scaffold_summary(
     exported: usize,
     layers: &[&str],
 ) -> String {
-    let mut text = match lang {
-        DocsLanguage::En => format!("{files} source files, {exported} exported symbols."),
-        DocsLanguage::Es => format!("{files} archivos fuente, {exported} símbolos exportados."),
-    };
+    let mut text = format!(
+        "{}, {}.",
+        counted(lang, files, SOURCE_FILE),
+        counted(lang, exported, EXPORTED_SYMBOL)
+    );
     if !layers.is_empty() {
         let word = if lang == DocsLanguage::Es { "Capas" } else { "Layers" };
         text.push_str(&format!(" {word}: {}.", layers.join(", ")));
@@ -140,9 +159,10 @@ pub fn scaffold_summary(
 
 /// A responsibility bullet for a layer directory of a scaffolded module.
 pub fn layer(lang: DocsLanguage, name: &str, files: usize) -> String {
+    let files = counted(lang, files, FILE);
     match lang {
-        DocsLanguage::En => format!("`{name}/` layer ({files} files)"),
-        DocsLanguage::Es => format!("capa `{name}/` ({files} archivos)"),
+        DocsLanguage::En => format!("`{name}/` layer ({files})"),
+        DocsLanguage::Es => format!("capa `{name}/` ({files})"),
     }
 }
 
@@ -190,9 +210,21 @@ mod tests {
             "3 archivos fuente, 7 símbolos exportados. Capas: domain."
         );
         assert_eq!(layer(es, "domain", 2), "capa `domain/` (2 archivos)");
+        assert_eq!(layer(es, "controller", 1), "capa `controller/` (1 archivo)");
+        assert_eq!(scaffold_summary(es, 1, 1, &[]), "1 archivo fuente, 1 símbolo exportado.");
+        assert_eq!(more_symbols(es, 1), "- ... y 1 símbolo exportado más\n");
         assert_eq!(sections(es)[2], "Interfaz pública");
         assert_eq!("español".parse::<DocsLanguage>().ok(), Some(es));
         assert_eq!("EN".parse::<DocsLanguage>().ok(), Some(DocsLanguage::En));
         assert!("fr".parse::<DocsLanguage>().is_err());
+    }
+
+    #[test]
+    fn counts_of_one_are_singular_and_zero_is_plural() {
+        let en = DocsLanguage::En;
+        assert_eq!(layer(en, "domain", 1), "`domain/` layer (1 file)");
+        assert_eq!(scaffold_summary(en, 1, 0, &[]), "1 source file, 0 exported symbols.");
+        assert_eq!(more_symbols(en, 1), "- ... and 1 more exported symbol\n");
+        assert_eq!(more_symbols(en, 4), "- ... and 4 more exported symbols\n");
     }
 }

@@ -5,7 +5,7 @@ description: "Living project documentation as OKF v0.3 bundles in the format of 
 status: draft
 generated:
   by: anvil/0.12.0
-  at: "2026-12-01T14:56:52.452Z"
+  at: "2026-12-01T16:01:58.696Z"
 sources:
   - id: src
     resource: "../../../../crates/anvil-docs/src/"
@@ -13,7 +13,8 @@ sources:
     last_modified: "2026-12-01T09:38:18-04:00"
 x-anvil-paths:
   - crates/anvil-docs/src/**
-x-anvil-synced-commit: 2937da58e6f4
+x-anvil-synced-commit: 269316711d86
+x-anvil-synced-digest: 0f5855d6e2c749d7
 ---
 
 # Purpose
@@ -93,8 +94,8 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `function` `hints` - `crates/anvil-docs/src/lang.rs:68`
 - `function` `no_graph_hint` - `crates/anvil-docs/src/lang.rs:88`
 - `function` `no_symbols` - `crates/anvil-docs/src/lang.rs:100`
-- `function` `more_symbols` - `crates/anvil-docs/src/lang.rs:108`
-- `function` `overview_of` - `crates/anvil-docs/src/lang.rs:116`
+- `function` `more_symbols` - `crates/anvil-docs/src/lang.rs:125`
+- `function` `overview_of` - `crates/anvil-docs/src/lang.rs:134`
 - ... and 111 more exported symbols
 <!-- anvil:outline:end -->
 
