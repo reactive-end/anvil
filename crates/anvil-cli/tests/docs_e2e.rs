@@ -251,7 +251,7 @@ fn the_docs_language_sets_headings_hints_descriptions_and_log_in_spanish() {
     for heading in headings {
         assert!(doc.contains(&format!("\n# {heading}\n")), "missing {heading}:\n{doc}");
     }
-    assert!(doc.contains("description: Resumen del módulo `orders`."), "{doc}");
+    assert!(doc.contains("description: \"Resumen del módulo `orders`.\""), "{doc}");
     assert!(doc.contains("_De qué es responsable este módulo y de qué no._"), "{doc}");
     assert!(doc.contains("type: Code Module"), "machine tokens stay English:\n{doc}");
     let log_path = root.join(".harness/docs").join(&project).join("log.md");
