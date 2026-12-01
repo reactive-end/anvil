@@ -149,7 +149,7 @@ fn find_risks(root: &Path, input: &NormalizedHookInput, texts: &[GuardText<'_>])
     let mut found = Vec::new();
     for text in texts {
         let risks = match text.kind {
-            TextKind::Shell => describe_shell(root, text.text, runs_in_posix_shell(input)),
+            TextKind::Shell => describe_shell(root, text.text, shell_of(input)),
             TextKind::Query => destructive::describe_query(text.text).into_iter().collect(),
         };
         let subject = snippet(text.text);
@@ -159,14 +159,31 @@ fn find_risks(root: &Path, input: &NormalizedHookInput, texts: &[GuardText<'_>])
     found
 }
 
-/// Claude Code's `Bash` tool runs a POSIX shell (Git Bash on Windows); `PowerShell` and other
-/// hosts' shell tools keep the reading that also covers PowerShell.
-fn runs_in_posix_shell(input: &NormalizedHookInput) -> bool {
-    strip_tool_namespace(input.tool_name.as_deref()) == Some("Bash")
+/// The shell a tool runs its command in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ShellKind {
+    /// Claude Code's `Bash` tool: a POSIX shell (Git Bash on Windows).
+    Posix,
+    /// Claude Code's `PowerShell` tool.
+    PowerShell,
+    /// Any other host's shell tool: read so both kinds are covered.
+    Unknown,
 }
 
-fn describe_shell(root: &Path, cmd: &str, posix: bool) -> Vec<Risk> {
-    let expansion = if posix { expand::expand_posix(cmd) } else { expand::expand(cmd) };
+fn shell_of(input: &NormalizedHookInput) -> ShellKind {
+    match strip_tool_namespace(input.tool_name.as_deref()) {
+        Some("Bash") => ShellKind::Posix,
+        Some("PowerShell") => ShellKind::PowerShell,
+        _ => ShellKind::Unknown,
+    }
+}
+
+fn describe_shell(root: &Path, cmd: &str, shell: ShellKind) -> Vec<Risk> {
+    let expansion = match shell {
+        ShellKind::Posix => expand::expand_posix(cmd),
+        ShellKind::PowerShell => expand::expand_powershell(cmd),
+        ShellKind::Unknown => expand::expand(cmd),
+    };
     let secret = |desc| Risk::new(GuardCategory::Secrets, desc);
     let mut risks: Vec<Risk> = expansion
         .invocations

@@ -121,19 +121,39 @@ type Variables = HashMap<String, String>;
 
 /// Expands `cmd` into every invocation it would launch.
 pub fn expand(cmd: &str) -> Expansion {
-    expand_top(cmd, parse(cmd))
+    expand_top(cmd, parse(cmd), Dialect::Any)
 }
 
 /// [`expand`] for a command line a POSIX shell runs (Claude Code's `Bash` tool): `\"` inside double
 /// quotes is an escaped quote there, never the end of the string as in PowerShell. Nested scripts
 /// keep the cautious reading, since one may run in PowerShell.
 pub fn expand_posix(cmd: &str) -> Expansion {
-    expand_top(cmd, parse_posix(cmd))
+    expand_top(cmd, parse_posix(cmd), Dialect::Any)
 }
 
-fn expand_top(cmd: &str, script: Script) -> Expansion {
+/// [`expand`] for a command line PowerShell runs (Claude Code's `PowerShell` tool).
+pub fn expand_powershell(cmd: &str) -> Expansion {
+    let mut out = expand_top(cmd, parse(cmd), Dialect::PowerShell);
+    if invokes_variable(cmd) {
+        out.opaque.get_or_insert(DYNAMIC_PROGRAM);
+    }
+    out
+}
+
+/// What a command line that starts with `$name` means.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Dialect {
+    /// Any shell, POSIX included: `$cmd args` runs the program the variable names.
+    Any,
+    /// PowerShell: `$_.Name -like 'x'` is an expression; only `& $x` and `. $x` run a variable.
+    PowerShell,
+}
+
+const DYNAMIC_PROGRAM: &str = "running a program named by a variable that cannot be inspected";
+
+fn expand_top(cmd: &str, script: Script, dialect: Dialect) -> Expansion {
     let mut out = Expansion::default();
-    expand_parsed(&script, 0, &mut out);
+    expand_parsed(&script, 0, &mut out, dialect);
     if evaluates_download(cmd) {
         out.opaque.get_or_insert("running downloaded code");
     }
@@ -141,10 +161,34 @@ fn expand_top(cmd: &str, script: Script) -> Expansion {
 }
 
 fn expand_script(cmd: &str, depth: usize, out: &mut Expansion) {
-    expand_parsed(&parse(cmd), depth, out);
+    expand_parsed(&parse(cmd), depth, out, Dialect::Any);
 }
 
-fn expand_parsed(script: &Script, depth: usize, out: &mut Expansion) {
+/// A script PowerShell runs (`powershell -Command`, `iex`): a variable it runs is caught by its
+/// call operator instead of by the first word of a statement.
+fn expand_powershell_script(cmd: &str, depth: usize, out: &mut Expansion) {
+    if invokes_variable(cmd) {
+        out.opaque.get_or_insert(DYNAMIC_PROGRAM);
+    }
+    expand_parsed(&parse(cmd), depth, out, Dialect::PowerShell);
+}
+
+/// `& $x` or `. $x`: PowerShell's call and dot-source operators running what a variable names.
+fn invokes_variable(script: &str) -> bool {
+    let chars: Vec<char> = script.chars().collect();
+    let starts_statement =
+        |i: usize| i == 0 || chars[i - 1].is_whitespace() || "|;{(=".contains(chars[i - 1]);
+    chars.iter().enumerate().any(|(i, &c)| {
+        let after = chars.get(i + 1).copied();
+        let operator = (c == '&' && after.is_some_and(|n| n.is_whitespace() || n == '$'))
+            || (c == '.' && after.is_some_and(char::is_whitespace));
+        operator
+            && starts_statement(i)
+            && chars[i + 1..].iter().find(|ch| !ch.is_whitespace()) == Some(&'$')
+    })
+}
+
+fn expand_parsed(script: &Script, depth: usize, out: &mut Expansion, dialect: Dialect) {
     if depth > MAX_DEPTH {
         out.opaque.get_or_insert("running deeply nested shell code that cannot be inspected");
         return;
@@ -157,7 +201,7 @@ fn expand_parsed(script: &Script, depth: usize, out: &mut Expansion) {
     for seg in &script.segments {
         record_assignments(seg, &mut vars);
         let producer = previous.filter(|_| seg.piped_in);
-        expand_segment(seg, producer, depth, &vars, out);
+        expand_segment(seg, producer, depth, &vars, out, dialect);
         previous = Some(seg);
     }
 }
@@ -267,6 +311,7 @@ fn expand_segment(
     depth: usize,
     vars: &Variables,
     out: &mut Expansion,
+    dialect: Dialect,
 ) {
     let mut inv = Invocation {
         inputs: seg.inputs.clone(),
@@ -286,8 +331,8 @@ fn expand_segment(
         return;
     };
     let head = resolve_variable(head, vars);
-    if is_dynamic_program(&head, args) {
-        out.opaque.get_or_insert("running a program named by a variable that cannot be inspected");
+    if dialect == Dialect::Any && is_dynamic_program(&head, args) {
+        out.opaque.get_or_insert(DYNAMIC_PROGRAM);
     }
     inv.name = command_name(&head);
     inv.args = args.to_vec();
@@ -321,7 +366,11 @@ fn expand_invocation(inv: Invocation, depth: usize, out: &mut Expansion) {
         out.opaque.get_or_insert("running an encoded PowerShell command");
     }
     if let Some(script) = inline_script(&inv) {
-        expand_script(&script, depth + 1, out);
+        if POWERSHELLS.contains(&name) || matches!(name, "iex" | "invoke-expression") {
+            expand_powershell_script(&script, depth + 1, out);
+        } else {
+            expand_script(&script, depth + 1, out);
+        }
     }
     if is_interpreter(name) {
         collect_inline_code(&inv, depth, out);

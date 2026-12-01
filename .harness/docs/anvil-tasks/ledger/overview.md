@@ -4,8 +4,8 @@ title: ledger
 description: "Conflict-free task ledger under `.harness/tasks/<id>/`: per-author entries, sequential id allocation across worktrees, and migration of legacy ids."
 status: draft
 generated:
-  by: anvil/0.12.1
-  at: "2026-12-01T20:50:52.491Z"
+  by: anvil/0.12.2
+  at: "2026-12-01T22:13:23.890Z"
 sources:
   - id: ledger
     resource: "../../../../crates/anvil-tasks/src/ledger/"
@@ -14,12 +14,11 @@ sources:
   - id: ledger.rs
     resource: "../../../../crates/anvil-tasks/src/ledger.rs"
     title: crates/anvil-tasks/src/ledger.rs
-    last_modified: "2026-11-30T02:19:14-04:00"
+    last_modified: "2026-12-01T16:51:17-04:00"
 x-anvil-paths:
   - crates/anvil-tasks/src/ledger/**
   - crates/anvil-tasks/src/ledger.rs
-x-anvil-synced-commit: eb202c2f4df0
-x-anvil-synced-digest: 6fd9265727243164
+x-anvil-synced-commit: 263daa6a6ecf
 ---
 
 # Purpose
@@ -44,15 +43,15 @@ Tasks are recorded in Git by several people and agents at once; one file per ent
 - `function` `start_task_as` - `crates/anvil-tasks/src/ledger.rs:90`
 - `function` `start_task_with_id` - `crates/anvil-tasks/src/ledger.rs:95`
 - `function` `start_task_in_group` - `crates/anvil-tasks/src/ledger.rs:105`
-- `function` `create_task_meta_in_group` - `crates/anvil-tasks/src/ledger.rs:127`
-- `function` `append_entry` - `crates/anvil-tasks/src/ledger.rs:161`
-- `function` `append_entry_as` - `crates/anvil-tasks/src/ledger.rs:173`
-- `function` `append_entry_with_evidence` - `crates/anvil-tasks/src/ledger.rs:185`
-- `function` `append_entry_with_details` - `crates/anvil-tasks/src/ledger.rs:211`
-- `function` `write_task_plan` - `crates/anvil-tasks/src/ledger.rs:268`
-- `function` `discover_task_dirs` - `crates/anvil-tasks/src/ledger.rs:286`
-- `function` `list_task_groups` - `crates/anvil-tasks/src/ledger.rs:316`
-- `function` `list_tasks` - `crates/anvil-tasks/src/ledger.rs:342`
+- `function` `create_task_meta_in_group` - `crates/anvil-tasks/src/ledger.rs:128`
+- `function` `append_entry` - `crates/anvil-tasks/src/ledger.rs:162`
+- `function` `append_entry_as` - `crates/anvil-tasks/src/ledger.rs:174`
+- `function` `append_entry_with_evidence` - `crates/anvil-tasks/src/ledger.rs:186`
+- `function` `append_entry_with_details` - `crates/anvil-tasks/src/ledger.rs:213`
+- `function` `write_task_plan` - `crates/anvil-tasks/src/ledger.rs:271`
+- `function` `discover_task_dirs` - `crates/anvil-tasks/src/ledger.rs:289`
+- `function` `list_task_groups` - `crates/anvil-tasks/src/ledger.rs:319`
+- `function` `list_tasks` - `crates/anvil-tasks/src/ledger.rs:345`
 - `function` `shared_lock_path` - `crates/anvil-tasks/src/ledger/git_ids.rs:24`
 - `function` `other_worktrees` - `crates/anvil-tasks/src/ledger/git_ids.rs:32`
 - `function` `max_seq_on_branches` - `crates/anvil-tasks/src/ledger/git_ids.rs:47`

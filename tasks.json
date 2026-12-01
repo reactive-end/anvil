@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 130,
-  "updated_at": "2026-12-01T20:43:40.357637Z",
+  "task_count": 131,
+  "updated_at": "2026-12-01T22:13:00.290577100Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2414,6 +2414,24 @@
       "progress_file": ".harness/tasks/T-130/progress.md",
       "created_at": "2026-12-01T20:40:07.609787Z",
       "updated_at": "2026-12-01T20:43:40.357637Z"
+    },
+    {
+      "task_id": "T-131",
+      "request": "Fix #27: PowerShell expressions starting with $var are not programs named by a variable",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Fixed #27. The shell expander has a PowerShell dialect: scripts of powershell -Command / pwsh -c / iex and Claude Code's PowerShell tool (new expand::expand_powershell; the guard picks Posix/PowerShell/Unknown from the tool name) no longer read a statement that starts with a variable (`$_.Name -like 'x'`) as running a program; `& $x` and `. $x` still count (invokes_variable), and Bash and unknown shells keep the old rule, so `$cmd args` and `echo rm; $_ -rf` stay flagged. Tes...",
+      "entry_count": 3,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-131/progress.md",
+      "created_at": "2026-12-01T22:07:22.019034400Z",
+      "updated_at": "2026-12-01T22:13:00.290577100Z"
     }
   ]
 }

@@ -4,8 +4,8 @@ title: antigravity
 description: "Antigravity adapter: translates its hook JSON to Anvil's contract and generates `.agents/hooks.json` and `.agents/mcp_config.json` without overwriting user entries."
 status: draft
 generated:
-  by: anvil/0.12.1
-  at: "2026-12-01T20:50:48.906Z"
+  by: anvil/0.12.2
+  at: "2026-12-01T22:13:32.912Z"
 sources:
   - id: antigravity
     resource: "../../../../crates/anvil-adapters/src/antigravity/"
@@ -14,12 +14,11 @@ sources:
   - id: antigravity.rs
     resource: "../../../../crates/anvil-adapters/src/antigravity.rs"
     title: crates/anvil-adapters/src/antigravity.rs
-    last_modified: "2026-11-26T09:03:34-04:00"
+    last_modified: "2026-12-01T16:51:17-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/antigravity/**
   - crates/anvil-adapters/src/antigravity.rs
-x-anvil-synced-commit: eb202c2f4df0
-x-anvil-synced-digest: 45804f58a376a6dd
+x-anvil-synced-commit: 5f28a7628126
 ---
 
 # Purpose

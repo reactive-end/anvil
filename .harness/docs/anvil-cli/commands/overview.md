@@ -4,13 +4,13 @@ title: commands
 description: "One module per `anvil` subcommand plus the hook entry points: thin wiring from parsed arguments to the domain crates."
 status: draft
 generated:
-  by: anvil/0.12.1
-  at: "2026-12-01T20:50:50.005Z"
+  by: anvil/0.12.2
+  at: "2026-12-01T22:13:33.618Z"
 sources:
   - id: commands
     resource: "../../../../crates/anvil-cli/src/commands/"
     title: crates/anvil-cli/src/commands/**
-    last_modified: "2026-12-01T09:38:18-04:00"
+    last_modified: "2026-12-01T16:51:17-04:00"
   - id: commands.rs
     resource: "../../../../crates/anvil-cli/src/commands.rs"
     title: crates/anvil-cli/src/commands.rs
@@ -18,8 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: eb202c2f4df0
-x-anvil-synced-digest: 1b4b094cb0eafea3
+x-anvil-synced-commit: 5f28a7628126
 ---
 
 # Purpose
