@@ -9,9 +9,12 @@ use anyhow::{Result, bail};
 use crate::bundle::Bundle;
 use crate::concept::Concept;
 use crate::create::append_log;
+use crate::markdown_edit::LogKind;
 use crate::meta::Stamp;
 use crate::paths::PathMatcher;
-use crate::{KEY_SYNCED_COMMIT, KEY_SYNCED_DIGEST, drift, now_rfc3339, outline, producer};
+use crate::{
+    KEY_SYNCED_COMMIT, KEY_SYNCED_DIGEST, drift, index, now_rfc3339, outline, producer, sources,
+};
 
 /// What `refresh_concept` changed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,7 +27,8 @@ pub struct Refreshed {
 }
 
 /// Regenerates the outline block (when the body has one and a graph is available), stamps `generated`
-/// and the sync state, and logs the refresh. Everything outside the outline block stays byte for byte.
+/// and the sync state, adds the code paths to `sources`, regenerates the bundle's `index.md` files,
+/// and logs the refresh. The body outside the outline block stays byte for byte.
 pub fn refresh_concept(
     root: &Path,
     bundle: &Bundle,
@@ -42,12 +46,15 @@ pub fn refresh_concept(
         }
     }
     doc.set_generated(&Stamp { by: producer(), at: now_rfc3339() });
+    let concept_dir = concept.path.parent().unwrap_or(&bundle.dir);
+    doc.merge_code_sources(&sources::code_sources(root, concept_dir, &globs));
     let (commit, digest) = drift::sync_state(root, &globs);
     set_or_remove(&mut doc, KEY_SYNCED_COMMIT, commit.as_deref());
     set_or_remove(&mut doc, KEY_SYNCED_DIGEST, digest.as_deref());
     atomic_write(&concept.path, doc.render().as_bytes())?;
+    index::reindex(&bundle.dir)?;
     let key = concept.key();
-    append_log(bundle, &format!("Refreshed [{key}]({}.md).", concept.id))?;
+    append_log(bundle, LogKind::Update, &format!("Refreshed [{key}]({}.md).", concept.id))?;
     Ok(Refreshed { key, outline_updated, synced_commit: commit })
 }
 
@@ -70,6 +77,7 @@ pub fn verify_concept(bundle: &Bundle, concept: &Concept, name: &str) -> Result<
     atomic_write(&concept.path, doc.render().as_bytes())?;
     append_log(
         bundle,
+        LogKind::Verification,
         &format!("Verified [{}]({}.md) by {}.", concept.key(), concept.id, stamp.by),
     )?;
     Ok(stamp)

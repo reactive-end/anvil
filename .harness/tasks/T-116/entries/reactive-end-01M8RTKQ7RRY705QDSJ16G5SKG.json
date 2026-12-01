@@ -1,0 +1,30 @@
+{
+  "entry_id": "01M8RTKQ7RRY705QDSJ16G5SKG",
+  "task_id": "T-116",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "anvil-docs: index.rs (okf_index port), log kinds+dedupe, sources.rs, upgrade.rs, top-level body sections, validator warning",
+  "files_touched": [
+    "crates/anvil-docs/src/create.rs",
+    "crates/anvil-docs/src/git.rs",
+    "crates/anvil-docs/src/index.rs",
+    "crates/anvil-docs/src/lib.rs",
+    "crates/anvil-docs/src/markdown_edit.rs",
+    "crates/anvil-docs/src/refresh.rs",
+    "crates/anvil-docs/src/sources.rs",
+    "crates/anvil-docs/src/upgrade.rs",
+    "crates/anvil-docs/src/validate.rs",
+    "crates/anvil-docs/src/yaml.rs"
+  ],
+  "done_steps": [
+    "anvil-docs code"
+  ],
+  "next_steps": [
+    "tests",
+    "CLI upgrade cmd",
+    "skill/README",
+    "migrate bundles"
+  ],
+  "timestamp": "2026-12-01T12:52:25.491096900Z"
+}

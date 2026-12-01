@@ -129,6 +129,12 @@ pub enum DocsSubcmd {
         #[arg(long)]
         depth: Option<usize>,
     },
+    /// Bring bundles an earlier Anvil wrote to the OKF reference format: regenerated `index.md` files,
+    /// bold-kind log entries, top-level body sections, code paths as `sources`.
+    Upgrade {
+        #[arg(long)]
+        project: Option<String>,
+    },
     /// List concepts with status, trust tier, and drift.
     List {
         #[arg(long)]

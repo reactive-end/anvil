@@ -9,16 +9,14 @@ use anyhow::{Context, Result, bail};
 
 use crate::bundle::Bundle;
 use crate::frontmatter::Document;
-use crate::markdown_edit::{add_log_entry, append_to_section};
+use crate::markdown_edit::{LOG_HEADING, LogKind, add_log_entry, log_bullet};
 use crate::meta::Stamp;
 use crate::paths::PathMatcher;
 use crate::yaml::{self, Mapping, Yaml};
 use crate::{
-    KEY_PATHS, KEY_SYNCED_COMMIT, KEY_SYNCED_DIGEST, OKF_VERSION, drift, now_rfc3339, outline,
-    producer, today,
+    KEY_PATHS, KEY_SYNCED_COMMIT, KEY_SYNCED_DIGEST, OKF_VERSION, drift, index, now_rfc3339,
+    outline, producer, sources, today,
 };
-
-const MODULES_HEADING: &str = "## Modules";
 
 /// What to write for a new module concept.
 #[derive(Debug, Clone, Default)]
@@ -63,43 +61,36 @@ fn write_new(path: &Path, text: &str) -> Result<bool> {
 pub fn init_bundle(bundle: &Bundle) -> Result<Vec<PathBuf>> {
     fs::create_dir_all(&bundle.dir)
         .with_context(|| format!("cannot create {}", bundle.dir.display()))?;
-    let project = &bundle.project;
-    let index = format!(
-        "---\nokf_version: \"{OKF_VERSION}\"\ntitle: {project} documentation\ndescription: Living documentation of {project}, kept in sync with the code by Anvil.\n---\n\n# {project}\n\nRead this index first, then the concept of the module you are about to change.\n\n{MODULES_HEADING}\n"
-    );
-    let log = "# Log\n\nChange history of this bundle, newest first.\n";
+    let index = format!("---\nokf_version: \"{OKF_VERSION}\"\n---\n");
     let mut created = Vec::new();
     if write_new(&bundle.index_path(), &index)? {
         created.push(bundle.index_path());
     }
-    if write_new(&bundle.log_path(), log)? {
+    if write_new(&bundle.log_path(), &format!("{LOG_HEADING}\n"))? {
         created.push(bundle.log_path());
-        append_log(bundle, "Initialised the bundle.")?;
+        append_log(bundle, LogKind::Initialization, "Initialised the bundle.")?;
     }
     Ok(created)
 }
 
-/// Adds a dated entry to the bundle `log.md`.
-pub fn append_log(bundle: &Bundle, entry: &str) -> Result<()> {
+/// Adds a dated `* **<kind>**: <message>` entry to the bundle `log.md`.
+pub fn append_log(bundle: &Bundle, kind: LogKind, message: &str) -> Result<()> {
     let path = bundle.log_path();
-    let current = fs::read_to_string(&path).unwrap_or_else(|_| "# Log\n".to_owned());
-    let updated = add_log_entry(&current, &today(), entry);
-    atomic_write(&path, updated.as_bytes())
-}
-
-/// Adds the concept to the bundle `index.md` unless it is already linked.
-pub fn add_to_index(bundle: &Bundle, link_path: &str, label: &str, summary: &str) -> Result<()> {
-    let path = bundle.index_path();
-    let current = fs::read_to_string(&path).unwrap_or_default();
-    if current.contains(&format!("]({link_path})")) {
+    let current = fs::read_to_string(&path).unwrap_or_else(|_| format!("{LOG_HEADING}\n"));
+    let updated = add_log_entry(&current, &today(), &log_bullet(kind, message));
+    if updated == current {
         return Ok(());
     }
-    let line = format!("- [{label}]({link_path}) - {summary}");
-    let updated = append_to_section(&current, MODULES_HEADING, &line);
     atomic_write(&path, updated.as_bytes())
 }
 
-fn frontmatter(spec: &NewConcept, title: &str, description: &str, root: &Path) -> Mapping {
+fn frontmatter(
+    spec: &NewConcept,
+    title: &str,
+    description: &str,
+    root: &Path,
+    dir: &Path,
+) -> Mapping {
     let mut meta = Mapping::new();
     let mut put = |key: &str, value: Yaml| yaml::set(&mut meta, key, value);
     put("type", yaml::string("Code Module"));
@@ -107,6 +98,11 @@ fn frontmatter(spec: &NewConcept, title: &str, description: &str, root: &Path) -
     put("description", yaml::string(description));
     put("status", yaml::string("draft"));
     put("generated", Stamp { by: producer(), at: now_rfc3339() }.to_value());
+    let mut sourced = Document::new(Mapping::new(), String::new());
+    sourced.merge_code_sources(&sources::code_sources(root, dir, &spec.paths));
+    if let Some(value) = sourced.field("sources") {
+        put("sources", value.clone());
+    }
     put(KEY_PATHS, Yaml::Array(spec.paths.iter().map(yaml::string).collect()));
     let (commit, digest) = drift::sync_state(root, &spec.paths);
     if let Some(commit) = commit {
@@ -118,7 +114,8 @@ fn frontmatter(spec: &NewConcept, title: &str, description: &str, root: &Path) -
     meta
 }
 
-fn body(spec: &NewConcept, title: &str, outline_inner: &str) -> String {
+/// The body of a new concept: OKF-style top-level sections, the title stays in the frontmatter.
+fn body(spec: &NewConcept, outline_inner: &str) -> String {
     let responsibilities = if spec.responsibilities.is_empty() {
         "_What this module is responsible for, and what it is not._\n".to_owned()
     } else {
@@ -130,11 +127,11 @@ fn body(spec: &NewConcept, title: &str, outline_inner: &str) -> String {
         .map_or_else(|| "_Why this module exists, in a few sentences._".to_owned(), str::to_owned);
     let block = outline::block(outline_inner);
     format!(
-        "# {title}\n\n## Purpose\n\n{purpose}\n\n## Responsibilities\n\n{responsibilities}\n## Public interface\n\n{block}\n\n## Invariants\n\n_What must always hold, and what callers rely on._\n\n## Dependencies\n\n_What this module needs from the rest of the system, and why._\n\n## Related\n\n_Neighbouring modules and concepts, as links._\n"
+        "\n# Purpose\n\n{purpose}\n\n# Responsibilities\n\n{responsibilities}\n# Public interface\n\n{block}\n\n# Invariants\n\n_What must always hold, and what callers rely on._\n\n# Dependencies\n\n_What this module needs from the rest of the system, and why._\n\n# Related\n\n_Neighbouring modules and concepts, as links._\n"
     )
 }
 
-/// Creates `<module>/overview.md` in `bundle`, registers it in `index.md`, and logs it. Fails when the
+/// Creates `<module>/overview.md` in `bundle`, regenerates the bundle's `index.md` files, and logs it. Fails when the
 /// concept already exists. Returns the absolute path of the new file.
 pub fn create_concept(
     root: &Path,
@@ -158,11 +155,11 @@ pub fn create_concept(
         spec.description.clone().unwrap_or_else(|| format!("Overview of the `{module}` module."));
     let inner =
         graph.map_or_else(|| outline::NO_GRAPH_HINT.to_owned(), |g| outline::render(g, &matcher));
-    let doc =
-        Document::new(frontmatter(spec, &title, &description, root), body(spec, &title, &inner));
+    let meta = frontmatter(spec, &title, &description, root, &bundle.dir.join(&module));
+    let doc = Document::new(meta, body(spec, &inner));
     atomic_write(&file, doc.render().as_bytes())?;
+    index::reindex(&bundle.dir)?;
     let link = format!("{module}/overview.md");
-    add_to_index(bundle, &link, &module, &description)?;
-    append_log(bundle, &format!("Created [{module}]({link})."))?;
+    append_log(bundle, LogKind::Creation, &format!("Created [{module}]({link})."))?;
     Ok(file)
 }

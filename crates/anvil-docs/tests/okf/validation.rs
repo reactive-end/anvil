@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::Path;
 
+use anvil_docs::index::reindex;
 use anvil_docs::repo_files;
 use anvil_docs::validate::{Issue, Severity, validate_bundle};
 
@@ -28,6 +29,10 @@ fn a_valid_bundle_has_no_findings() {
     let body = "# Orders\n\n[home](/index.md) [web](https://example.com) [up](#top)\n";
     write(root, ".harness/docs/shop/orders/overview.md", &concept(extra, body));
     write(root, ".harness/docs/shop/README.md", "no frontmatter, not a concept\n");
+    let stale = run(root);
+    let upgrade_hint = |i: &Issue| i.severity == Severity::Warning && i.message.contains("upgrade");
+    assert!(stale.iter().any(upgrade_hint), "{stale:?}");
+    reindex(&bundle(root).dir).expect("reindex");
     assert_eq!(run(root), Vec::<Issue>::new());
 }
 
@@ -72,6 +77,7 @@ fn broken_links_are_errors_and_external_ones_are_not_read() {
     // Links that leave the bundle point at real repo files and at nothing at all; neither is read.
     let body = "[gone](missing.md) [ok](../index.md) [out](../../../../src/orders/service.ts) [far](../../../../../../../nowhere.md) [mail](mailto:a@b.c)\n\n```\n[fenced](also-missing.md)\n```\n`[inline](also-missing.md)`\n";
     write(root, ".harness/docs/shop/orders/overview.md", &concept("", body));
+    reindex(&bundle(root).dir).expect("reindex");
     let issues = run(root);
     let messages: Vec<&str> = issues.iter().map(|i| i.message.as_str()).collect();
     assert_eq!(messages, ["broken link `missing.md`"], "{issues:?}");

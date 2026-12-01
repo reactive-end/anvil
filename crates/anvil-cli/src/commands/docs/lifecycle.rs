@@ -1,4 +1,4 @@
-//! `anvil docs` commands that write: init, new, scaffold, refresh, verify.
+//! `anvil docs` commands that write: init, new, scaffold, upgrade, refresh, verify.
 
 use std::path::Path;
 use std::process::Command;
@@ -10,6 +10,7 @@ use anvil_docs::create::{self, NewConcept};
 use anvil_docs::drift::Drift;
 use anvil_docs::refresh as refreshing;
 use anvil_docs::scaffold;
+use anvil_docs::upgrade::upgrade_bundle;
 use anyhow::{Result, bail};
 
 use super::{load_graph, pick_bundle};
@@ -76,6 +77,22 @@ pub fn scaffold(
             bundle.project,
             plans.len() - created
         );
+    }
+    Ok(())
+}
+
+/// `anvil docs upgrade [--project P]`.
+pub fn upgrade(root: &Path, config: &AnvilConfig, project: Option<&str>) -> Result<()> {
+    let bundles: Vec<Bundle> = bundle::existing(root, config)
+        .into_iter()
+        .filter(|b| project.is_none_or(|p| bundle::sanitize(p) == b.project))
+        .collect();
+    if bundles.is_empty() {
+        bail!("no documentation bundle found; run `anvil docs init` first");
+    }
+    for bundle in &bundles {
+        let changed = upgrade_bundle(root, bundle)?;
+        println!("docs: {}: {} file(s) upgraded", bundle.project, changed.len());
     }
     Ok(())
 }

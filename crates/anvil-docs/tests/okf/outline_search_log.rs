@@ -3,7 +3,7 @@ use std::fs;
 use anvil_core::traits::SymbolKind;
 use anvil_docs::concept;
 use anvil_docs::create::{NewConcept, create_concept};
-use anvil_docs::markdown_edit::add_log_entry;
+use anvil_docs::markdown_edit::{LogKind, add_log_entry, log_bullet};
 use anvil_docs::outline::{self, END, START};
 use anvil_docs::paths::PathMatcher;
 use anvil_docs::refresh::refresh_concept;
@@ -135,17 +135,58 @@ fn search_ranks_by_relevance() {
 
 #[test]
 fn log_entries_group_by_date_newest_first() {
-    let base = "# Log\n\nHistory.\n\n## 2026-01-01\n\n- Old entry.\n";
-    let today = add_log_entry(base, "2026-02-02", "New entry.");
+    let base = "# Bundle history
+
+## 2026-01-01
+
+* **Update**: Old entry.
+";
+    let first = log_bullet(LogKind::Creation, "New  entry.");
+    let today = add_log_entry(base, "2026-02-02", &first);
     assert_eq!(
         today,
-        "# Log\n\nHistory.\n\n## 2026-02-02\n\n- New entry.\n\n## 2026-01-01\n\n- Old entry.\n"
+        "# Bundle history
+
+## 2026-02-02
+
+* **Creation**: New entry.
+
+## 2026-01-01
+
+* **Update**: Old entry.
+"
     );
-    let same_day = add_log_entry(&today, "2026-02-02", "Second entry.");
+    let second = log_bullet(LogKind::Update, "Second entry.");
+    let same_day = add_log_entry(&today, "2026-02-02", &second);
     assert!(
-        same_day.contains("## 2026-02-02\n\n- New entry.\n- Second entry.\n\n## 2026-01-01"),
+        same_day.contains(
+            "## 2026-02-02
+
+* **Creation**: New entry.
+* **Update**: Second entry.
+
+## 2026-01-01"
+        ),
         "{same_day}"
     );
-    let empty = add_log_entry("# Log\n", "2026-03-03", "First.");
-    assert_eq!(empty, "# Log\n\n## 2026-03-03\n\n- First.\n");
+    assert_eq!(
+        add_log_entry(&same_day, "2026-02-02", &second),
+        same_day,
+        "an entry is listed once a day"
+    );
+    let empty = add_log_entry(
+        "# Bundle history
+",
+        "2026-03-03",
+        &first,
+    );
+    assert_eq!(
+        empty,
+        "# Bundle history
+
+## 2026-03-03
+
+* **Creation**: New entry.
+"
+    );
 }
