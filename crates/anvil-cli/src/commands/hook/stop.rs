@@ -66,8 +66,29 @@ pub(super) fn handle_stop(
         messages.extend(task_auto::executor_running_advisory(root));
     }
     append_stop_advisories(root, config, &changed, lang, &mut messages);
+    if adapter == AdapterKind::ClaudeCode {
+        queue_for_agent(root, &messages);
+    }
     task_auto::mark_stop_completed(root);
     HookOutcome::with_messages(messages)
+}
+
+/// Sources of end-of-turn advisories that ask the agent to do something.
+const AGENT_ADVISORIES: &[&str] = &["anvil-docs", "tier2:qa"];
+
+/// Claude Code shows a turn-ending `Stop` message to the user only: the advisories that ask the
+/// agent to act also wait in the inbox, which the next prompt or tool call hands to the agent.
+fn queue_for_agent(root: &Path, messages: &[InboxMessage]) {
+    let for_agent: Vec<InboxMessage> = messages
+        .iter()
+        .filter(|m| AGENT_ADVISORIES.contains(&m.source.as_str()))
+        .cloned()
+        .collect();
+    if !for_agent.is_empty()
+        && let Err(err) = anvil_adapters::inbox::push_messages(root, &for_agent)
+    {
+        error_log::log_hook_error(root, "stop:queue-advisories", &err);
+    }
 }
 
 pub(super) fn append_stop_advisories(

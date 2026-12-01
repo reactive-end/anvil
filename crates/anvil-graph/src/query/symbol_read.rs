@@ -168,7 +168,31 @@ fn find_symbol_node<'a>(graph: &'a CodeGraph, target: &str) -> Option<&'a GraphN
         }
     }
 
-    graph.nodes.iter().find(|n| {
-        !n.is_tombstone() && n.kind == NodeKind::Symbol && n.label.eq_ignore_ascii_case(target)
-    })
+    graph
+        .nodes
+        .iter()
+        .find(|n| {
+            !n.is_tombstone() && n.kind == NodeKind::Symbol && n.label.eq_ignore_ascii_case(target)
+        })
+        .or_else(|| find_qualified(graph, target))
+}
+
+/// A member by the qualified name `search` prints (`Product.adjust`), also written with `::`
+/// (`Product::adjust`): the symbol whose id ends with it, exported first.
+fn find_qualified<'a>(graph: &'a CodeGraph, target: &str) -> Option<&'a GraphNode> {
+    if !target.contains('.') && !target.contains("::") {
+        return None;
+    }
+    let suffixes = [format!("::{target}"), format!("::{}", target.replace("::", "."))];
+    graph
+        .nodes
+        .iter()
+        .filter(|n| {
+            !n.is_tombstone()
+                && n.kind == NodeKind::Symbol
+                && suffixes.iter().any(|s| n.id.ends_with(s.as_str()))
+        })
+        .min_by(|a, b| {
+            b.exported.cmp(&a.exported).then_with(|| a.file.cmp(&b.file)).then(a.line.cmp(&b.line))
+        })
 }

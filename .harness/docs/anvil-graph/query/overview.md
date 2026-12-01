@@ -4,8 +4,8 @@ title: query
 description: "Graph queries for agents: BM25 symbol search, file outlines, symbol reads by AST span, enclosing-symbol lookup, shortest paths, explanations, and origin tracing."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:23.873Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:51.053Z"
 sources:
   - id: query
     resource: "../../../../crates/anvil-graph/src/query/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-graph/src/query/**
   - crates/anvil-graph/src/query.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-digest: 663bd997b6cb1618
 ---
 
 # Purpose
@@ -62,6 +63,7 @@ Reading whole files wastes context; these queries return the symbol, outline, or
 # Invariants
 
 - Queries only read the graph.
+- `read_symbol` takes a node id, `file::symbol`, a bare name, or the qualified name `search` prints (`Class.method`, also `Class::method`); exported symbols win ties.
 
 # Dependencies
 

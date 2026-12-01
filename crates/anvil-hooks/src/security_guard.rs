@@ -149,7 +149,7 @@ fn find_risks(root: &Path, input: &NormalizedHookInput, texts: &[GuardText<'_>])
     let mut found = Vec::new();
     for text in texts {
         let risks = match text.kind {
-            TextKind::Shell => describe_shell(root, text.text),
+            TextKind::Shell => describe_shell(root, text.text, runs_in_posix_shell(input)),
             TextKind::Query => destructive::describe_query(text.text).into_iter().collect(),
         };
         let subject = snippet(text.text);
@@ -159,8 +159,14 @@ fn find_risks(root: &Path, input: &NormalizedHookInput, texts: &[GuardText<'_>])
     found
 }
 
-fn describe_shell(root: &Path, cmd: &str) -> Vec<Risk> {
-    let expansion = expand::expand(cmd);
+/// Claude Code's `Bash` tool runs a POSIX shell (Git Bash on Windows); `PowerShell` and other
+/// hosts' shell tools keep the reading that also covers PowerShell.
+fn runs_in_posix_shell(input: &NormalizedHookInput) -> bool {
+    strip_tool_namespace(input.tool_name.as_deref()) == Some("Bash")
+}
+
+fn describe_shell(root: &Path, cmd: &str, posix: bool) -> Vec<Risk> {
+    let expansion = if posix { expand::expand_posix(cmd) } else { expand::expand(cmd) };
     let secret = |desc| Risk::new(GuardCategory::Secrets, desc);
     let mut risks: Vec<Risk> = expansion
         .invocations

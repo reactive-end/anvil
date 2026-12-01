@@ -228,6 +228,14 @@ pub fn record_curated_task_in_group(
         None => resolve_author_fast(repo).or_else(|_| resolve_author(repo))?,
     };
     let merged_files = collect_task_files(repo, None, files);
+    if status == TaskStatus::Done
+        && !merged_files.is_empty()
+        && anvil_core::orchestrator_mode::is_enabled(repo)
+    {
+        bail!(
+            "orchestrator mode: a task with changed files closes only after review: record it              with status `in_progress`, review it (`review_packet`, `review_approve`), then call              `task_done`"
+        );
+    }
     let meta = create_task_meta_in_group(
         repo,
         &resolved_author,

@@ -24,6 +24,8 @@ pub struct ProgressUpdate<'a> {
     pub blocker: Option<&'a str>,
     pub evidence: Option<&'a str>,
     pub files: &'a [String],
+    /// Sets the command `anvil tasks verify` runs for this task.
+    pub verify: Option<&'a str>,
 }
 
 impl Default for ProgressUpdate<'_> {
@@ -36,6 +38,7 @@ impl Default for ProgressUpdate<'_> {
             blocker: None,
             evidence: None,
             files: &[],
+            verify: None,
         }
     }
 }
@@ -82,6 +85,7 @@ pub fn begin_existing_task(
     if !meta_path.is_file() {
         bail!("task `{valid_id}` not found at {}", meta_path.display());
     }
+    crate::active::ensure_no_other_task_in_progress(repo, Some(&valid_id))?;
     let note = summary
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -111,6 +115,11 @@ pub fn record_task_progress(
         bail!("progress summary must not be empty");
     }
     let valid_id = validate_task_id_path(task_id)?;
+    if update.status == TaskStatus::Done {
+        // Every way of closing a task (`task_done`, `task_update`, `tasks verify --record`) passes
+        // the orchestrator-mode review gate.
+        crate::review::ensure_reviewed(repo, &valid_id)?;
+    }
     let normalized = ProgressUpdate { summary: clean_summary, ..update };
     let entry = append_entry_with_details(repo, &valid_id, author, &normalized)?;
     let _ = build_root_tasks_json(repo)?;

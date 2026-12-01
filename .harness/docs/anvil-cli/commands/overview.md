@@ -4,8 +4,8 @@ title: commands
 description: "One module per `anvil` subcommand plus the hook entry points: thin wiring from parsed arguments to the domain crates."
 status: draft
 generated:
-  by: anvil/0.12.0
-  at: "2026-12-01T14:56:51.977Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:50.005Z"
 sources:
   - id: commands
     resource: "../../../../crates/anvil-cli/src/commands/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: 2937da58e6f4
+x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-digest: 1b4b094cb0eafea3
 ---
 
 # Purpose
@@ -102,6 +103,11 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 
 - Commands stay thin: a new behaviour goes into its domain crate, and the command only wires it.
 - Slow work a hook asks for (the self-update, filing issue reports) is started detached, so the hook returns at once.
+- With the circuit breaker open, reading, searching, plain `git status|diff|log|show|blame`, asking the user, marking the task blocked, saving a memory, and `issue_report` still run; everything else is denied with that list.
+- Linked memories are recalled once per session and agent, for files opened with Read or an edit tool, read through a shell reader (`cat`, `head`, `sed -n`, after any leading `cd`), or returned by `graph_read_symbol`, `graph_outline`, and `context_pack`.
+- A turn begins with `UserPromptSubmit`, or with an Antigravity `PreInvocation` whose user text differs from the last one; only then do the search cascade and the docs reminders reset.
+- The backend database `Stop` gate ignores files whose change only touches comments and blank lines; after a successful machine-wide install, `PostToolUse` reminds the agent to save it in global memory.
+- `tasks verify --record` closes a task only when the review gate allows it (else it records the pass in progress) and saves the work record when it closes; `tasks update --verify` sets the command it runs.
 
 # Dependencies
 

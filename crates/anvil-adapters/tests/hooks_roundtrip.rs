@@ -335,3 +335,53 @@ fn user_prompt_and_last_user_input_roundtrip() {
         json!({})
     );
 }
+
+/// Claude Code reports no exit code for shell tools: a `PostToolUse` call succeeded, a
+/// `PostToolUseFailure` one failed, and an interrupted command is neither.
+#[test]
+fn claude_code_shell_outcomes_get_the_exit_code_the_event_implies() {
+    let ok = r#"{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"cargo test"},"tool_response":{"stdout":"ok","stderr":"","interrupted":false,"isImage":false}}"#;
+    let parsed = claude_code::parse_input(ok, None).expect("parse PostToolUse");
+    assert_eq!(parsed.tool_output.as_ref().and_then(|o| o.get("exitCode")), Some(&json!(0)));
+
+    let failed = r#"{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_input":{"command":"cargo test"},"error":"Exit code 101"}"#;
+    let parsed = claude_code::parse_input(failed, None).expect("parse PostToolUseFailure");
+    assert_eq!(parsed.event, HookEvent::PostToolUseFailure);
+    let output = parsed.tool_output.expect("output");
+    assert_eq!(output["exitCode"], json!(1));
+    assert_eq!(output["error"], json!("Exit code 101"));
+
+    let stopped = r#"{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_response":{"stdout":"","interrupted":true}}"#;
+    let parsed = claude_code::parse_input(stopped, None).expect("parse interrupted");
+    assert!(parsed.tool_output.expect("output").get("exitCode").is_none());
+
+    let edit =
+        r#"{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_response":{"ok":true}}"#;
+    let parsed = claude_code::parse_input(edit, None).expect("parse Edit");
+    assert_eq!(parsed.tool_output, Some(json!({ "ok": true })));
+
+    let dir = tempdir().expect("tempdir");
+    let rendered = claude_code::render_output(
+        dir.path(),
+        HookEvent::PostToolUseFailure,
+        &HookOutcome::allow(),
+    )
+    .expect("render");
+    let name = rendered.pointer("/hookSpecificOutput/hookEventName");
+    assert!(name.is_none() || name == Some(&json!("PostToolUseFailure")), "{rendered}");
+}
+
+/// An advisory the last `Stop` queued for the agent reaches it with the next prompt.
+#[test]
+fn claude_code_prompt_hands_the_agent_what_the_last_stop_queued() {
+    let dir = tempdir().expect("tempdir");
+    let root = dir.path();
+    let advisory =
+        InboxMessage::new("anvil-docs", MessageLevel::Info, "Refresh the orders concept", None);
+    inbox::push_messages(root, &[advisory]).expect("queue");
+    let out = claude_code::render_output(root, HookEvent::UserPromptSubmit, &HookOutcome::allow())
+        .expect("render");
+    let context = out.pointer("/hookSpecificOutput/additionalContext").and_then(|v| v.as_str());
+    assert!(context.is_some_and(|c| c.contains("Refresh the orders concept")), "{out}");
+    assert!(inbox::load_inbox(root).expect("inbox").is_empty(), "delivered once");
+}

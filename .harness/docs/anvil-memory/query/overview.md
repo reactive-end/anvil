@@ -4,8 +4,8 @@ title: query
 description: "Progressive-disclosure reads of persistent memory: BM25 FTS5 `search`, `timeline`, `get`, and the session context."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:26.683Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:52.130Z"
 sources:
   - id: query
     resource: "../../../../crates/anvil-memory/src/query/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-memory/src/query/**
   - crates/anvil-memory/src/query.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-digest: 408af89bfd4c80f5
 ---
 
 # Purpose
@@ -48,6 +49,7 @@ Agents should see short hits first and open full observations only when needed; 
 # Invariants
 
 - Search results are summaries; the full observation is returned only by `get`.
+- `linked_to_symbol` matches a quoted element of `related_symbols` exactly (no wildcard), newest first, sessions last, like `linked_to_file`.
 
 # Dependencies
 

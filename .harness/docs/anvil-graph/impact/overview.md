@@ -4,13 +4,13 @@ title: impact
 description: "Tier 1 of `anvil check`: reverse-BFS blast radius, targeted tests, filtered typechecks, architecture boundaries, and the unused-new-code guard."
 status: draft
 generated:
-  by: anvil/0.12.0
-  at: "2026-12-01T15:58:33.779Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:50.690Z"
 sources:
   - id: impact
     resource: "../../../../crates/anvil-graph/src/impact/"
     title: crates/anvil-graph/src/impact/**
-    last_modified: "2026-11-30T02:19:03-04:00"
+    last_modified: "2026-12-01T11:59:33-04:00"
   - id: impact.rs
     resource: "../../../../crates/anvil-graph/src/impact.rs"
     title: crates/anvil-graph/src/impact.rs
@@ -18,8 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-graph/src/impact/**
   - crates/anvil-graph/src/impact.rs
-x-anvil-synced-commit: 269316711d86
-x-anvil-synced-digest: 2535ed5a4d2a3b6c
+x-anvil-synced-commit: eb202c2f4df0
 ---
 
 # Purpose

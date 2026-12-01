@@ -182,6 +182,30 @@ pub fn linked_to_file(
     collect_rows(stmt.query_map(params![norm, now_ms, limit], row_to_search_hit)?)
 }
 
+/// Records whose `related_symbols` hold `symbol` exactly, newest first.
+pub fn linked_to_symbol(
+    conn: &Connection,
+    symbol: &str,
+    limit: usize,
+    now_ms: i64,
+) -> Result<Vec<SearchHit>> {
+    let symbol = symbol.trim();
+    if symbol.is_empty() || limit == 0 {
+        return Ok(Vec::new());
+    }
+    // `related_symbols` is a JSON array of strings: look for the quoted element.
+    let needle = serde_json::to_string(symbol)?;
+    let mut stmt = conn.prepare_cached(
+        "SELECT id, topic_key, kind, title, updated_at, freshness, what
+         FROM observations
+         WHERE instr(related_symbols, ?1) > 0
+           AND (expires_at IS NULL OR expires_at > ?2)
+         ORDER BY kind = 'session', updated_at DESC LIMIT ?3",
+    )?;
+    let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+    collect_rows(stmt.query_map(params![needle, now_ms, limit], row_to_search_hit)?)
+}
+
 fn recent_hits(
     conn: &Connection,
     kind_filter: Option<&str>,

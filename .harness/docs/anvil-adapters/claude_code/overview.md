@@ -4,8 +4,8 @@ title: claude_code
 description: "Claude Code adapter: hook JSON translation, non-destructive `.claude/settings.json` and `.mcp.json` merging, the orchestrator/executor agent files, and the embedded `anvil-mode` mod."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:13.997Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:49.274Z"
 sources:
   - id: claude_code
     resource: "../../../../crates/anvil-adapters/src/claude_code/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-adapters/src/claude_code/**
   - crates/anvil-adapters/src/claude_code.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-digest: 93d25b7ecf2cd2bd
 ---
 
 # Purpose
@@ -61,6 +62,11 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 - `class` `ClaudeHome` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:34`
 - `method` `locate` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:43`
 - `function` `discover` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:56`
+- `class` `Decision` - `crates/anvil-adapters/src/claude_code/permissions.rs:12`
+- `class` `BashRules` - `crates/anvil-adapters/src/claude_code/permissions.rs:22`
+- `method` `load` - `crates/anvil-adapters/src/claude_code/permissions.rs:30`
+- `method` `from_patterns` - `crates/anvil-adapters/src/claude_code/permissions.rs:53`
+- `method` `decide` - `crates/anvil-adapters/src/claude_code/permissions.rs:59`
 - `constant` `MARKETPLACE` - `crates/anvil-adapters/src/claude_code/plugin.rs:12`
 - `constant` `PLUGIN_ID` - `crates/anvil-adapters/src/claude_code/plugin.rs:14`
 - `constant` `FILES` - `crates/anvil-adapters/src/claude_code/plugin.rs:26`
@@ -72,6 +78,9 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 # Invariants
 
 - User-owned settings and servers survive every sync; only Anvil's entries change.
+- Claude Code's shell tools report no exit code: `PostToolUse` means the call succeeded (exit 0) and `PostToolUseFailure`, registered and handled like `PostToolUse`, that it failed (exit 1); an interrupted command gets none. The circuit breaker and the resume brief read that code.
+- Wrapping a command with `anvil run --` never changes Claude Code's permission outcome: `permissions` reads the `Bash(...)` rules of the user's and the project's settings (deny > ask > allow; `prefix:*`, `*`, exact) and the wrap happens only when both commands get the same decision and the original is neither ask nor deny.
+- `UserPromptSubmit` drains the inbox before its own messages, so the advisories the last `Stop` queued for the agent (docs to refresh, visual QA) reach it with the next prompt.
 
 # Dependencies
 

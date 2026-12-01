@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use super::command_name;
-use super::lex::{Segment, parse};
+use super::lex::{Script, Segment, parse, parse_posix};
 
 const MAX_DEPTH: usize = 6;
 
@@ -121,8 +121,19 @@ type Variables = HashMap<String, String>;
 
 /// Expands `cmd` into every invocation it would launch.
 pub fn expand(cmd: &str) -> Expansion {
+    expand_top(cmd, parse(cmd))
+}
+
+/// [`expand`] for a command line a POSIX shell runs (Claude Code's `Bash` tool): `\"` inside double
+/// quotes is an escaped quote there, never the end of the string as in PowerShell. Nested scripts
+/// keep the cautious reading, since one may run in PowerShell.
+pub fn expand_posix(cmd: &str) -> Expansion {
+    expand_top(cmd, parse_posix(cmd))
+}
+
+fn expand_top(cmd: &str, script: Script) -> Expansion {
     let mut out = Expansion::default();
-    expand_script(cmd, 0, &mut out);
+    expand_parsed(&script, 0, &mut out);
     if evaluates_download(cmd) {
         out.opaque.get_or_insert("running downloaded code");
     }
@@ -130,11 +141,14 @@ pub fn expand(cmd: &str) -> Expansion {
 }
 
 fn expand_script(cmd: &str, depth: usize, out: &mut Expansion) {
+    expand_parsed(&parse(cmd), depth, out);
+}
+
+fn expand_parsed(script: &Script, depth: usize, out: &mut Expansion) {
     if depth > MAX_DEPTH {
         out.opaque.get_or_insert("running deeply nested shell code that cannot be inspected");
         return;
     }
-    let script = parse(cmd);
     for nested in &script.nested {
         expand_script(nested, depth + 1, out);
     }

@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8SMBETJRVN7ZEM9X4PDWEM8",
+  "task_id": "T-123",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "Started task: F2, F9, F12: review gate and work record on every close, one open task at a time",
+  "files_touched": [],
+  "timestamp": "2026-12-01T20:22:17.725717800Z"
+}

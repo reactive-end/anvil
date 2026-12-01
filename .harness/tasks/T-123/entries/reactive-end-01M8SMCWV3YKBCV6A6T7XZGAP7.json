@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8SMCWV3YKBCV6A6T7XZGAP7",
+  "task_id": "T-123",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "The review gate moved into record_task_progress (every Done: task_done, task_update, CLI update, verify --record) and record_curated_task_in_group refuses a done task_record with changed files in orchestrator mode. task_update(done) and task_record(done) now save the session:task work record and return the mem_save hint; verify --record records in progress (with a note) when the review gate refuses and saves the record when it closes. task_start/begin_existing_task refuse while another task is in progress (ensure_no_other_task_in_progress). anvil-tasks and anvil-mcp tests pass; anvil-cli verify.rs compiles only in CI.",
+  "files_touched": [],
+  "timestamp": "2026-12-01T20:23:04.838505100Z"
+}

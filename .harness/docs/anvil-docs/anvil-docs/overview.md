@@ -4,17 +4,16 @@ title: anvil-docs
 description: "Living project documentation as OKF v0.3 bundles in the format of the OKF reference tooling, kept in sync with the code."
 status: draft
 generated:
-  by: anvil/0.12.0
-  at: "2026-12-01T16:01:58.696Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:50.364Z"
 sources:
   - id: src
     resource: "../../../../crates/anvil-docs/src/"
     title: crates/anvil-docs/src/**
-    last_modified: "2026-12-01T09:38:18-04:00"
+    last_modified: "2026-12-01T12:02:11-04:00"
 x-anvil-paths:
   - crates/anvil-docs/src/**
-x-anvil-synced-commit: 269316711d86
-x-anvil-synced-digest: 0f5855d6e2c749d7
+x-anvil-synced-commit: eb202c2f4df0
 ---
 
 # Purpose

@@ -242,11 +242,19 @@ fn push_unique(items: &mut Vec<String>, seen: &mut HashSet<String>, value: Strin
     }
 }
 
+/// The memories of each target: the records linked to it (as a file, else as a symbol), then the
+/// best text matches.
 fn collect_memory_context(mem: &MemoryEngine, targets: &[String]) -> Result<Vec<SearchHit>> {
     let mut hits = Vec::new();
     let mut seen_ids = HashSet::new();
     for target in targets {
-        for hit in mem.search(target, None, 2)? {
+        let symbol = target.rsplit("::").next().unwrap_or(target);
+        let linked = mem
+            .linked_to_file(target, 3)?
+            .into_iter()
+            .chain(mem.linked_to_symbol(symbol, 3)?)
+            .chain(mem.search(target, None, 2)?);
+        for hit in linked {
             if seen_ids.insert(hit.id.clone()) {
                 hits.push(hit);
                 if hits.len() >= 6 {

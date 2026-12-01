@@ -1,0 +1,20 @@
+{
+  "entry_id": "01M8SMMYH6V6Q8QNJ3EYVY0NN5",
+  "task_id": "T-124",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "Claude Code's PostToolUseFailure is now a HookEvent, registered in .claude/settings.json and handled like PostToolUse; the Claude adapter gives shell tools the exit code the event implies (PostToolUse 0, PostToolUseFailure 1, interrupted none) so the circuit breaker and the resume brief see real outcomes; LastCmd records only build/test commands. With the circuit open, search, grep, ToolSearch, AskUserQuestion, TodoWrite, Skill, WebFetch/WebSearch, mem_save, task_update, review_log, issue_report and plain git status/diff/log/show/blame stay allowed; the deny message names them. Tests in anvil-adapters and anvil-hooks; anvil-cli type-checks.",
+  "files_touched": [
+    "crates/anvil-adapters/src/antigravity.rs",
+    "crates/anvil-adapters/src/claude_code.rs",
+    "crates/anvil-adapters/src/claude_code/config.rs",
+    "crates/anvil-adapters/src/contract.rs",
+    "crates/anvil-adapters/tests/hooks_roundtrip.rs",
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/gates.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs",
+    "crates/anvil-hooks/src/payload.rs"
+  ],
+  "timestamp": "2026-12-01T20:27:28.717093100Z"
+}

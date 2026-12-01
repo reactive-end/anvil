@@ -4,8 +4,8 @@ title: antigravity
 description: "Antigravity adapter: translates its hook JSON to Anvil's contract and generates `.agents/hooks.json` and `.agents/mcp_config.json` without overwriting user entries."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:13.684Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:48.906Z"
 sources:
   - id: antigravity
     resource: "../../../../crates/anvil-adapters/src/antigravity/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-adapters/src/antigravity/**
   - crates/anvil-adapters/src/antigravity.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-digest: 45804f58a376a6dd
 ---
 
 # Purpose
@@ -52,6 +53,7 @@ Antigravity calls hooks with its own JSON shapes and reads its own config files;
 # Invariants
 
 - Merging is non-destructive: entries the user added stay; only Anvil's own entries are written or updated.
+- Antigravity never sends `PostToolUseFailure`; the event renders like `PostToolUse` here so both adapters share one contract.
 
 # Dependencies
 

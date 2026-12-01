@@ -469,3 +469,23 @@ fn the_guards_claude_md_names_answer_their_violations() {
     let wrapped = &build["hookSpecificOutput"]["updatedInput"]["command"];
     assert_eq!(wrapped, "anvil run -- cargo test", "{build}");
 }
+
+#[test]
+fn a_shell_read_and_a_subagent_read_bring_up_the_memories_linked_to_a_file() {
+    let repo = Repo::new();
+    let title = "formatDate drops the timezone";
+    repo.remember("gotcha", title, "gotcha:format-date-tz", &["--files", "src/format.ts"]);
+    let shell = repo.post_tool("Bash", json!({ "command": "cd src && cat format.ts" }));
+    assert!(shell.contains(title), "a shell read surfaces the gotcha: {shell:?}");
+    let again = repo.post_tool("Bash", json!({ "command": "head -5 src/format.ts" }));
+    assert!(!again.contains(title), "once per session and agent: {again:?}");
+    let file = repo.root().join("src/format.ts");
+    let fields = json!({
+        "tool_name": "Read",
+        "tool_input": { "file_path": file.to_string_lossy() },
+        "tool_response": {},
+        "agent_id": "helper",
+    });
+    let subagent = context(&repo.hook("PostToolUse", fields));
+    assert!(subagent.contains(title), "a subagent starts with its own context: {subagent:?}");
+}

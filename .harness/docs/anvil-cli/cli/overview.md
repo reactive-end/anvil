@@ -4,8 +4,8 @@ title: cli
 description: "The `clap` definition of the `anvil` command line: top-level commands and the nested subcommands grouped by area."
 status: draft
 generated:
-  by: anvil/0.12.0
-  at: "2026-12-01T14:56:51.740Z"
+  by: anvil/0.12.1
+  at: "2026-12-01T20:50:49.633Z"
 sources:
   - id: cli
     resource: "../../../../crates/anvil-cli/src/cli/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-cli/src/cli/**
   - crates/anvil-cli/src/cli.rs
-x-anvil-synced-commit: 2937da58e6f4
+x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-digest: aeafb834e3c1b49c
 ---
 
 # Purpose
@@ -72,6 +73,7 @@ Keeps every command, flag, and help text in one place, apart from the code that 
 # Invariants
 
 - Every variant has a matching arm in the dispatcher of [commands](../commands/overview.md).
+- `tasks update --verify <cmd>` sets the command `tasks verify` runs, through a progress entry (task `meta.json` never changes).
 
 # Dependencies
 

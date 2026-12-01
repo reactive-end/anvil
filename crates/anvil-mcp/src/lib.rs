@@ -16,9 +16,10 @@ pub mod transport;
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 
 use anvil_core::config::AnvilConfig;
+use anvil_core::fs_util::{STATE_LOCK_TIMEOUT_MS, with_file_lock};
 use anvil_graph::store::GraphHeader;
 use anvil_graph::{CodeGraphEngine, store};
 use anvil_memory::MemoryEngine;
@@ -27,12 +28,17 @@ use anyhow::Result;
 
 use crate::transport::{JsonRpcRequest, JsonRpcResponse};
 
+/// Shortest time between two comparisons of the graph with the files on disk.
+const DISK_CHECK_INTERVAL: Duration = Duration::from_secs(1);
+
 /// Stateful MCP server lazily initializing `anvil-graph` and `anvil-memory`.
 pub struct McpServer {
     repo_root: PathBuf,
     config: AnvilConfig,
     graph: Option<CodeGraphEngine>,
     graph_sig: Option<GraphSig>,
+    /// When the graph was last compared with the files on disk.
+    disk_checked: Option<Instant>,
     memory: Option<MemoryEngine>,
     chunks_sig: Option<DiskSig>,
     global_memory: Option<MemoryEngine>,
@@ -50,6 +56,7 @@ impl McpServer {
             config,
             graph: None,
             graph_sig: None,
+            disk_checked: None,
             memory: None,
             chunks_sig: None,
             global_memory: None,
@@ -89,7 +96,10 @@ impl McpServer {
     }
 
     /// Lazily loads the cached `CodeGraphEngine`, and reloads it when `graph.bin` changed: its
-    /// mtime, its size, or the node/edge/file counts in its header.
+    /// mtime, its size, or the node/edge/file counts in its header. Files edited without the
+    /// hooks seeing it (a shell command, `git checkout`, a formatter, codegen) are re-indexed
+    /// before the graph answers, at most once every [`DISK_CHECK_INTERVAL`], so a symbol is never
+    /// read from lines that moved.
     pub fn ensure_graph(&mut self) -> Result<&mut CodeGraphEngine> {
         let bin_path = store::default_bin_path(&self.repo_root);
         let needs_reload = self.graph.is_none() || graph_sig(&bin_path) != self.graph_sig;
@@ -102,8 +112,29 @@ impl McpServer {
             self.graph_sig = graph_sig(&bin_path);
             self.graph = Some(engine);
         }
+        if self.disk_checked.is_none_or(|at| at.elapsed() >= DISK_CHECK_INTERVAL) {
+            self.disk_checked = Some(Instant::now());
+            self.sync_graph_with_disk(&bin_path);
+        }
 
         self.graph.as_mut().ok_or_else(|| anyhow::anyhow!("code graph failed to initialize"))
+    }
+
+    /// Re-indexes the files whose size, mtime, and hash no longer match the graph, and saves it.
+    fn sync_graph_with_disk(&mut self, bin_path: &Path) {
+        let Some(engine) = self.graph.as_mut() else {
+            return;
+        };
+        let Ok(stats) = engine.update_incremental() else {
+            return;
+        };
+        if stats.added + stats.modified + stats.removed == 0 {
+            return;
+        }
+        let lock = self.repo_root.join(".harness/.state/graph.lock");
+        if with_file_lock(&lock, STATE_LOCK_TIMEOUT_MS, || engine.save().map(drop)).is_ok() {
+            self.graph_sig = graph_sig(bin_path);
+        }
     }
 
     /// Lazily opens `MemoryEngine` and syncs only when the chunk files changed (see [`DiskSig`]).

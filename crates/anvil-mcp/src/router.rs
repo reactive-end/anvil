@@ -16,7 +16,7 @@ use crate::transport::{
 const DEFAULT_PROTOCOL_VERSION: &str = "2024-11-05";
 
 /// Sent to every client on `initialize`: the order in which to look things up.
-pub const SERVER_INSTRUCTIONS: &str = "Look things up in this order: 1) the code graph: start with `search` (it also checks the docs), or `graph_query` / `graph_outline` / `graph_read_symbol`; 2) the living docs: `.harness/docs/<project>/` concepts (read the concept, not the code it describes); 3) the code itself: `grep` with a narrow pattern, only when the first two do not answer. Read symbols (`graph_read_symbol`), not whole files.";
+pub const SERVER_INSTRUCTIONS: &str = "Look things up in this order: 1) the code graph: start with `search` (it also checks the docs), or `graph_query` / `graph_outline` / `graph_read_symbol`; 2) the living docs: `.harness/docs/<project>/` concepts (read the concept, not the code it describes); 3) the code itself: `grep` with a narrow pattern, only when the first two do not answer. Read symbols (`graph_read_symbol`), not whole files. Brief a subagent with `context_pack`; chain several reads in one call with `code_exec`. When Anvil itself misbehaves (a rule flags valid code, a guard blocks a legitimate step), report it with `issue_report`.";
 
 /// Dispatches an incoming MCP JSON-RPC 2.0 request or notification.
 pub fn dispatch(server: &mut McpServer, req: &JsonRpcRequest) -> Option<JsonRpcResponse> {

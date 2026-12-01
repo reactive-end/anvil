@@ -181,6 +181,9 @@ pub enum TasksSubcmd {
         /// Optional test/check verification note.
         #[arg(long)]
         evidence: Option<String>,
+        /// Command `anvil tasks verify <ID>` runs to check the task (for example `cargo test -p x`).
+        #[arg(long)]
+        verify: Option<String>,
         #[arg(long, value_delimiter = ',')]
         files: Vec<String>,
         #[arg(long)]

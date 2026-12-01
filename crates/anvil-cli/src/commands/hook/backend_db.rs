@@ -3,6 +3,7 @@
 //! Toolbox tools file, no scenario) blocks with the command that fixes it.
 
 use std::path::Path;
+use std::process::Command;
 use std::time::SystemTime;
 
 use anvil_adapters::contract::HookOutcome;
@@ -56,8 +57,38 @@ fn backend_changes(root: &Path, config: &AnvilConfig, changed: &[String]) -> Vec
         .iter()
         .filter(|file| is_backend_source(file))
         .filter(|file| prefixes.iter().any(|prefix| file.starts_with(prefix.as_str())))
+        .filter(|file| changes_code(root, file))
         .cloned()
         .collect()
+}
+
+/// `false` when the file's change since `HEAD` only touches comments and blank lines: that cannot
+/// change what reaches the database. A new or unreadable change counts as code.
+fn changes_code(root: &Path, file: &str) -> bool {
+    let Ok(out) = Command::new("git")
+        .args(["diff", "--unified=0", "HEAD", "--", file])
+        .current_dir(root)
+        .output()
+    else {
+        return true;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut lines = text
+        .lines()
+        .filter(|l| {
+            (l.starts_with('+') && !l.starts_with("+++"))
+                || (l.starts_with('-') && !l.starts_with("---"))
+        })
+        .map(|l| l[1..].trim())
+        .peekable();
+    if !out.status.success() || lines.peek().is_none() {
+        return true;
+    }
+    lines.any(|line| !is_comment_or_blank(line))
+}
+
+fn is_comment_or_blank(line: &str) -> bool {
+    line.is_empty() || ["//", "#", "/*", "*", "--", "<!--"].iter().any(|t| line.starts_with(t))
 }
 
 fn is_backend_source(file: &str) -> bool {
@@ -120,7 +151,7 @@ mod tests {
     use std::fs::{self, File};
     use std::time::{Duration, SystemTime};
 
-    use super::{is_backend_source, verified_after};
+    use super::{changes_code, is_backend_source, verified_after};
 
     #[test]
     fn a_run_only_verifies_edits_strictly_before_it() {
@@ -156,5 +187,28 @@ mod tests {
         ] {
             assert!(!is_backend_source(no), "{no}");
         }
+    }
+
+    fn git(root: &std::path::Path, args: &[&str]) {
+        let ok = std::process::Command::new("git").args(args).current_dir(root).output();
+        assert!(ok.is_ok_and(|o| o.status.success()), "git {args:?}");
+    }
+
+    #[test]
+    fn a_comment_only_edit_does_not_count_as_a_backend_change() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let root = dir.path();
+        git(root, &["init", "-q"]);
+        git(root, &["config", "user.email", "t@example.com"]);
+        git(root, &["config", "user.name", "T"]);
+        fs::write(root.join("repo.ts"), "export const a = 1;\n").expect("write");
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "-q", "-m", "init"]);
+        fs::write(root.join("repo.ts"), "// why a is one\nexport const a = 1;\n\n").expect("write");
+        assert!(!changes_code(root, "repo.ts"));
+        fs::write(root.join("repo.ts"), "export const a = 2;\n").expect("write");
+        assert!(changes_code(root, "repo.ts"));
+        fs::write(root.join("new.ts"), "// only a comment\n").expect("write");
+        assert!(changes_code(root, "new.ts"), "an untracked file is new code");
     }
 }

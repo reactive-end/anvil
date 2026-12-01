@@ -234,6 +234,12 @@ impl MemoryEngine {
         Ok(self.tag_hits(query::linked_to_file(self.store.conn(), file, limit, now_ms)?))
     }
 
+    /// Records linked to `symbol` through their `related_symbols`, newest first.
+    pub fn linked_to_symbol(&self, symbol: &str, limit: usize) -> Result<Vec<SearchHit>> {
+        let now_ms = Utc::now().timestamp_millis();
+        Ok(self.tag_hits(query::linked_to_symbol(self.store.conn(), symbol, limit, now_ms)?))
+    }
+
     fn tag(&self, mut observation: Observation) -> Observation {
         observation.scope = self.scope;
         observation

@@ -14,6 +14,45 @@ pub(super) fn run_pre_tool_guards(
         .or_else(|| token_guard_shell::check_shell_token_guard(root, config, input))
 }
 
+/// With Circuit Breaker OPEN, only reading, inspecting, and escalating run; `None` when the
+/// circuit is closed (or the call may run).
+fn circuit_open_outcome(
+    root: &Path,
+    config: &AnvilConfig,
+    input: &NormalizedHookInput,
+) -> Option<HookOutcome> {
+    let cmd_field = extract_command_field(input.tool_input.as_ref());
+    if root.join(".harness").is_dir() {
+        match CircuitBreaker::new(root, config.circuit_breaker_limit).status() {
+            Ok(st) if st.is_open() => {
+                let is_status = cmd_field.is_some_and(|(_, cmd)| {
+                    is_circuit_status_command(cmd) || is_inspection_command(cmd)
+                });
+                let is_reset = cmd_field.is_some_and(|(_, cmd)| is_circuit_reset_command(cmd));
+                if is_read_only_tool(input.tool_name.as_deref()) || is_status {
+                    return Some(
+                        run_pre_tool_guards(root, config, input).unwrap_or_else(HookOutcome::allow),
+                    );
+                }
+                if is_reset {
+                    return Some(HookOutcome::ask(format!(
+                        "Circuit Breaker is OPEN ({} identical failures) — confirm before running `anvil circuit reset`.",
+                        st.consecutive_failures
+                    )));
+                }
+                let tool = input.tool_name.as_deref().unwrap_or("tool");
+                return Some(HookOutcome::deny(format!(
+                    "Circuit Breaker OPEN ({} identical failures) — blocked `{tool}`. Inspect with Read, `search`, the graph tools, or `git status|diff|log`; ask the user (AskUserQuestion), mark the task blocked (`task_update`), or report an Anvil defect (`issue_report`). Run `anvil circuit reset` after fixing.",
+                    st.consecutive_failures
+                )));
+            }
+            Ok(_) => {}
+            Err(err) => error_log::log_hook_error(root, "pre-tool-use:circuit", &err),
+        }
+    }
+    None
+}
+
 pub(super) fn handle_pre_tool_use(
     root: &Path,
     config: &AnvilConfig,
@@ -21,30 +60,8 @@ pub(super) fn handle_pre_tool_use(
     adapter: AdapterKind,
 ) -> HookOutcome {
     let cmd_field = extract_command_field(input.tool_input.as_ref());
-    if root.join(".harness").is_dir() {
-        match CircuitBreaker::new(root, config.circuit_breaker_limit).status() {
-            Ok(st) if st.is_open() => {
-                let is_status = cmd_field.is_some_and(|(_, cmd)| is_circuit_status_command(cmd));
-                let is_reset = cmd_field.is_some_and(|(_, cmd)| is_circuit_reset_command(cmd));
-                if is_read_only_tool(input.tool_name.as_deref()) || is_status {
-                    return run_pre_tool_guards(root, config, input)
-                        .unwrap_or_else(HookOutcome::allow);
-                }
-                if is_reset {
-                    return HookOutcome::ask(format!(
-                        "Circuit Breaker is OPEN ({} identical failures) — confirm before running `anvil circuit reset`.",
-                        st.consecutive_failures
-                    ));
-                }
-                let tool = input.tool_name.as_deref().unwrap_or("tool");
-                return HookOutcome::deny(format!(
-                    "Circuit Breaker OPEN ({} identical failures) — blocked `{tool}`. Run `anvil circuit reset` after fixing.",
-                    st.consecutive_failures
-                ));
-            }
-            Ok(_) => {}
-            Err(err) => error_log::log_hook_error(root, "pre-tool-use:circuit", &err),
-        }
+    if let Some(outcome) = circuit_open_outcome(root, config, input) {
+        return outcome;
     }
     // An `anvil agy run` session has no agent id: its scope comes from the environment instead.
     if adapter == AdapterKind::Antigravity
@@ -69,10 +86,12 @@ pub(super) fn handle_pre_tool_use(
                 "Forbidden `--no-verify` bypass flag detected (git hooks must run).",
             );
         }
+        let wrapped = format!("anvil run -- {cmd}");
         if should_wrap_with_anvil_run(cmd)
+            && keeps_permission(root, adapter, cmd, &wrapped)
             && let Some(mut obj) = input.tool_input.as_ref().and_then(Value::as_object).cloned()
         {
-            obj.insert(key.to_owned(), Value::String(format!("anvil run -- {cmd}")));
+            obj.insert(key.to_owned(), Value::String(wrapped));
             return HookOutcome::overwrite(
                 Value::Object(obj),
                 Some("Wrapped command with `anvil run`".to_owned()),
@@ -80,6 +99,20 @@ pub(super) fn handle_pre_tool_use(
         }
     }
     HookOutcome::allow()
+}
+
+/// Claude Code checks its permission rules against the rewritten command: wrapping is only safe
+/// when the rules decide the same for both, so no allow rule stops matching and no ask or deny
+/// rule is stepped around.
+fn keeps_permission(root: &Path, adapter: AdapterKind, original: &str, wrapped: &str) -> bool {
+    if adapter != AdapterKind::ClaudeCode {
+        return true;
+    }
+    let rules = anvil_adapters::claude_code::permissions::BashRules::load(root);
+    let decision = rules.decide(original);
+    decision != anvil_adapters::claude_code::permissions::Decision::Deny
+        && decision != anvil_adapters::claude_code::permissions::Decision::Ask
+        && rules.decide(wrapped) == decision
 }
 
 pub(super) fn handle_post_tool_use(
@@ -99,6 +132,9 @@ pub(super) fn handle_post_tool_use(
         && in_repo
         && let Some(rel) = extract_rel_file(root, input.tool_input.as_ref())
     {
+        messages.extend(memory_recall::on_file_opened(root, input, &rel));
+    }
+    for rel in files_read_indirectly(root, input) {
         messages.extend(memory_recall::on_file_opened(root, input, &rel));
     }
     if is_mutating_file_tool(input.tool_name.as_deref())
@@ -134,7 +170,86 @@ pub(super) fn handle_post_tool_use(
         }
     }
     update_circuit_from_output(root, config, input, &mut messages);
+    messages.extend(machine_install_note(input));
     HookOutcome::with_messages(messages)
+}
+
+/// Most files one call recalls memories for, so a wide outline does not flood the context.
+const MAX_RECALL_FILES: usize = 5;
+/// Programs that print a file's contents into the context.
+const SHELL_READERS: &[&str] =
+    &["cat", "type", "get-content", "gc", "bat", "less", "more", "nl", "head", "tail", "sed"];
+
+/// Repository files a call read without the Read tool: a shell reader (`cat`, `head`, `sed -n`)
+/// or a graph tool's answer (`graph_read_symbol`, `graph_outline`, `context_pack`).
+fn files_read_indirectly(root: &Path, input: &NormalizedHookInput) -> Vec<String> {
+    let mut files = Vec::new();
+    let tool = payload::strip_tool_namespace(input.tool_name.as_deref()).unwrap_or_default();
+    if matches!(tool, "graph_read_symbol" | "graph_outline" | "context_pack") {
+        if let Some(output) = &input.tool_output {
+            collect_file_fields(output, &mut files);
+        }
+    } else if let Some((_, cmd)) = extract_command_field(input.tool_input.as_ref()) {
+        let cwd = input.cwd.as_deref().map_or_else(|| root.to_path_buf(), std::path::PathBuf::from);
+        let expansion = shell::expand::expand(cmd);
+        for (dir, inv) in shell::dirs::with_dirs(&cwd, &expansion.invocations) {
+            if !SHELL_READERS.contains(&inv.name.as_str()) || inv.captured_out {
+                continue;
+            }
+            for operand in inv.args.iter().filter(|a| !a.starts_with('-')) {
+                let abs = shell::dirs::resolve(&dir, operand);
+                if abs.is_file() && is_within_root(root, &abs) {
+                    let path = serde_json::json!({ "file_path": abs.to_string_lossy() });
+                    files.extend(extract_rel_file(root, Some(&path)));
+                }
+            }
+        }
+    }
+    files.sort();
+    files.dedup();
+    files.truncate(MAX_RECALL_FILES);
+    files
+}
+
+/// The `file` fields anywhere in a tool's answer, including JSON carried as text (MCP content).
+fn collect_file_fields(value: &serde_json::Value, out: &mut Vec<String>) {
+    match value {
+        serde_json::Value::Object(map) => {
+            for (key, item) in map {
+                match item {
+                    serde_json::Value::String(file) if key == "file" => out.push(file.clone()),
+                    other => collect_file_fields(other, out),
+                }
+            }
+        }
+        serde_json::Value::Array(items) => items.iter().for_each(|i| collect_file_fields(i, out)),
+        serde_json::Value::String(text) if text.trim_start().starts_with('{') => {
+            if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(text) {
+                collect_file_fields(&parsed, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// After a tool was installed for the whole machine, reminds the agent to keep the fact in the
+/// user's global memory, where every repository finds it.
+fn machine_install_note(input: &NormalizedHookInput) -> Option<InboxMessage> {
+    let (_, cmd) = extract_command_field(input.tool_input.as_ref())?;
+    let passed = input
+        .tool_output
+        .as_ref()
+        .and_then(|out| out.get("exitCode").or_else(|| out.get("exit_code")))
+        .and_then(serde_json::Value::as_i64)
+        == Some(0);
+    (passed && is_machine_install_command(cmd)).then(|| {
+        InboxMessage::new(
+            "anvil-memory",
+            MessageLevel::Info,
+            "This installed a tool for the whole machine: save what you installed, where, and how to call it with `mem_save` and `scope: \"global\"`, so every repository knows it is there (and `mem_search` before installing the next one).".to_owned(),
+            None,
+        )
+    })
 }
 
 pub(super) fn update_graph_after_edit(root: &Path, rel: &str, config: &AnvilConfig) {

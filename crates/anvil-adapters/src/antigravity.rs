@@ -97,7 +97,7 @@ fn normalize_tool_value(val: Option<Value>) -> Option<Value> {
 pub fn render_output(repo_root: &Path, event: HookEvent, outcome: &HookOutcome) -> Result<Value> {
     match event {
         HookEvent::PreToolUse => Ok(render_pre_tool_use(outcome)),
-        HookEvent::PostToolUse => {
+        HookEvent::PostToolUse | HookEvent::PostToolUseFailure => {
             inbox::push_messages(repo_root, &outcome.messages)?;
             Ok(json!({}))
         }

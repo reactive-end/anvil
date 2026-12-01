@@ -50,8 +50,9 @@ use crate::daemon::try_request;
 use gates::{collect_changed_gate_errors, collect_post_tool_messages, update_circuit_from_output};
 use payload::{
     extract_command_field, extract_rel_file, extract_target_file_path, is_circuit_reset_command,
-    is_circuit_status_command, is_mutating_file_tool, is_read_only_tool, is_within_root,
-    resolve_hook_targets, should_bypass_stop, should_wrap_with_anvil_run,
+    is_circuit_status_command, is_inspection_command, is_machine_install_command,
+    is_mutating_file_tool, is_read_only_tool, is_within_root, resolve_hook_targets,
+    should_bypass_stop, should_wrap_with_anvil_run,
 };
 
 mod session;
@@ -181,10 +182,7 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
     let (config, config_warning) = load_hook_config(&effective_root, event);
 
     capture_session_baselines(&effective_root, &config, &input);
-    // A notification the harness injects (`<task-notification>`) continues the user's turn.
-    if event == HookEvent::UserPromptSubmit
-        && !input.user_prompt.as_deref().is_some_and(assist::is_injected)
-    {
+    if begins_user_turn(&effective_root, &input) {
         docs_watch::clear_turn(&effective_root);
         search_guard::clear_turn(&effective_root);
     }
@@ -204,7 +202,9 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
             }
         }
         HookEvent::PreToolUse => handle_pre_tool_use(&effective_root, &config, &input, adapter),
-        HookEvent::PostToolUse => handle_post_tool_use(&effective_root, &config, &input),
+        HookEvent::PostToolUse | HookEvent::PostToolUseFailure => {
+            handle_post_tool_use(&effective_root, &config, &input)
+        }
         HookEvent::Stop => {
             let bypass = should_bypass_stop(raw_stdin);
             handle_stop(&effective_root, &config, &input, bypass, adapter)
@@ -230,6 +230,35 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
         }
     }
     Ok(())
+}
+
+/// Where the text of the prompt that began the current turn is kept, to tell an Antigravity
+/// `PreInvocation` that starts a turn from one that continues it.
+const TURN_PROMPT_FILE: &str = ".harness/.state/turn-prompt.json";
+
+/// `true` when this hook begins a turn the user started: Claude Code's `UserPromptSubmit`, or an
+/// Antigravity `PreInvocation` carrying a user text that differs from the last one. A notification
+/// the harness injects (`<task-notification>`) continues the user's turn.
+fn begins_user_turn(root: &Path, input: &NormalizedHookInput) -> bool {
+    let prompt = input.user_prompt.as_deref();
+    if prompt.is_some_and(assist::is_injected) {
+        return false;
+    }
+    match input.event {
+        HookEvent::UserPromptSubmit => true,
+        HookEvent::PreInvocation => prompt.is_some_and(|text| {
+            let current = serde_json::json!({ "session": input.session_id, "prompt": text });
+            let path = root.join(TURN_PROMPT_FILE);
+            let last = std::fs::read_to_string(&path).ok();
+            let changed = last.and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+                != Some(current.clone());
+            if changed && root.join(".harness").is_dir() {
+                let _ = anvil_core::fs_util::atomic_write(&path, current.to_string().as_bytes());
+            }
+            changed
+        }),
+        _ => false,
+    }
 }
 
 /// Prompt bookkeeping plus the standing reminders and the prompt-assist context; the second value
@@ -303,4 +332,28 @@ fn files_to_gate(root: &Path, input: &NormalizedHookInput) -> Vec<String> {
         return Vec::new();
     }
     scoped
+}
+
+#[cfg(test)]
+mod turn_tests {
+    use anvil_adapters::antigravity;
+    use serde_json::json;
+
+    use super::*;
+
+    fn pre_invocation(prompt: &str) -> NormalizedHookInput {
+        let payload =
+            json!({ "hookEventName": "PreInvocation", "sessionId": "s1", "userPrompt": prompt });
+        antigravity::parse_input(&payload.to_string(), None).expect("parse")
+    }
+
+    #[test]
+    fn an_antigravity_turn_begins_when_the_user_text_changes() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let root = dir.path();
+        std::fs::create_dir_all(root.join(".harness/.state")).expect("state dir");
+        assert!(begins_user_turn(root, &pre_invocation("fix the login")));
+        assert!(!begins_user_turn(root, &pre_invocation("fix the login")), "same turn");
+        assert!(begins_user_turn(root, &pre_invocation("now the logout")));
+    }
 }

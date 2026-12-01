@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 121,
-  "updated_at": "2026-12-01T16:05:43.854462Z",
+  "task_count": 130,
+  "updated_at": "2026-12-01T20:43:40.357637Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2252,6 +2252,168 @@
       "progress_file": ".harness/tasks/T-121/progress.md",
       "created_at": "2026-12-01T16:04:15.551545500Z",
       "updated_at": "2026-12-01T16:05:43.854462Z"
+    },
+    {
+      "task_id": "T-122",
+      "request": "F1: MCP graph tools refresh files edited outside the hooks",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/tool-invocation-audit"
+      ],
+      "summary": "MCP ensure_graph now runs the graph's incremental (mtime+size, then blake3) update at most once a second and saves graph.bin under the graph lock when files changed, so graph tools never answer from lines that moved after a shell edit, git checkout, formatter, or codegen. Test mcp_read_symbol_follows_a_file_edited_outside_the_hooks; anvil-mcp mcp_stdio 15/15.",
+      "entry_count": 2,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-122/progress.md",
+      "created_at": "2026-12-01T20:18:27.195898800Z",
+      "updated_at": "2026-12-01T20:19:52.145853500Z"
+    },
+    {
+      "task_id": "T-123",
+      "request": "F2, F9, F12: review gate and work record on every close, one open task at a time",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/tool-invocation-audit"
+      ],
+      "summary": "The review gate moved into record_task_progress (every Done: task_done, task_update, CLI update, verify --record) and record_curated_task_in_group refuses a done task_record with changed files in orchestrator mode. task_update(done) and task_record(done) now save the session:task work record and return the mem_save hint; verify --record records in progress (with a note) when the review gate refuses and saves the record when it closes. task_start/begin_existing_task refuse whi...",
+      "entry_count": 2,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-123/progress.md",
+      "created_at": "2026-12-01T20:22:17.378780600Z",
+      "updated_at": "2026-12-01T20:23:04.838505100Z"
+    },
+    {
+      "task_id": "T-124",
+      "request": "F3, F4: circuit breaker sees Claude tool failures; open circuit keeps read and escalation tools",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/tool-invocation-audit"
+      ],
+      "summary": "Claude Code's PostToolUseFailure is now a HookEvent, registered in .claude/settings.json and handled like PostToolUse; the Claude adapter gives shell tools the exit code the event implies (PostToolUse 0, PostToolUseFailure 1, interrupted none) so the circuit breaker and the resume brief see real outcomes; LastCmd records only build/test commands. With the circuit open, search, grep, ToolSearch, AskUserQuestion, TodoWrite, Skill, WebFetch/WebSearch, mem_save, task_update, revi...",
+      "entry_count": 2,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-124/progress.md",
+      "created_at": "2026-12-01T20:24:09.150875700Z",
+      "updated_at": "2026-12-01T20:27:28.717093100Z"
+    },
+    {
+      "task_id": "T-125",
+      "request": "F5, F18: DB gate ignores comment-only edits; install commands nudge global memory",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/tool-invocation-audit"
+      ],
+      "summary": "The backend database Stop gate drops changed files whose diff against HEAD only touches comments and blank lines (untracked files still count as code); test a_comment_only_edit_does_not_count_as_a_backend_change runs in CI. PostToolUse now notes, after a successful machine-wide install (npm/pnpm/bun -g, yarn global, pip --user, pipx, cargo/go/gem/brew/winget/choco/scoop install, uv/dotnet tool install, apt/dnf/yum), to save it with mem_save scope global; detection unit-tested...",
+      "entry_count": 2,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-125/progress.md",
+      "created_at": "2026-12-01T20:27:52.874033600Z",
+      "updated_at": "2026-12-01T20:28:57.084611900Z"
+    },
+    {
+      "task_id": "T-126",
+      "request": "F6, F7, F8: memory recall per agent, on graph and shell reads, by symbol; strict mem_save scope",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/tool-invocation-audit"
+      ],
+      "summary": "Linked-memory recall is tracked per session and agent (a subagent gets memories the main thread already saw), and fires for files read through shell readers (cat/head/tail/sed/Get-Content..., honouring a leading cd via the new anvil_hooks::shell::dirs) and for the files in graph_read_symbol/graph_outline/context_pack answers. context_pack adds memories linked to a target file or symbol (new MemoryEngine::linked_to_symbol over related_symbols). mem_save accepts scope repo|glob...",
+      "entry_count": 2,
+      "files_count": 10,
+      "progress_file": ".harness/tasks/T-126/progress.md",
+      "created_at": "2026-12-01T20:29:43.735914600Z",
+      "updated_at": "2026-12-01T20:32:52.413176600Z"
+    },
+    {
+      "task_id": "T-127",
+      "request": "F10, F19: Stop advisories reach the Claude agent; Antigravity prompts start a turn",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/tool-invocation-audit"
+      ],
+      "summary": "In Claude Code, end-of-turn advisories that ask the agent to act (anvil-docs, tier2:qa) are also queued in the inbox, and UserPromptSubmit now drains the inbox, so the agent gets them with the next prompt instead of only the user seeing a systemMessage. Turn state (search cascade, docs reminders) resets on a UserPromptSubmit or on an Antigravity PreInvocation whose user text differs from the last one (.harness/.state/turn-prompt.json), so Antigravity gets per-turn behaviour. ...",
+      "entry_count": 2,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-127/progress.md",
+      "created_at": "2026-12-01T20:33:33.595390400Z",
+      "updated_at": "2026-12-01T20:35:11.279136700Z"
+    },
+    {
+      "task_id": "T-128",
+      "request": "F11: wrap commands with anvil run only when Claude's permission outcome stays the same",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/tool-invocation-audit"
+      ],
+      "summary": "PreToolUse wraps a build/test command with `anvil run --` only when Claude Code's Bash permission rules (user settings.json honouring CLAUDE_CONFIG_DIR, project settings.json and settings.local.json; deny > ask > allow; `prefix:*`, `*` wildcards, exact) decide the same for the wrapped command and the original is not ask/deny, so no allow rule stops matching and no ask/deny rule is evaded by `Bash(anvil:*)`. New anvil_adapters::claude_code::permissions with unit tests; Antigra...",
+      "entry_count": 2,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-128/progress.md",
+      "created_at": "2026-12-01T20:35:24.180350500Z",
+      "updated_at": "2026-12-01T20:36:55.920178600Z"
+    },
+    {
+      "task_id": "T-129",
+      "request": "F13, F14, F15: shell guards follow cd, lex escaped quotes, skip meaningless searches",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/tool-invocation-audit"
+      ],
+      "summary": "Shell token guard resolves operands where their program runs (a leading cd, Git Bash /c/ paths) via anvil_hooks::shell::dirs. The security guard parses Claude Code's Bash tool commands in POSIX mode (new lex::parse_posix / expand::expand_posix), where \\\" inside double quotes is an escaped quote, so quoted JSON with $vars is not read as running a variable; PowerShell and nested scripts keep the cautious reading. The search cascade ignores queries with no 3+ char word that is n...",
+      "entry_count": 2,
+      "files_count": 7,
+      "progress_file": ".harness/tasks/T-129/progress.md",
+      "created_at": "2026-12-01T20:36:56.408328900Z",
+      "updated_at": "2026-12-01T20:40:07.203689300Z"
+    },
+    {
+      "task_id": "T-130",
+      "request": "F16, F17: read_symbol takes Class.method; instructions name real tools; tasks can carry a verify command",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/tool-invocation-audit"
+      ],
+      "summary": "graph_read_symbol resolves members by the qualified names search prints (Class.method, Class::method). Agent docs (CLAUDE.md, AGENTS.md and the CODEX/CURSOR/WINDSURF templates): /orchestrate and /anvil-safe named with the command that installs them, improve-prompt listed, context_pack and code_exec named, the verify step explains where the command comes from. MCP server instructions name context_pack, code_exec and issue_report. Tasks carry a verify command on entries (meta.j...",
+      "entry_count": 3,
+      "files_count": 18,
+      "progress_file": ".harness/tasks/T-130/progress.md",
+      "created_at": "2026-12-01T20:40:07.609787Z",
+      "updated_at": "2026-12-01T20:43:40.357637Z"
     }
   ]
 }

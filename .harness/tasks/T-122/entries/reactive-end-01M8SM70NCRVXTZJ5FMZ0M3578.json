@@ -1,0 +1,13 @@
+{
+  "entry_id": "01M8SM70NCRVXTZJ5FMZ0M3578",
+  "task_id": "T-122",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "MCP ensure_graph now runs the graph's incremental (mtime+size, then blake3) update at most once a second and saves graph.bin under the graph lock when files changed, so graph tools never answer from lines that moved after a shell edit, git checkout, formatter, or codegen. Test mcp_read_symbol_follows_a_file_edited_outside_the_hooks; anvil-mcp mcp_stdio 15/15.",
+  "files_touched": [
+    "crates/anvil-mcp/src/lib.rs",
+    "crates/anvil-mcp/tests/mcp_stdio.rs"
+  ],
+  "timestamp": "2026-12-01T20:19:52.145853500Z"
+}

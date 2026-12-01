@@ -231,7 +231,9 @@ pub fn strip_tool_namespace(tool_name: Option<&str>) -> Option<&str> {
     Some(bare.rsplit(':').next().unwrap_or(bare))
 }
 
-/// Returns `true` when `tool_name` is strictly read-only and safe while Circuit Breaker is OPEN.
+/// Returns `true` when `tool_name` is safe while Circuit Breaker is OPEN: it reads, or it lets
+/// the agent stop and involve a person (ask, mark the task blocked, record a lesson, report an
+/// Anvil defect) instead of retrying.
 pub fn is_read_only_tool(tool_name: Option<&str>) -> bool {
     let Some(bare) = strip_tool_namespace(tool_name) else {
         return false;
@@ -260,6 +262,18 @@ pub fn is_read_only_tool(tool_name: Option<&str>) -> bool {
             | "task_resume"
             | "code_exec"
             | "context_pack"
+            | "search"
+            | "grep"
+            | "ToolSearch"
+            | "AskUserQuestion"
+            | "TodoWrite"
+            | "Skill"
+            | "WebFetch"
+            | "WebSearch"
+            | "mem_save"
+            | "task_update"
+            | "review_log"
+            | "issue_report"
     ) || bare.starts_with("graph_")
 }
 
@@ -286,6 +300,42 @@ pub fn is_mutating_file_tool(tool_name: Option<&str>) -> bool {
 /// Returns `true` when `cmd` safely invokes `anvil circuit status`.
 pub fn is_circuit_status_command(cmd: &str) -> bool {
     circuit_subcommand(cmd).as_deref() == Some("status")
+}
+
+/// Returns `true` when `cmd` is one plain `git status|diff|log|show|blame` call: inspecting the
+/// failure stays possible while Circuit Breaker is OPEN.
+pub fn is_inspection_command(cmd: &str) -> bool {
+    const CHAINING: [&str; 8] = [";", "&&", "||", "|", ">", "<", "`", "$("];
+    if CHAINING.iter().any(|op| cmd.contains(op)) {
+        return false;
+    }
+    let tokens = split_shell_tokens(cmd);
+    let mut words = tokens.iter().map(String::as_str).filter(|t| *t != "--no-pager");
+    words.next() == Some("git")
+        && matches!(words.next(), Some("status" | "diff" | "log" | "show" | "blame"))
+}
+
+/// Returns `true` when `cmd` installs a tool for the whole machine (a global package, a system
+/// package, a `cargo install`): the kind of fact the user's global memory keeps.
+pub fn is_machine_install_command(cmd: &str) -> bool {
+    let tokens = split_shell_tokens(cmd);
+    let words: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let has = |flag: &str| words.contains(&flag);
+    let global = has("-g") || has("--global") || has("--user");
+    match words.as_slice() {
+        ["npm" | "pnpm" | "bun", "i" | "install" | "add", ..] => global,
+        ["yarn", "global", "add", ..] => true,
+        ["pip" | "pip3", "install", ..] => has("--user"),
+        [
+            "pipx" | "cargo" | "go" | "gem" | "brew" | "winget" | "choco" | "scoop",
+            "install",
+            ..,
+        ]
+        | ["uv" | "dotnet", "tool", "install", ..] => true,
+        ["sudo", "apt" | "apt-get" | "dnf" | "yum" | "pacman", ..]
+        | ["apt" | "apt-get" | "dnf" | "yum", "install", ..] => true,
+        _ => false,
+    }
 }
 
 /// Returns `true` when `cmd` safely invokes `anvil circuit reset`.
@@ -410,4 +460,51 @@ fn canonicalize_with_existing_ancestor(path: &Path) -> PathBuf {
         cur = p.parent();
     }
     path.to_path_buf()
+}
+
+#[cfg(test)]
+mod circuit_tests {
+    use super::*;
+
+    #[test]
+    fn an_open_circuit_still_lets_the_agent_inspect_ask_and_escalate() {
+        for tool in [
+            "mcp__anvil__search",
+            "mcp__anvil__grep",
+            "ToolSearch",
+            "AskUserQuestion",
+            "mcp__anvil__task_update",
+            "mcp__anvil__mem_save",
+            "mcp__anvil__issue_report",
+        ] {
+            assert!(is_read_only_tool(Some(tool)), "{tool}");
+        }
+        for tool in ["Edit", "Write", "Bash", "mcp__anvil__task_done", "Agent"] {
+            assert!(!is_read_only_tool(Some(tool)), "{tool}");
+        }
+    }
+
+    #[test]
+    fn machine_wide_installs_are_told_apart_from_project_installs() {
+        assert!(is_machine_install_command("npm install -g typescript"));
+        assert!(is_machine_install_command("cargo install ripgrep"));
+        assert!(is_machine_install_command("winget install GitHub.cli"));
+        assert!(is_machine_install_command("pip install --user black"));
+        assert!(is_machine_install_command("uv tool install ruff"));
+        assert!(!is_machine_install_command("npm install"));
+        assert!(!is_machine_install_command("npm install lodash"));
+        assert!(!is_machine_install_command("pip install -r requirements.txt"));
+        assert!(!is_machine_install_command("cargo build"));
+    }
+
+    #[test]
+    fn only_plain_git_inspection_commands_count_as_inspection() {
+        assert!(is_inspection_command("git diff"));
+        assert!(is_inspection_command("git --no-pager log -5 --oneline"));
+        assert!(is_inspection_command("git status --short"));
+        assert!(!is_inspection_command("git commit -m x"));
+        assert!(!is_inspection_command("git diff && rm -rf src"));
+        assert!(!is_inspection_command("git diff > out.txt"));
+        assert!(!is_inspection_command("cargo test"));
+    }
 }
