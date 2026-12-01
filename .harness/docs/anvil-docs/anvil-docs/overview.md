@@ -4,17 +4,16 @@ title: anvil-docs
 description: "Living project documentation as OKF v0.3 bundles in the format of the OKF reference tooling, kept in sync with the code."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:08:22.165Z"
+  by: anvil/0.12.0
+  at: "2026-12-01T14:56:52.452Z"
 sources:
   - id: src
     resource: "../../../../crates/anvil-docs/src/"
     title: crates/anvil-docs/src/**
-    last_modified: "2026-11-29T19:41:47-04:00"
+    last_modified: "2026-12-01T09:38:18-04:00"
 x-anvil-paths:
   - crates/anvil-docs/src/**
-x-anvil-synced-commit: db2aded14f2c
-x-anvil-synced-digest: dcbfe9dc34519862
+x-anvil-synced-commit: 2937da58e6f4
 ---
 
 # Purpose
@@ -56,11 +55,11 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `function` `is_reserved` - `crates/anvil-docs/src/concept.rs:79`
 - `function` `scan` - `crates/anvil-docs/src/concept.rs:90`
 - `function` `scan_all` - `crates/anvil-docs/src/concept.rs:114`
-- `class` `NewConcept` - `crates/anvil-docs/src/create.rs:23`
-- `function` `normalize_module` - `crates/anvil-docs/src/create.rs:35`
-- `function` `init_bundle` - `crates/anvil-docs/src/create.rs:61`
-- `function` `append_log` - `crates/anvil-docs/src/create.rs:77`
-- `function` `create_concept` - `crates/anvil-docs/src/create.rs:136`
+- `class` `NewConcept` - `crates/anvil-docs/src/create.rs:24`
+- `function` `normalize_module` - `crates/anvil-docs/src/create.rs:36`
+- `function` `init_bundle` - `crates/anvil-docs/src/create.rs:62`
+- `function` `append_log` - `crates/anvil-docs/src/create.rs:79`
+- `function` `create_concept` - `crates/anvil-docs/src/create.rs:139`
 - `class` `Freshness` - `crates/anvil-docs/src/drift.rs:13`
 - `method` `is_stale` - `crates/anvil-docs/src/drift.rs:21`
 - `method` `reason` - `crates/anvil-docs/src/drift.rs:26`
@@ -86,17 +85,17 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `function` `last_commit_date` - `crates/anvil-docs/src/git.rs:52`
 - `function` `reindex` - `crates/anvil-docs/src/index.rs:159`
 - `function` `outdated` - `crates/anvil-docs/src/index.rs:164`
-- `module` `bundle` - `crates/anvil-docs/src/lib.rs:7`
-- `module` `concept` - `crates/anvil-docs/src/lib.rs:8`
-- `module` `create` - `crates/anvil-docs/src/lib.rs:9`
-- `module` `drift` - `crates/anvil-docs/src/lib.rs:10`
-- `module` `frontmatter` - `crates/anvil-docs/src/lib.rs:11`
-- `module` `git` - `crates/anvil-docs/src/lib.rs:12`
-- `module` `index` - `crates/anvil-docs/src/lib.rs:13`
-- `module` `links` - `crates/anvil-docs/src/lib.rs:14`
-- `module` `markdown_edit` - `crates/anvil-docs/src/lib.rs:15`
-- `module` `meta` - `crates/anvil-docs/src/lib.rs:16`
-- ... and 93 more exported symbols
+- `class` `LanguageSource` - `crates/anvil-docs/src/lang.rs:15`
+- `function` `resolve` - `crates/anvil-docs/src/lang.rs:22`
+- `function` `for_repo` - `crates/anvil-docs/src/lang.rs:33`
+- `function` `for_bundle` - `crates/anvil-docs/src/lang.rs:38`
+- `function` `sections` - `crates/anvil-docs/src/lang.rs:45`
+- `function` `hints` - `crates/anvil-docs/src/lang.rs:68`
+- `function` `no_graph_hint` - `crates/anvil-docs/src/lang.rs:88`
+- `function` `no_symbols` - `crates/anvil-docs/src/lang.rs:100`
+- `function` `more_symbols` - `crates/anvil-docs/src/lang.rs:108`
+- `function` `overview_of` - `crates/anvil-docs/src/lang.rs:116`
+- ... and 111 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

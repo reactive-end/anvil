@@ -4,13 +4,13 @@ title: cli
 description: "The `clap` definition of the `anvil` command line: top-level commands and the nested subcommands grouped by area."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:15.814Z"
+  by: anvil/0.12.0
+  at: "2026-12-01T14:56:51.740Z"
 sources:
   - id: cli
     resource: "../../../../crates/anvil-cli/src/cli/"
     title: crates/anvil-cli/src/cli/**
-    last_modified: "2026-11-30T18:31:13-04:00"
+    last_modified: "2026-12-01T09:38:18-04:00"
   - id: cli.rs
     resource: "../../../../crates/anvil-cli/src/cli.rs"
     title: crates/anvil-cli/src/cli.rs
@@ -18,8 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-cli/src/cli/**
   - crates/anvil-cli/src/cli.rs
-x-anvil-synced-commit: db2aded14f2c
-x-anvil-synced-digest: 6190aaa2333c07ab
+x-anvil-synced-commit: 2937da58e6f4
 ---
 
 # Purpose
@@ -54,13 +53,13 @@ Keeps every command, flag, and help text in one place, apart from the code that 
 - `class` `SpecSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:82`
 - `class` `CodeSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:92`
 - `class` `DocsSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:102`
-- `class` `PrereqsSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:177`
-- `class` `ArchitectureSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:202`
-- `class` `PromptSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:231`
-- `class` `DbSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:257`
-- `class` `AgySubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:293`
-- `class` `UpdateArgs` - `crates/anvil-cli/src/cli/subcmds/project.rs:344`
-- `class` `IssueSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:359`
+- `class` `PrereqsSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:186`
+- `class` `ArchitectureSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:211`
+- `class` `PromptSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:240`
+- `class` `DbSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:266`
+- `class` `AgySubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:302`
+- `class` `UpdateArgs` - `crates/anvil-cli/src/cli/subcmds/project.rs:353`
+- `class` `IssueSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:368`
 - `class` `GuardSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:6`
 - `class` `QaSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:36`
 - `class` `ContextSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:122`

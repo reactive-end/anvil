@@ -252,7 +252,8 @@
     "cascade": "enforce"
   },
   "docs": {
-    "remind_on_edit": true
+    "remind_on_edit": true,
+    "language": "en"
   },
   "orchestrator": {
     "orchestrator": {

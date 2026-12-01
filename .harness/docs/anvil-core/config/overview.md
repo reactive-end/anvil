@@ -4,13 +4,13 @@ title: config
 description: "Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:17.624Z"
+  by: anvil/0.12.0
+  at: "2026-12-01T14:56:52.209Z"
 sources:
   - id: config
     resource: "../../../../crates/anvil-core/src/config/"
     title: crates/anvil-core/src/config/**
-    last_modified: "2026-11-30T18:31:13-04:00"
+    last_modified: "2026-12-01T09:38:18-04:00"
   - id: config.rs
     resource: "../../../../crates/anvil-core/src/config.rs"
     title: crates/anvil-core/src/config.rs
@@ -18,7 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/config/**
   - crates/anvil-core/src/config.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 2937da58e6f4
 ---
 
 # Purpose
@@ -29,7 +29,7 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 
 - `config.rs`: `AnvilConfig`, loading, saving, and the derived values that are never serialized (detected root entries).
 - One file per section: `db`, `qa`, `docs`, `search`, `prereqs`, `architecture`, `orchestrator`, `security_guard`, `prompt_assist`, `self_update`, `issues`, `rules`, `presets`, `guidance`, `kinds`, `detect`, and the serde `defaults`.
-- Not responsible for the user's global settings: `user_config` keeps those in `~/.anvil/config.json`.
+- Not responsible for the user's global settings: `user_config` keeps those in `~/.anvil/config.json` (prompt assist, self-update, issue filing, and the default `docs.language` a repository without its own falls back to).
 
 # Public interface
 
@@ -94,7 +94,7 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `class` `ArchRule` - `crates/anvil-core/src/config/architecture/rules.rs:10`
 - `class` `ArchRuleKind` - `crates/anvil-core/src/config/architecture/rules.rs:19`
 - `class` `ModuleIsolation` - `crates/anvil-core/src/config/architecture/rules.rs:30`
-- ... and 122 more exported symbols
+- ... and 126 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants
