@@ -1,0 +1,24 @@
+{
+  "entry_id": "01M8S58CRTHF0DZ6HD2213CEFM",
+  "task_id": "T-119",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Split guard ignored paths: output (node_modules/dist/build/target/vendor/generated/public, adapter copies, .min/.d.ts) is never checked nor searched; docs/scripts/migrations/.storybook are not checked but are searched as consumers. Regression test passes (14/14 overengineering, 6 guard unit tests).",
+  "files_touched": [
+    "crates/anvil-graph/src/impact/guard/conventions.rs",
+    "crates/anvil-graph/src/impact/guard/text.rs",
+    "crates/anvil-graph/tests/overengineering.rs"
+  ],
+  "done_steps": [
+    "conventions.rs: OUTPUT_SEGMENTS/SIDE_SEGMENTS, is_output_path",
+    "text.rs corpus uses is_output_path",
+    "test a_full_path_call_from_another_crate_is_a_consumer"
+  ],
+  "next_steps": [
+    "update impact concept, refresh",
+    "full anvil-graph tests + clippy",
+    "PR"
+  ],
+  "timestamp": "2026-12-01T15:58:28.677461100Z"
+}

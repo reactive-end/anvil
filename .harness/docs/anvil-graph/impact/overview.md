@@ -4,8 +4,8 @@ title: impact
 description: "Tier 1 of `anvil check`: reverse-BFS blast radius, targeted tests, filtered typechecks, architecture boundaries, and the unused-new-code guard."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:23.264Z"
+  by: anvil/0.12.0
+  at: "2026-12-01T15:58:33.779Z"
 sources:
   - id: impact
     resource: "../../../../crates/anvil-graph/src/impact/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-graph/src/impact/**
   - crates/anvil-graph/src/impact.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 269316711d86
+x-anvil-synced-digest: 2535ed5a4d2a3b6c
 ---
 
 # Purpose
@@ -45,13 +46,14 @@ Running every test and a full typecheck after each edit is slow; following the g
 - `class` `OverengineeringFinding` - `crates/anvil-graph/src/impact/guard.rs:29`
 - `class` `OverengineeringReport` - `crates/anvil-graph/src/impact/guard.rs:41`
 - `function` `check_overengineering` - `crates/anvil-graph/src/impact/guard.rs:48`
-- `function` `is_checked_language` - `crates/anvil-graph/src/impact/guard/conventions.rs:77`
-- `function` `base_stem` - `crates/anvil-graph/src/impact/guard/conventions.rs:108`
-- `function` `is_test_like` - `crates/anvil-graph/src/impact/guard/conventions.rs:114`
-- `function` `is_ignored_path` - `crates/anvil-graph/src/impact/guard/conventions.rs:125`
-- `function` `is_entry_point` - `crates/anvil-graph/src/impact/guard/conventions.rs:138`
-- `function` `is_framework_managed` - `crates/anvil-graph/src/impact/guard/conventions.rs:214`
-- `function` `is_macro_reached` - `crates/anvil-graph/src/impact/guard/conventions.rs:233`
+- `function` `is_checked_language` - `crates/anvil-graph/src/impact/guard/conventions.rs:69`
+- `function` `base_stem` - `crates/anvil-graph/src/impact/guard/conventions.rs:100`
+- `function` `is_test_like` - `crates/anvil-graph/src/impact/guard/conventions.rs:106`
+- `function` `is_ignored_path` - `crates/anvil-graph/src/impact/guard/conventions.rs:118`
+- `function` `is_output_path` - `crates/anvil-graph/src/impact/guard/conventions.rs:124`
+- `function` `is_entry_point` - `crates/anvil-graph/src/impact/guard/conventions.rs:137`
+- `function` `is_framework_managed` - `crates/anvil-graph/src/impact/guard/conventions.rs:213`
+- `function` `is_macro_reached` - `crates/anvil-graph/src/impact/guard/conventions.rs:232`
 - `class` `Corpus` - `crates/anvil-graph/src/impact/guard/text.rs:18`
 - `method` `mentioned_outside` - `crates/anvil-graph/src/impact/guard/text.rs:24`
 - `function` `count_word` - `crates/anvil-graph/src/impact/guard/text.rs:62`
@@ -82,7 +84,7 @@ Running every test and a full typecheck after each edit is slow; following the g
 
 # Invariants
 
-- The guard treats a graph edge as proof of use and confirms a missing edge with a word search before reporting; what the graph cannot see (entry points, frameworks, macros) is left alone.
+- The guard treats a graph edge as proof of use and confirms a missing edge with a word search before reporting; what the graph cannot see (entry points, frameworks, macros) is left alone. New code under `docs`, `scripts`, `migrations`, or `.storybook` is not checked, but a call from there still counts as a use; only dependencies, build output, and generated code are left out of the word search.
 
 # Dependencies
 
