@@ -6,7 +6,7 @@ use std::path::Path;
 
 use anvil_core::traits::Language;
 
-use super::conventions::{is_ignored_path, is_test_like};
+use super::conventions::{is_output_path, is_test_like};
 use crate::model::CodeGraph;
 
 const ALLOW_MARKER: &str = "anvil-allow(overengineering)";
@@ -34,7 +34,7 @@ fn load(graph: &CodeGraph) -> Vec<(String, String)> {
     paths.sort();
     paths
         .into_iter()
-        .filter(|p| !is_test_like(p) && !is_ignored_path(p))
+        .filter(|p| !is_test_like(p) && !is_output_path(p))
         .filter_map(|p| read_small(&root.join(p)).map(|source| (p.clone(), source)))
         .collect()
 }

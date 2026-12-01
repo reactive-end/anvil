@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8S57A4VX8DS3G4C69ZHSZPW",
+  "task_id": "T-119",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Fix #21: unused-new-code ignores consumers under docs/scripts folders",
+  "files_touched": [],
+  "timestamp": "2026-12-01T15:57:53.216701Z"
+}
