@@ -135,6 +135,15 @@ pub enum DocsSubcmd {
         #[arg(long)]
         project: Option<String>,
     },
+    /// Show or set the language of the docs text Anvil writes (`en`, `es`): headings, hints, default
+    /// descriptions, log messages. Without `--global` it is this repository's setting.
+    Language {
+        /// `en` or `es`; omit to print the effective language and where it is set.
+        language: Option<String>,
+        /// Set the default of every repository (`~/.anvil/config.json`) instead.
+        #[arg(long)]
+        global: bool,
+    },
     /// List concepts with status, trust tier, and drift.
     List {
         #[arg(long)]

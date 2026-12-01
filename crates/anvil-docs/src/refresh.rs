@@ -13,7 +13,8 @@ use crate::markdown_edit::LogKind;
 use crate::meta::Stamp;
 use crate::paths::PathMatcher;
 use crate::{
-    KEY_SYNCED_COMMIT, KEY_SYNCED_DIGEST, drift, index, now_rfc3339, outline, producer, sources,
+    KEY_SYNCED_COMMIT, KEY_SYNCED_DIGEST, drift, index, lang, now_rfc3339, outline, producer,
+    sources,
 };
 
 /// What `refresh_concept` changed.
@@ -39,7 +40,7 @@ pub fn refresh_concept(
     let globs = doc.code_paths();
     let mut outline_updated = false;
     if let Some(graph) = graph {
-        let inner = outline::render(graph, &PathMatcher::new(&globs)?);
+        let inner = outline::render_in(graph, &PathMatcher::new(&globs)?, lang::for_repo(root));
         if let Some(body) = outline::replace(doc.body(), &inner) {
             doc.set_body(body);
             outline_updated = true;
@@ -54,7 +55,8 @@ pub fn refresh_concept(
     atomic_write(&concept.path, doc.render().as_bytes())?;
     index::reindex(&bundle.dir)?;
     let key = concept.key();
-    append_log(bundle, LogKind::Update, &format!("Refreshed [{key}]({}.md).", concept.id))?;
+    let message = lang::log_refreshed(lang::for_repo(root), &key, &format!("{}.md", concept.id));
+    append_log(bundle, LogKind::Update, &message)?;
     Ok(Refreshed { key, outline_updated, synced_commit: commit })
 }
 
@@ -78,7 +80,12 @@ pub fn verify_concept(bundle: &Bundle, concept: &Concept, name: &str) -> Result<
     append_log(
         bundle,
         LogKind::Verification,
-        &format!("Verified [{}]({}.md) by {}.", concept.key(), concept.id, stamp.by),
+        &lang::log_verified(
+            lang::for_bundle(bundle),
+            &concept.key(),
+            &format!("{}.md", concept.id),
+            &stamp.by,
+        ),
     )?;
     Ok(stamp)
 }

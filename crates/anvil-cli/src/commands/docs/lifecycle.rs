@@ -1,13 +1,15 @@
-//! `anvil docs` commands that write: init, new, scaffold, upgrade, refresh, verify.
+//! `anvil docs` commands that write: init, new, scaffold, upgrade, language, refresh, verify.
 
 use std::path::Path;
 use std::process::Command;
 
 use anvil_core::config::AnvilConfig;
+use anvil_core::user_config::UserConfig;
 use anvil_docs::bundle::{self, Bundle};
 use anvil_docs::concept::{self, Concept, scan_all};
 use anvil_docs::create::{self, NewConcept};
 use anvil_docs::drift::Drift;
+use anvil_docs::lang::{DocsLanguage, LanguageSource};
 use anvil_docs::refresh as refreshing;
 use anvil_docs::scaffold;
 use anvil_docs::upgrade::upgrade_bundle;
@@ -68,7 +70,8 @@ pub fn scaffold(
             if known.contains(&key) || bundle.dir.join(&plan.module).join("overview.md").exists() {
                 continue;
             }
-            create::create_concept(root, &bundle, &plan.to_concept(), Some(&graph))?;
+            let spec = plan.to_concept_in(anvil_docs::lang::for_repo(root));
+            create::create_concept(root, &bundle, &spec, Some(&graph))?;
             println!("docs: created {key} ({} files)", plan.files);
             created += 1;
         }
@@ -94,6 +97,30 @@ pub fn upgrade(root: &Path, config: &AnvilConfig, project: Option<&str>) -> Resu
         let changed = upgrade_bundle(root, bundle)?;
         println!("docs: {}: {} file(s) upgraded", bundle.project, changed.len());
     }
+    Ok(())
+}
+
+/// `anvil docs language [en|es] [--global]`.
+pub fn language(root: &Path, value: Option<&str>, global: bool) -> Result<()> {
+    if let Some(value) = value {
+        let lang: DocsLanguage = value.parse()?;
+        if global {
+            let mut user = UserConfig::load()?;
+            user.docs.language = Some(lang);
+            user.save()?;
+        } else {
+            let mut config = AnvilConfig::load_or_default(root)?;
+            config.docs.language = Some(lang);
+            config.save(root)?;
+        }
+    }
+    let (lang, source) = anvil_docs::lang::resolve(root);
+    let from = match source {
+        LanguageSource::Repository => "set in .harness/config.json",
+        LanguageSource::User => "your default in ~/.anvil/config.json",
+        LanguageSource::Default => "default",
+    };
+    println!("docs language: {} ({from})", lang.as_str());
     Ok(())
 }
 

@@ -9,12 +9,13 @@ use anyhow::{Context, Result, bail};
 
 use crate::bundle::Bundle;
 use crate::frontmatter::Document;
+use crate::lang::DocsLanguage;
 use crate::markdown_edit::{LOG_HEADING, LogKind, add_log_entry, log_bullet};
 use crate::meta::Stamp;
 use crate::paths::PathMatcher;
 use crate::yaml::{self, Mapping, Yaml};
 use crate::{
-    KEY_PATHS, KEY_SYNCED_COMMIT, KEY_SYNCED_DIGEST, OKF_VERSION, drift, index, now_rfc3339,
+    KEY_PATHS, KEY_SYNCED_COMMIT, KEY_SYNCED_DIGEST, OKF_VERSION, drift, index, lang, now_rfc3339,
     outline, producer, sources, today,
 };
 
@@ -68,7 +69,8 @@ pub fn init_bundle(bundle: &Bundle) -> Result<Vec<PathBuf>> {
     }
     if write_new(&bundle.log_path(), &format!("{LOG_HEADING}\n"))? {
         created.push(bundle.log_path());
-        append_log(bundle, LogKind::Initialization, "Initialised the bundle.")?;
+        let message = lang::log_initialised(lang::for_bundle(bundle));
+        append_log(bundle, LogKind::Initialization, message)?;
     }
     Ok(created)
 }
@@ -114,25 +116,26 @@ fn frontmatter(
     meta
 }
 
-/// The body of a new concept: OKF-style top-level sections, the title stays in the frontmatter.
-fn body(spec: &NewConcept, outline_inner: &str) -> String {
+/// The body of a new concept: OKF-style top-level sections in `lang`, the title stays in the
+/// frontmatter.
+fn body(spec: &NewConcept, outline_inner: &str, lang: DocsLanguage) -> String {
+    let [purpose_h, resp_h, api_h, inv_h, dep_h, rel_h] = lang::sections(lang);
+    let [purpose_hint, resp_hint, inv_hint, dep_hint, rel_hint] = lang::hints(lang);
     let responsibilities = if spec.responsibilities.is_empty() {
-        "_What this module is responsible for, and what it is not._\n".to_owned()
+        format!("{resp_hint}\n")
     } else {
         spec.responsibilities.iter().map(|r| format!("- {r}\n")).collect()
     };
-    let purpose = spec
-        .description
-        .as_deref()
-        .map_or_else(|| "_Why this module exists, in a few sentences._".to_owned(), str::to_owned);
+    let purpose = spec.description.as_deref().unwrap_or(purpose_hint);
     let block = outline::block(outline_inner);
     format!(
-        "\n# Purpose\n\n{purpose}\n\n# Responsibilities\n\n{responsibilities}\n# Public interface\n\n{block}\n\n# Invariants\n\n_What must always hold, and what callers rely on._\n\n# Dependencies\n\n_What this module needs from the rest of the system, and why._\n\n# Related\n\n_Neighbouring modules and concepts, as links._\n"
+        "\n# {purpose_h}\n\n{purpose}\n\n# {resp_h}\n\n{responsibilities}\n# {api_h}\n\n{block}\n\n\
+         # {inv_h}\n\n{inv_hint}\n\n# {dep_h}\n\n{dep_hint}\n\n# {rel_h}\n\n{rel_hint}\n"
     )
 }
 
-/// Creates `<module>/overview.md` in `bundle`, regenerates the bundle's `index.md` files, and logs it. Fails when the
-/// concept already exists. Returns the absolute path of the new file.
+/// Creates `<module>/overview.md` in `bundle` (in the repository's docs language), regenerates the
+/// bundle's `index.md` files, and logs it. Fails when the concept already exists. Returns the absolute path of the new file.
 pub fn create_concept(
     root: &Path,
     bundle: &Bundle,
@@ -151,15 +154,17 @@ pub fn create_concept(
     init_bundle(bundle)?;
     let leaf = module.rsplit('/').next().unwrap_or(&module);
     let title = spec.title.clone().unwrap_or_else(|| leaf.to_owned());
-    let description =
-        spec.description.clone().unwrap_or_else(|| format!("Overview of the `{module}` module."));
-    let inner =
-        graph.map_or_else(|| outline::NO_GRAPH_HINT.to_owned(), |g| outline::render(g, &matcher));
+    let lang = lang::for_repo(root);
+    let description = spec.description.clone().unwrap_or_else(|| lang::overview_of(lang, &module));
+    let inner = graph.map_or_else(
+        || lang::no_graph_hint(lang).to_owned(),
+        |g| outline::render_in(g, &matcher, lang),
+    );
     let meta = frontmatter(spec, &title, &description, root, &bundle.dir.join(&module));
-    let doc = Document::new(meta, body(spec, &inner));
+    let doc = Document::new(meta, body(spec, &inner, lang));
     atomic_write(&file, doc.render().as_bytes())?;
     index::reindex(&bundle.dir)?;
     let link = format!("{module}/overview.md");
-    append_log(bundle, LogKind::Creation, &format!("Created [{module}]({link})."))?;
+    append_log(bundle, LogKind::Creation, &lang::log_created(lang, &module, &link))?;
     Ok(file)
 }

@@ -35,6 +35,8 @@ When a hook says a concept documents a file you edited:
 
 1. Decide whether behaviour, contract, or invariants changed. If so, edit the concept's prose.
 2. Run `anvil docs refresh <project>/<module>` (or `anvil docs refresh --stale`). It regenerates the outline, sets `generated` to now, records the current commit in `x-anvil-synced-commit`, updates the code `sources`, regenerates the `index.md` files, and appends to `log.md`. A bundle written by an earlier Anvil is brought to this format by `anvil docs upgrade`.
+
+**Language.** Write titles, descriptions, prose, and log messages in the docs language (`anvil docs language` prints it: the repository's `docs.language`, else the user's default, else English); with `es`, Anvil scaffolds `# Propósito`, `# Responsabilidades`, ... and Spanish hints. OKF's machine tokens stay English in every language: frontmatter keys, `status` values, `type`, `index.md`/`log.md`, the bold log kinds, `# Subdirectories`.
 3. Run `anvil docs check` before finishing: errors (missing `type`, broken links, globs matching nothing, missing `okf_version`) must be fixed; stale warnings should be cleared.
 
 ## 5. Refresh vs Verify

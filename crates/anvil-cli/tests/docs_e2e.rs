@@ -21,6 +21,7 @@ fn run(root: &Path, args: &[&str], stdin: Option<&str>) -> Output {
         .env("ANVIL_LANG", "en")
         .env("NO_COLOR", "1")
         .env("ANVIL_NO_AUTO_DAEMON", "1")
+        .env("ANVIL_HOME", root.join("anvil-home"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -224,6 +225,40 @@ Places orders.
 
 - [billing](../billing/overview.md)
 ";
+
+#[test]
+fn the_docs_language_sets_headings_hints_descriptions_and_log_in_spanish() {
+    let dir = repo();
+    let root = dir.path();
+    let shown = |args: &[&str]| ok(root, args);
+    assert!(shown(&["docs", "language"]).contains("docs language: en (default)"));
+    let global = shown(&["docs", "language", "es", "--global"]);
+    assert!(global.contains("docs language: es (your default"), "{global}");
+    let repo_en = shown(&["docs", "language", "en"]);
+    assert!(repo_en.contains("docs language: en (set in .harness/config.json)"), "{repo_en}");
+    shown(&["docs", "language", "es"]);
+    ok(root, &["docs", "new", "orders", "--paths", "src/orders/**"]);
+    let project = project_of(root);
+    let doc = fs::read_to_string(doc_path(root, &project, "orders")).expect("doc");
+    let headings = [
+        "Propósito",
+        "Responsabilidades",
+        "Interfaz pública",
+        "Invariantes",
+        "Dependencias",
+        "Relacionados",
+    ];
+    for heading in headings {
+        assert!(doc.contains(&format!("\n# {heading}\n")), "missing {heading}:\n{doc}");
+    }
+    assert!(doc.contains("description: Resumen del módulo `orders`."), "{doc}");
+    assert!(doc.contains("_De qué es responsable este módulo y de qué no._"), "{doc}");
+    assert!(doc.contains("type: Code Module"), "machine tokens stay English:\n{doc}");
+    let log_path = root.join(".harness/docs").join(&project).join("log.md");
+    let log = fs::read_to_string(log_path).expect("log");
+    assert!(log.contains("* **Creation**: Se creó [orders](orders/overview.md)."), "{log}");
+    assert!(run(root, &["docs", "language", "fr"], None).status.code() != Some(0));
+}
 
 #[test]
 fn upgrade_brings_a_legacy_bundle_to_the_okf_reference_format() {

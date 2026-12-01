@@ -7,6 +7,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::bundle::Bundle;
 use crate::create::NewConcept;
+use crate::lang::{self, DocsLanguage};
 
 /// Directories that group packages without being modules themselves.
 const CONTAINERS: &[&str] = &["crates", "packages", "apps", "libs", "services"];
@@ -33,23 +34,23 @@ pub struct ModulePlan {
 }
 
 impl ModulePlan {
-    /// The concept this plan would create.
+    /// The concept this plan would create, in English.
     pub fn to_concept(&self) -> NewConcept {
-        let mut description =
-            format!("{} source files, {} exported symbols.", self.files, self.exported);
-        if !self.layers.is_empty() {
-            let names: Vec<&str> = self.layers.iter().map(|(n, _)| n.as_str()).collect();
-            description.push_str(&format!(" Layers: {}.", names.join(", ")));
-        }
+        self.to_concept_in(DocsLanguage::En)
+    }
+
+    /// The concept this plan would create, its placeholder texts in `lang`.
+    pub fn to_concept_in(&self, lang: DocsLanguage) -> NewConcept {
+        let layers: Vec<&str> = self.layers.iter().map(|(n, _)| n.as_str()).collect();
         NewConcept {
             module: self.module.clone(),
             paths: std::iter::once(&self.glob).chain(&self.roots).cloned().collect(),
             title: None,
-            description: Some(description),
+            description: Some(lang::scaffold_summary(lang, self.files, self.exported, &layers)),
             responsibilities: self
                 .layers
                 .iter()
-                .map(|(layer, n)| format!("`{layer}/` layer ({n} files)"))
+                .map(|(layer, n)| lang::layer(lang, layer, *n))
                 .collect(),
         }
     }

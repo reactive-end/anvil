@@ -29,6 +29,7 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `markdown_edit`: `log.md` entries `* **<Kind>**: <message>` under `## YYYY-MM-DD`, newest first, once a day.
 - `sources`: one `sources` entry per `x-anvil-paths` glob (static prefix, path relative to the concept, git's last change date).
 - `upgrade`: brings a bundle an earlier Anvil wrote to this format (`anvil docs upgrade`).
+- `lang`: the docs language (`docs.language` of the repository, else the user's default, else English) and every text Anvil writes in it: section headings, hints, default descriptions, outline notes, log messages.
 - `validate`, `drift`, `trust`, `search`, `links`, `outline`: checks, staleness, trust tiers, BM25 search, link resolution, the generated outline block.
 - Not responsible for deciding what a concept says: agents write the prose, people verify it.
 
@@ -104,6 +105,7 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `sources` only grows: derived entries are matched by `resource`, updated in place (`last_modified`), never removed; other entries are kept.
 - `upgrade` is idempotent and only rewrites what an earlier Anvil wrote by default (the root `title`/`description`, its log bullets, bodies with `# <title>` then `## Purpose`).
 - The body outside the outline markers is never touched by `refresh`; `verify` records a human only.
+- OKF's machine tokens stay English in every docs language: frontmatter keys, `status`, `type`, `index.md`/`log.md`, the bold log kinds, `# Subdirectories`.
 
 # Dependencies
 

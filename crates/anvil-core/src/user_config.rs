@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, anyhow};
 use serde::{Deserialize, Serialize};
 
+use crate::config::docs::UserDocsConfig;
 use crate::config::issues::IssuesConfig;
 use crate::config::prompt_assist::PromptAssistConfig;
 use crate::config::self_update::UpdateConfig;
@@ -29,6 +30,9 @@ pub struct UserConfig {
     /// Whether defects agents report about Anvil are filed as GitHub issues (`anvil issue`).
     #[serde(default, skip_serializing_if = "IssuesConfig::is_default")]
     pub issues: IssuesConfig,
+    /// Docs defaults for every repository (`anvil docs language --global`).
+    #[serde(default, skip_serializing_if = "UserDocsConfig::is_default")]
+    pub docs: UserDocsConfig,
 }
 
 /// The user's home directory: `USERPROFILE`, else `HOME`.

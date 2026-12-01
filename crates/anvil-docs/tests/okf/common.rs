@@ -21,6 +21,8 @@ pub fn repo() -> TempDir {
     git(root, &["config", "user.name", "Tester"]);
     write(root, "src/orders/service.ts", "export function createOrder() {}\n");
     write(root, "src/billing/invoice.ts", "export function bill() {}\n");
+    // English whatever the machine's `~/.anvil` default says.
+    write(root, ".harness/config.json", r#"{"version":1,"docs":{"language":"en"}}"#);
     commit(root, "initial");
     dir
 }

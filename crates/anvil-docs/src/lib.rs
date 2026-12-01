@@ -11,6 +11,7 @@ pub mod drift;
 pub mod frontmatter;
 pub mod git;
 pub mod index;
+pub mod lang;
 pub mod links;
 pub mod markdown_edit;
 pub mod meta;
