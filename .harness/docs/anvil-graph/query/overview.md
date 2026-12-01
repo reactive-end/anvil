@@ -4,13 +4,13 @@ title: query
 description: "Graph queries for agents: BM25 symbol search, file outlines, symbol reads by AST span, enclosing-symbol lookup, shortest paths, explanations, and origin tracing."
 status: draft
 generated:
-  by: anvil/0.12.1
-  at: "2026-12-01T20:50:51.053Z"
+  by: anvil/0.12.2
+  at: "2026-12-01T22:13:33.851Z"
 sources:
   - id: query
     resource: "../../../../crates/anvil-graph/src/query/"
     title: crates/anvil-graph/src/query/**
-    last_modified: "2026-11-30T12:23:19-04:00"
+    last_modified: "2026-12-01T16:51:17-04:00"
   - id: query.rs
     resource: "../../../../crates/anvil-graph/src/query.rs"
     title: crates/anvil-graph/src/query.rs
@@ -18,8 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-graph/src/query/**
   - crates/anvil-graph/src/query.rs
-x-anvil-synced-commit: eb202c2f4df0
-x-anvil-synced-digest: 663bd997b6cb1618
+x-anvil-synced-commit: 5f28a7628126
 ---
 
 # Purpose

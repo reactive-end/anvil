@@ -4,8 +4,8 @@ title: query
 description: "Progressive-disclosure reads of persistent memory: BM25 FTS5 `search`, `timeline`, `get`, and the session context."
 status: draft
 generated:
-  by: anvil/0.12.1
-  at: "2026-12-01T20:50:52.130Z"
+  by: anvil/0.12.2
+  at: "2026-12-01T22:13:34.084Z"
 sources:
   - id: query
     resource: "../../../../crates/anvil-memory/src/query/"
@@ -14,12 +14,11 @@ sources:
   - id: query.rs
     resource: "../../../../crates/anvil-memory/src/query.rs"
     title: crates/anvil-memory/src/query.rs
-    last_modified: "2026-11-29T17:52:36-04:00"
+    last_modified: "2026-12-01T16:51:17-04:00"
 x-anvil-paths:
   - crates/anvil-memory/src/query/**
   - crates/anvil-memory/src/query.rs
-x-anvil-synced-commit: eb202c2f4df0
-x-anvil-synced-digest: 408af89bfd4c80f5
+x-anvil-synced-commit: 5f28a7628126
 ---
 
 # Purpose
@@ -40,6 +39,7 @@ Agents should see short hits first and open full observations only when needed; 
 - `function` `get` - `crates/anvil-memory/src/query.rs:105`
 - `function` `session_context` - `crates/anvil-memory/src/query.rs:122`
 - `function` `linked_to_file` - `crates/anvil-memory/src/query.rs:164`
+- `function` `linked_to_symbol` - `crates/anvil-memory/src/query.rs:186`
 - `function` `collect_rows` - `crates/anvil-memory/src/query/map.rs:11`
 - `function` `row_to_search_hit` - `crates/anvil-memory/src/query/map.rs:22`
 - `function` `row_to_timeline_entry` - `crates/anvil-memory/src/query/map.rs:38`

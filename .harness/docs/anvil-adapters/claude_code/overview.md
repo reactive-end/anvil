@@ -4,22 +4,21 @@ title: claude_code
 description: "Claude Code adapter: hook JSON translation, non-destructive `.claude/settings.json` and `.mcp.json` merging, the orchestrator/executor agent files, and the embedded `anvil-mode` mod."
 status: draft
 generated:
-  by: anvil/0.12.1
-  at: "2026-12-01T20:50:49.274Z"
+  by: anvil/0.12.2
+  at: "2026-12-01T22:13:33.152Z"
 sources:
   - id: claude_code
     resource: "../../../../crates/anvil-adapters/src/claude_code/"
     title: crates/anvil-adapters/src/claude_code/**
-    last_modified: "2026-11-28T23:54:16-04:00"
+    last_modified: "2026-12-01T16:51:17-04:00"
   - id: claude_code.rs
     resource: "../../../../crates/anvil-adapters/src/claude_code.rs"
     title: crates/anvil-adapters/src/claude_code.rs
-    last_modified: "2026-11-26T09:03:34-04:00"
+    last_modified: "2026-12-01T16:51:17-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/claude_code/**
   - crates/anvil-adapters/src/claude_code.rs
-x-anvil-synced-commit: eb202c2f4df0
-x-anvil-synced-digest: 93d25b7ecf2cd2bd
+x-anvil-synced-commit: 5f28a7628126
 ---
 
 # Purpose
@@ -40,22 +39,23 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 - `module` `agents` - `crates/anvil-adapters/src/claude_code.rs:3`
 - `module` `config` - `crates/anvil-adapters/src/claude_code.rs:4`
 - `module` `mcp_servers` - `crates/anvil-adapters/src/claude_code.rs:5`
-- `module` `plugin` - `crates/anvil-adapters/src/claude_code.rs:6`
-- `function` `parse_input` - `crates/anvil-adapters/src/claude_code.rs:44`
-- `function` `render_output` - `crates/anvil-adapters/src/claude_code.rs:82`
+- `module` `permissions` - `crates/anvil-adapters/src/claude_code.rs:6`
+- `module` `plugin` - `crates/anvil-adapters/src/claude_code.rs:7`
+- `function` `parse_input` - `crates/anvil-adapters/src/claude_code.rs:47`
+- `function` `render_output` - `crates/anvil-adapters/src/claude_code.rs:116`
 - `constant` `ORCHESTRATOR_AGENT` - `crates/anvil-adapters/src/claude_code/agents.rs:18`
 - `constant` `EXECUTOR_AGENT` - `crates/anvil-adapters/src/claude_code/agents.rs:21`
 - `function` `sync_agents` - `crates/anvil-adapters/src/claude_code/agents.rs:28`
 - `function` `local_settings_path` - `crates/anvil-adapters/src/claude_code/agents.rs:50`
 - `function` `is_default_agent` - `crates/anvil-adapters/src/claude_code/agents.rs:55`
 - `function` `set_default_agent` - `crates/anvil-adapters/src/claude_code/agents.rs:64`
-- `function` `settings_config_path` - `crates/anvil-adapters/src/claude_code/config.rs:26`
-- `function` `mcp_config_path` - `crates/anvil-adapters/src/claude_code/config.rs:31`
-- `function` `merge_settings_config` - `crates/anvil-adapters/src/claude_code/config.rs:115`
-- `function` `merge_settings_with_guard` - `crates/anvil-adapters/src/claude_code/config.rs:121`
-- `function` `merge_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:145`
-- `function` `merge_umbrella_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:150`
-- `function` `guard_permission_rules` - `crates/anvil-adapters/src/claude_code/config.rs:186`
+- `function` `settings_config_path` - `crates/anvil-adapters/src/claude_code/config.rs:27`
+- `function` `mcp_config_path` - `crates/anvil-adapters/src/claude_code/config.rs:32`
+- `function` `merge_settings_config` - `crates/anvil-adapters/src/claude_code/config.rs:116`
+- `function` `merge_settings_with_guard` - `crates/anvil-adapters/src/claude_code/config.rs:122`
+- `function` `merge_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:149`
+- `function` `merge_umbrella_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:154`
+- `function` `guard_permission_rules` - `crates/anvil-adapters/src/claude_code/config.rs:190`
 - `class` `McpServer` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:13`
 - `method` `tool_pattern` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:22`
 - `function` `tool_pattern` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:28`
@@ -64,9 +64,9 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 - `function` `discover` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:56`
 - `class` `Decision` - `crates/anvil-adapters/src/claude_code/permissions.rs:12`
 - `class` `BashRules` - `crates/anvil-adapters/src/claude_code/permissions.rs:22`
-- `method` `load` - `crates/anvil-adapters/src/claude_code/permissions.rs:30`
-- `method` `from_patterns` - `crates/anvil-adapters/src/claude_code/permissions.rs:53`
-- `method` `decide` - `crates/anvil-adapters/src/claude_code/permissions.rs:59`
+- `method` `load` - `crates/anvil-adapters/src/claude_code/permissions.rs:31`
+- `method` `from_patterns` - `crates/anvil-adapters/src/claude_code/permissions.rs:67`
+- `method` `decide` - `crates/anvil-adapters/src/claude_code/permissions.rs:73`
 - `constant` `MARKETPLACE` - `crates/anvil-adapters/src/claude_code/plugin.rs:12`
 - `constant` `PLUGIN_ID` - `crates/anvil-adapters/src/claude_code/plugin.rs:14`
 - `constant` `FILES` - `crates/anvil-adapters/src/claude_code/plugin.rs:26`

@@ -4,13 +4,13 @@ title: cli
 description: "The `clap` definition of the `anvil` command line: top-level commands and the nested subcommands grouped by area."
 status: draft
 generated:
-  by: anvil/0.12.1
-  at: "2026-12-01T20:50:49.633Z"
+  by: anvil/0.12.2
+  at: "2026-12-01T22:13:33.386Z"
 sources:
   - id: cli
     resource: "../../../../crates/anvil-cli/src/cli/"
     title: crates/anvil-cli/src/cli/**
-    last_modified: "2026-12-01T09:38:18-04:00"
+    last_modified: "2026-12-01T16:51:17-04:00"
   - id: cli.rs
     resource: "../../../../crates/anvil-cli/src/cli.rs"
     title: crates/anvil-cli/src/cli.rs
@@ -18,8 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-cli/src/cli/**
   - crates/anvil-cli/src/cli.rs
-x-anvil-synced-commit: eb202c2f4df0
-x-anvil-synced-digest: aeafb834e3c1b49c
+x-anvil-synced-commit: 5f28a7628126
 ---
 
 # Purpose
@@ -45,8 +44,8 @@ Keeps every command, flag, and help text in one place, apart from the code that 
 - `class` `GraphSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:6`
 - `class` `MemSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:61`
 - `class` `TasksSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:128`
-- `class` `RatchetSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:269`
-- `class` `CircuitSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:311`
+- `class` `RatchetSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:272`
+- `class` `CircuitSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:314`
 - `class` `PluginSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:6`
 - `class` `SonarSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:20`
 - `class` `CheckpointSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:49`
