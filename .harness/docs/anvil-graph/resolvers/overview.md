@@ -1,23 +1,31 @@
 ---
 type: Code Module
 title: resolvers
-description: "14 source files, 51 exported symbols."
+description: "Turns the raw edges the extractors emit (imports, calls, inheritance, routes) into graph node ids, with one resolution strategy per language."
 status: draft
 generated:
-  by: anvil/0.9.0
-  at: "2026-11-30T16:50:09.415Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:24.188Z"
+sources:
+  - id: resolvers
+    resource: "../../../../crates/anvil-graph/src/resolvers/"
+    title: crates/anvil-graph/src/resolvers/**
+    last_modified: "2026-11-30T12:46:47-04:00"
+  - id: resolvers.rs
+    resource: "../../../../crates/anvil-graph/src/resolvers.rs"
+    title: crates/anvil-graph/src/resolvers.rs
+    last_modified: "2026-11-30T12:23:19-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/resolvers/**
   - crates/anvil-graph/src/resolvers.rs
-x-anvil-synced-commit: c5892a0b13be
+x-anvil-synced-commit: db2aded14f2c
 ---
-# resolvers
 
-## Purpose
+# Purpose
 
-14 source files, 51 exported symbols.
+An import specifier or a call name means nothing until it points at a file or symbol; resolution is language-specific and needs repository metadata such as tsconfig paths or Cargo crates.
 
-## Responsibilities
+# Responsibilities
 
 Turns the raw edges the extractors emit (import specifiers, call names, extends/implements
 targets) into graph node ids, one strategy per language, using repository metadata loaded once
@@ -49,7 +57,7 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - Rust: bare `use super::*` and `use crate::*` resolve to the parent module file and the crate
   root; the extractor already rewrote the `super`s an inline `mod` consumes.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `angular` - `crates/anvil-graph/src/resolvers.rs:3`
@@ -92,7 +100,7 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - `function` `load_gradle_subprojects` - `crates/anvil-graph/src/resolvers/kotlin.rs:13`
 - `function` `extract_kotlin_package` - `crates/anvil-graph/src/resolvers/kotlin.rs:31`
 - `function` `resolve_kotlin_edge` - `crates/anvil-graph/src/resolvers/kotlin.rs:45`
-- `function` `wildcard_import_files` - `crates/anvil-graph/src/resolvers/kotlin.rs:80`
+- `function` `wildcard_import_files` - `crates/anvil-graph/src/resolvers/kotlin.rs:108`
 - `function` `resolve_nestjs_edge` - `crates/anvil-graph/src/resolvers/nestjs.rs:9`
 - `function` `normalize_join_rel` - `crates/anvil-graph/src/resolvers/path.rs:4`
 - `function` `join_normalized` - `crates/anvil-graph/src/resolvers/path.rs:15`
@@ -115,7 +123,7 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - ... and 3 more exported symbols
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
 - An edge resolves to zero, one, or (for fan-out imports such as Kotlin `pkg.*`) several
   targets; an unresolved import is kept as an external node, an unresolved call is dropped
@@ -125,12 +133,12 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - `ResolutionContext::load` only probes the tsconfig directories above the files it is given, so
   a single-file update stays cheap.
 
-## Dependencies
+# Dependencies
 
 `anvil-ast` for the extracted edges and language detection, `anvil-core` for edge kinds and
 JSONC stripping, and the graph model's indexes (`file_hashes`, `symbol_index`,
 `kotlin_packages`) for lookups.
 
-## Related
+# Related
 
 - [extractors](../../anvil-ast/extractors/overview.md)

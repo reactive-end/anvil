@@ -1,20 +1,14 @@
 ---
 okf_version: "0.3"
-title: anvil-graph documentation
-description: Living documentation of anvil-graph, kept in sync with the code by Anvil.
 ---
 
-# anvil-graph
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [analytics](analytics/overview.md) - 3 source files, 7 exported symbols.
-- [builder](builder/overview.md) - 4 source files, 15 exported symbols.
-- [graphify_compat](graphify_compat/overview.md) - 2 source files, 5 exported symbols.
-- [impact](impact/overview.md) - 15 source files, 42 exported symbols.
-- [model](model/overview.md) - 4 source files, 33 exported symbols.
-- [query](query/overview.md) - 6 source files, 21 exported symbols.
-- [resolvers](resolvers/overview.md) - 14 source files, 51 exported symbols.
-- [store](store/overview.md) - 3 source files, 11 exported symbols.
+* [analytics](analytics/index.md) - Graph analytics for `anvil graph`: community detection, god nodes, import cycles, a Markdown report, and a self-contained HTML visualization.
+* [builder](builder/index.md) - Builds the code graph of a whole repository in parallel and applies O(1) incremental updates when a file changes.
+* [graphify_compat](graphify_compat/index.md) - Optional read-only overlay that ingests Graphify's semantic `concept` and `rationale` nodes and hyperedges from `graphify-out/graph.json`.
+* [impact](impact/index.md) - Tier 1 of `anvil check`: reverse-BFS blast radius, targeted tests, filtered typechecks, architecture boundaries, and the unused-new-code guard.
+* [model](model/index.md) - The code graph's data structures: interned `u32` node ids, compact edges, and the adjacency, file, symbol, and tombstone indexes.
+* [query](query/index.md) - Graph queries for agents: BM25 symbol search, file outlines, symbol reads by AST span, enclosing-symbol lookup, shortest paths, explanations, and origin tracing.
+* [resolvers](resolvers/index.md) - Turns the raw edges the extractors emit (imports, calls, inheritance, routes) into graph node ids, with one resolution strategy per language.
+* [store](store/index.md) - Persists the code graph as compact binary (`postcard` with a 24-byte stats header) and exports it as NetworkX node-link JSON.

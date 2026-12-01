@@ -1,28 +1,38 @@
 ---
 type: Code Module
 title: builder
-description: "4 source files, 15 exported symbols."
+description: Builds the code graph of a whole repository in parallel and applies O(1) incremental updates when a file changes.
 status: draft
 generated:
-  by: anvil/0.9.0
-  at: "2026-11-30T16:16:26.438Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:22.607Z"
+sources:
+  - id: builder
+    resource: "../../../../crates/anvil-graph/src/builder/"
+    title: crates/anvil-graph/src/builder/**
+    last_modified: "2026-11-30T12:23:19-04:00"
+  - id: builder.rs
+    resource: "../../../../crates/anvil-graph/src/builder.rs"
+    title: crates/anvil-graph/src/builder.rs
+    last_modified: "2026-11-30T12:23:19-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/builder/**
   - crates/anvil-graph/src/builder.rs
-x-anvil-synced-commit: a92014c694ec
-x-anvil-synced-digest: da6c32115ae1c913
+x-anvil-synced-commit: db2aded14f2c
 ---
-# builder
 
-## Purpose
+# Purpose
 
-4 source files, 15 exported symbols.
+The graph must be current after every edit; a full parallel build plus cheap per-file updates keeps it so without rebuilding.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `builder.rs`: the parallel full build (`ignore` + `rayon`) and incremental updates.
+- `collect`: the `.gitignore`-aware walk of source files.
+- `walker`: per-file AST indexing with `u32` slot reuse.
+- `remove`: file removal and slot tombstoning.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `IncrementalStats` - `crates/anvil-graph/src/builder.rs:23`
@@ -42,14 +52,17 @@ _What this module is responsible for, and what it is not._
 - `function` `push_resolved_edges` - `crates/anvil-graph/src/builder/walker.rs:159`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Ignored files never enter the graph.
+- Removed files leave tombstoned slots that are reused, so node ids of other files do not move.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The extractors of `anvil-ast`, the [resolvers](../resolvers/overview.md), [model](../model/overview.md), and `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [resolvers](../resolvers/overview.md)
+- [model](../model/overview.md)
+- [extractors](../../anvil-ast/extractors/overview.md)

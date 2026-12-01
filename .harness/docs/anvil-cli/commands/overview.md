@@ -1,74 +1,87 @@
 ---
 type: Code Module
 title: commands
-description: "105 source files, 330 exported symbols."
+description: "One module per `anvil` subcommand plus the hook entry points: thin wiring from parsed arguments to the domain crates."
 status: draft
 generated:
-  by: anvil/0.10.0
-  at: "2026-11-30T22:25:16.019Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:16.132Z"
+sources:
+  - id: commands
+    resource: "../../../../crates/anvil-cli/src/commands/"
+    title: crates/anvil-cli/src/commands/**
+    last_modified: "2026-11-30T18:31:13-04:00"
+  - id: commands.rs
+    resource: "../../../../crates/anvil-cli/src/commands.rs"
+    title: crates/anvil-cli/src/commands.rs
+    last_modified: "2026-11-30T18:31:13-04:00"
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: 781e82fb9346
-x-anvil-synced-digest: fa6ae894117a65ae
+x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-digest: 1b3f9818fca5ddef
 ---
-# commands
 
-## Purpose
+# Purpose
 
-105 source files, 330 exported symbols.
+The binary's behaviour lives in the domain crates; this module turns each parsed command into calls on them and prints the result, keeping business logic out of the CLI.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `commands.rs`: the dispatcher and repository-root resolution shared by every command.
+- One file per command (`run`, `check`, `docs`, `mem`, `tasks`, `qa`, `deps`, `db`, `agy`, `mcp`, `update`, `issue`, ...), and `hook/` for the hook events each adapter calls.
+- `background`: starts `anvil <args>` detached from a hook (self-update, issue filing).
+- Not responsible for domain rules: those live in `anvil-core`, `anvil-graph`, `anvil-docs`, and the other crates.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `agy` - `crates/anvil-cli/src/commands.rs:3`
 - `module` `architecture` - `crates/anvil-cli/src/commands.rs:4`
-- `module` `check` - `crates/anvil-cli/src/commands.rs:5`
-- `module` `checkpoint` - `crates/anvil-cli/src/commands.rs:6`
-- `module` `circuit` - `crates/anvil-cli/src/commands.rs:7`
-- `module` `code` - `crates/anvil-cli/src/commands.rs:8`
-- `module` `context` - `crates/anvil-cli/src/commands.rs:9`
-- `module` `daemon` - `crates/anvil-cli/src/commands.rs:10`
-- `module` `db` - `crates/anvil-cli/src/commands.rs:11`
-- `module` `deps` - `crates/anvil-cli/src/commands.rs:12`
-- `module` `diff` - `crates/anvil-cli/src/commands.rs:13`
-- `module` `docs` - `crates/anvil-cli/src/commands.rs:14`
-- `module` `doctor` - `crates/anvil-cli/src/commands.rs:15`
-- `module` `graph` - `crates/anvil-cli/src/commands.rs:16`
-- `module` `grep` - `crates/anvil-cli/src/commands.rs:17`
-- `module` `guard` - `crates/anvil-cli/src/commands.rs:18`
-- `module` `hook` - `crates/anvil-cli/src/commands.rs:19`
-- `module` `impact` - `crates/anvil-cli/src/commands.rs:20`
-- `module` `init` - `crates/anvil-cli/src/commands.rs:21`
-- `module` `mcp` - `crates/anvil-cli/src/commands.rs:22`
-- `module` `mem` - `crates/anvil-cli/src/commands.rs:23`
-- `module` `orchestrator` - `crates/anvil-cli/src/commands.rs:24`
-- `module` `plugin` - `crates/anvil-cli/src/commands.rs:25`
-- `module` `prereqs` - `crates/anvil-cli/src/commands.rs:26`
-- `module` `prompt` - `crates/anvil-cli/src/commands.rs:27`
-- `module` `qa` - `crates/anvil-cli/src/commands.rs:28`
-- `module` `ratchet` - `crates/anvil-cli/src/commands.rs:29`
-- `module` `readiness` - `crates/anvil-cli/src/commands.rs:30`
-- `module` `review` - `crates/anvil-cli/src/commands.rs:31`
-- `module` `run` - `crates/anvil-cli/src/commands.rs:32`
-- `module` `safe_mode` - `crates/anvil-cli/src/commands.rs:33`
-- `module` `search` - `crates/anvil-cli/src/commands.rs:34`
-- `module` `sonar` - `crates/anvil-cli/src/commands.rs:35`
-- `module` `spec` - `crates/anvil-cli/src/commands.rs:36`
-- `module` `stats` - `crates/anvil-cli/src/commands.rs:37`
-- `module` `sync` - `crates/anvil-cli/src/commands.rs:38`
-- `module` `tasks` - `crates/anvil-cli/src/commands.rs:39`
-- `module` `update` - `crates/anvil-cli/src/commands.rs:40`
-- `module` `worktree` - `crates/anvil-cli/src/commands.rs:41`
-- `class` `ExitCodeError` - `crates/anvil-cli/src/commands.rs:53`
-- `method` `silent` - `crates/anvil-cli/src/commands.rs:59`
-- `method` `with_message` - `crates/anvil-cli/src/commands.rs:63`
-- `function` `dispatch` - `crates/anvil-cli/src/commands.rs:80`
-- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:148`
+- `module` `background` - `crates/anvil-cli/src/commands.rs:5`
+- `module` `check` - `crates/anvil-cli/src/commands.rs:6`
+- `module` `checkpoint` - `crates/anvil-cli/src/commands.rs:7`
+- `module` `circuit` - `crates/anvil-cli/src/commands.rs:8`
+- `module` `code` - `crates/anvil-cli/src/commands.rs:9`
+- `module` `context` - `crates/anvil-cli/src/commands.rs:10`
+- `module` `daemon` - `crates/anvil-cli/src/commands.rs:11`
+- `module` `db` - `crates/anvil-cli/src/commands.rs:12`
+- `module` `deps` - `crates/anvil-cli/src/commands.rs:13`
+- `module` `diff` - `crates/anvil-cli/src/commands.rs:14`
+- `module` `docs` - `crates/anvil-cli/src/commands.rs:15`
+- `module` `doctor` - `crates/anvil-cli/src/commands.rs:16`
+- `module` `graph` - `crates/anvil-cli/src/commands.rs:17`
+- `module` `grep` - `crates/anvil-cli/src/commands.rs:18`
+- `module` `guard` - `crates/anvil-cli/src/commands.rs:19`
+- `module` `hook` - `crates/anvil-cli/src/commands.rs:20`
+- `module` `impact` - `crates/anvil-cli/src/commands.rs:21`
+- `module` `init` - `crates/anvil-cli/src/commands.rs:22`
+- `module` `issue` - `crates/anvil-cli/src/commands.rs:23`
+- `module` `mcp` - `crates/anvil-cli/src/commands.rs:24`
+- `module` `mem` - `crates/anvil-cli/src/commands.rs:25`
+- `module` `orchestrator` - `crates/anvil-cli/src/commands.rs:26`
+- `module` `plugin` - `crates/anvil-cli/src/commands.rs:27`
+- `module` `prereqs` - `crates/anvil-cli/src/commands.rs:28`
+- `module` `prompt` - `crates/anvil-cli/src/commands.rs:29`
+- `module` `qa` - `crates/anvil-cli/src/commands.rs:30`
+- `module` `ratchet` - `crates/anvil-cli/src/commands.rs:31`
+- `module` `readiness` - `crates/anvil-cli/src/commands.rs:32`
+- `module` `review` - `crates/anvil-cli/src/commands.rs:33`
+- `module` `run` - `crates/anvil-cli/src/commands.rs:34`
+- `module` `safe_mode` - `crates/anvil-cli/src/commands.rs:35`
+- `module` `search` - `crates/anvil-cli/src/commands.rs:36`
+- `module` `sonar` - `crates/anvil-cli/src/commands.rs:37`
+- `module` `spec` - `crates/anvil-cli/src/commands.rs:38`
+- `module` `stats` - `crates/anvil-cli/src/commands.rs:39`
+- `module` `sync` - `crates/anvil-cli/src/commands.rs:40`
+- `module` `tasks` - `crates/anvil-cli/src/commands.rs:41`
+- `module` `update` - `crates/anvil-cli/src/commands.rs:42`
+- `module` `worktree` - `crates/anvil-cli/src/commands.rs:43`
+- `class` `ExitCodeError` - `crates/anvil-cli/src/commands.rs:55`
+- `method` `silent` - `crates/anvil-cli/src/commands.rs:61`
+- `method` `with_message` - `crates/anvil-cli/src/commands.rs:65`
+- `function` `dispatch` - `crates/anvil-cli/src/commands.rs:82`
+- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:151`
 - `function` `execute` - `crates/anvil-cli/src/commands/agy.rs:20`
 - `typealias` `Snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:13`
 - `function` `snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:16`
@@ -83,19 +96,20 @@ _What this module is responsible for, and what it is not._
 - `class` `RunArgs` - `crates/anvil-cli/src/commands/agy/run.rs:39`
 - `function` `execute` - `crates/anvil-cli/src/commands/agy/run.rs:75`
 - `function` `result` - `crates/anvil-cli/src/commands/agy/run.rs:105`
-- `function` `execute` - `crates/anvil-cli/src/commands/architecture.rs:17`
-- `function` `run` - `crates/anvil-cli/src/commands/architecture/check.rs:34`
-- ... and 300 more exported symbols
+- ... and 303 more exported symbols
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Commands stay thin: a new behaviour goes into its domain crate, and the command only wires it.
+- Slow work a hook asks for (the self-update, filing issue reports) is started detached, so the hook returns at once.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+Every domain crate (`anvil-core`, `anvil-graph`, `anvil-docs`, `anvil-memory`, `anvil-tasks`, `anvil-hooks`, `anvil-adapters`, `anvil-mcp`, `anvil-qa`, `anvil-deps`, `anvil-ast`), plus [cli](../cli/overview.md), [daemon](../daemon/overview.md), and [ui](../ui/overview.md).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [cli](../cli/overview.md)
+- [daemon](../daemon/overview.md)
+- [ui](../ui/overview.md)

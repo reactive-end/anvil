@@ -1,13 +1,7 @@
 ---
 okf_version: "0.3"
-title: anvil-docs documentation
-description: Living documentation of anvil-docs, kept in sync with the code by Anvil.
 ---
 
-# anvil-docs
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [anvil-docs](anvil-docs/overview.md) - 19 source files, 139 exported symbols.
+* [anvil-docs](anvil-docs/index.md) - Living project documentation as OKF v0.3 bundles in the format of the OKF reference tooling, kept in sync with the code.

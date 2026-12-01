@@ -1,27 +1,21 @@
 ---
 okf_version: "0.3"
-title: anvil-core documentation
-description: Living documentation of anvil-core, kept in sync with the code by Anvil.
 ---
 
-# anvil-core
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [compressor](compressor/overview.md) - 12 source files, 30 exported symbols.
-- [config](config/overview.md) - 19 source files, 168 exported symbols.
-- [diff_classifier](diff_classifier/overview.md) - 2 source files, 8 exported symbols.
-- [diff_grep](diff_grep/overview.md) - 13 source files, 40 exported symbols.
-- [duplication](duplication/overview.md) - 2 source files, 12 exported symbols.
-- [fs_util](fs_util/overview.md) - 3 source files, 13 exported symbols.
-- [git](git/overview.md) - 2 source files, 19 exported symbols.
-- [orchestrator_mode](orchestrator_mode/overview.md) - 2 source files, 11 exported symbols.
-- [ratchet](ratchet/overview.md) - 4 source files, 35 exported symbols.
-- [review_gate](review_gate/overview.md) - 2 source files, 7 exported symbols.
-- [sonar](sonar/overview.md) - 2 source files, 25 exported symbols.
-- [stack_detector](stack_detector/overview.md) - 2 source files, 10 exported symbols.
-- [stats](stats/overview.md) - 2 source files, 25 exported symbols.
-- [self_update](self_update/overview.md) - Overview of the `self_update` module.
-- [issue_report](issue_report/overview.md) - Overview of the `issue_report` module.
+* [compressor](compressor/index.md) - Token-bounded compression of build, test, and lint output for `anvil run`: one line on success, a capped failure summary otherwise, raw log archived.
+* [config](config/index.md) - Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard.
+* [diff_classifier](diff_classifier/index.md) - Classifies the changed files and hunks of a diff (docs, style, config, logic, contracts, UI, deps) to pick the verification tier `anvil check` runs.
+* [diff_grep](diff_grep/index.md) - Token-bounded, noise-filtered diffs and gitignore-aware repository search (`anvil diff`, `anvil grep`, the MCP `grep` tool), annotated with enclosing symbols.
+* [duplication](duplication/index.md) - Tier 0 check that rejects windows of added lines already present elsewhere in the repository, unless waived with `anvil-allow(duplication)`.
+* [fs_util](fs_util/index.md) - Shared filesystem helpers: atomic writes, file locks, path relativization, JSONC stripping, and portable binary resolution.
+* [git](git/index.md) - Fast, batched Git queries for checks: repository root, working-tree status, per-file diffs, and the line ranges the pending change touched.
+* [issue_report](issue_report/index.md) - Auto-issue: defects of Anvil that agents report are sanitized, queued per user, and filed on GitHub with the signed-in gh account when the turn ends.
+* [orchestrator_mode](orchestrator_mode/index.md) - The local orchestrator-mode switch and the file scopes delegated to executors, with a check for scopes that could touch the same file.
+* [ratchet](ratchet/index.md) - Governed linter ratchet: logs recurring agent mistakes as candidates, evaluates them with a triple filter, and promotes them to rules only with human approval.
+* [review_gate](review_gate/index.md) - Review gate of orchestrator mode: a task with changed files closes only after the orchestrator read a review packet of its current content and approved it.
+* [self_update](self_update/index.md) - anvil update: install the latest GitHub release in place of the running binary, by hand or once a day from SessionStart.
+* [sonar](sonar/index.md) - Opt-in SonarQube integration: reads `sonar-project.properties`, scores cognitive complexity locally as a Tier 0 check, and queries quality gates and issues through the Web API.
+* [stack_detector](stack_detector/index.md) - Detects the stacks and tools of a single repository or a monorepo from its manifests, and the root files each stack legitimately needs.
+* [stats](stats/index.md) - Telemetry for `anvil stats`: lock-free JSONL appends compacted into `.harness/.state/stats.json`, including the escape rate of review findings after a green check.

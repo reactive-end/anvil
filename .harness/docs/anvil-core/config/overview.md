@@ -1,55 +1,66 @@
 ---
 type: Code Module
 title: config
-description: "19 source files, 168 exported symbols."
+description: "Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard."
 status: draft
 generated:
-  by: anvil/0.10.0
-  at: "2026-11-30T22:14:29.201Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:17.624Z"
+sources:
+  - id: config
+    resource: "../../../../crates/anvil-core/src/config/"
+    title: crates/anvil-core/src/config/**
+    last_modified: "2026-11-30T18:31:13-04:00"
+  - id: config.rs
+    resource: "../../../../crates/anvil-core/src/config.rs"
+    title: crates/anvil-core/src/config.rs
+    last_modified: "2026-11-30T18:31:13-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/config/**
   - crates/anvil-core/src/config.rs
-x-anvil-synced-commit: 832dbbd517c1
-x-anvil-synced-digest: b0b7ddfdc4a30917
+x-anvil-synced-commit: db2aded14f2c
 ---
-# config
 
-## Purpose
+# Purpose
 
-19 source files, 168 exported symbols.
+Every Anvil component reads its settings from one typed configuration, so defaults, validation, and serialization live in one place.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `config.rs`: `AnvilConfig`, loading, saving, and the derived values that are never serialized (detected root entries).
+- One file per section: `db`, `qa`, `docs`, `search`, `prereqs`, `architecture`, `orchestrator`, `security_guard`, `prompt_assist`, `self_update`, `issues`, `rules`, `presets`, `guidance`, `kinds`, `detect`, and the serde `defaults`.
+- Not responsible for the user's global settings: `user_config` keeps those in `~/.anvil/config.json`.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `architecture` - `crates/anvil-core/src/config.rs:3`
 - `module` `db` - `crates/anvil-core/src/config.rs:4`
 - `module` `docs` - `crates/anvil-core/src/config.rs:5`
-- `module` `orchestrator` - `crates/anvil-core/src/config.rs:6`
-- `module` `prereqs` - `crates/anvil-core/src/config.rs:7`
-- `module` `prompt_assist` - `crates/anvil-core/src/config.rs:8`
-- `module` `qa` - `crates/anvil-core/src/config.rs:9`
-- `module` `search` - `crates/anvil-core/src/config.rs:10`
-- `module` `security_guard` - `crates/anvil-core/src/config.rs:11`
-- `module` `self_update` - `crates/anvil-core/src/config.rs:12`
-- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:38`
-- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:51`
-- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:80`
-- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:88`
-- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:100`
-- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:111`
-- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:120`
-- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:130`
-- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:160`
-- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:193`
-- `method` `duplication_window` - `crates/anvil-core/src/config.rs:298`
-- `method` `path` - `crates/anvil-core/src/config.rs:303`
-- `method` `load` - `crates/anvil-core/src/config.rs:308`
-- `method` `load_or_default` - `crates/anvil-core/src/config.rs:322`
-- `method` `save` - `crates/anvil-core/src/config.rs:331`
+- `module` `issues` - `crates/anvil-core/src/config.rs:6`
+- `module` `orchestrator` - `crates/anvil-core/src/config.rs:7`
+- `module` `prereqs` - `crates/anvil-core/src/config.rs:8`
+- `module` `prompt_assist` - `crates/anvil-core/src/config.rs:9`
+- `module` `qa` - `crates/anvil-core/src/config.rs:10`
+- `module` `search` - `crates/anvil-core/src/config.rs:11`
+- `module` `security_guard` - `crates/anvil-core/src/config.rs:12`
+- `module` `self_update` - `crates/anvil-core/src/config.rs:13`
+- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:39`
+- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:52`
+- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:81`
+- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:89`
+- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:101`
+- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:112`
+- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:121`
+- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:131`
+- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:161`
+- `class` `DetectedRootEntries` - `crates/anvil-core/src/config.rs:195`
+- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:207`
+- `method` `duplication_window` - `crates/anvil-core/src/config.rs:317`
+- `method` `path` - `crates/anvil-core/src/config.rs:322`
+- `method` `load` - `crates/anvil-core/src/config.rs:327`
+- `method` `load_or_default` - `crates/anvil-core/src/config.rs:349`
+- `method` `save` - `crates/anvil-core/src/config.rs:358`
 - `module` `detect` - `crates/anvil-core/src/config/architecture.rs:11`
 - `module` `guidance` - `crates/anvil-core/src/config/architecture.rs:12`
 - `module` `presets` - `crates/anvil-core/src/config/architecture.rs:13`
@@ -83,19 +94,19 @@ _What this module is responsible for, and what it is not._
 - `class` `ArchRule` - `crates/anvil-core/src/config/architecture/rules.rs:10`
 - `class` `ArchRuleKind` - `crates/anvil-core/src/config/architecture/rules.rs:19`
 - `class` `ModuleIsolation` - `crates/anvil-core/src/config/architecture/rules.rs:30`
-- `method` `describe` - `crates/anvil-core/src/config/architecture/rules.rs:45`
-- `function` `violation_message` - `crates/anvil-core/src/config/architecture/rules.rs:71`
-- ... and 113 more exported symbols
+- ... and 122 more exported symbols
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Unknown or missing fields fall back to defaults, so an older config keeps loading.
+- Values derived at load time (such as the root files of detected stacks) are never written back.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`serde`/`serde_json` and the [stack_detector](../stack_detector/overview.md) for derived values.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [stack_detector](../stack_detector/overview.md)
+- [issue_report](../issue_report/overview.md)

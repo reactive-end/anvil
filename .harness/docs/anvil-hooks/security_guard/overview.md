@@ -1,50 +1,62 @@
 ---
 type: Code Module
 title: security_guard
-description: "4 source files, 11 exported symbols."
+description: "PreToolUse security guard: asks before destructive shell commands, protects secret files and generated Godot metadata, and keeps its own configuration out of the agent's reach."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:13.546Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:25.414Z"
+sources:
+  - id: security_guard
+    resource: "../../../../crates/anvil-hooks/src/security_guard/"
+    title: crates/anvil-hooks/src/security_guard/**
+    last_modified: "2026-11-29T20:10:02-04:00"
+  - id: security_guard.rs
+    resource: "../../../../crates/anvil-hooks/src/security_guard.rs"
+    title: crates/anvil-hooks/src/security_guard.rs
+    last_modified: "2026-11-29T20:10:02-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/security_guard/**
   - crates/anvil-hooks/src/security_guard.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# security_guard
 
-## Purpose
+# Purpose
 
-4 source files, 11 exported symbols.
+Agents run shell commands quickly and sometimes destructively; the guard stops the accidents (a forced push, deleting tracked work, reading a credentials file) before they happen.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `security_guard.rs`: the decision for shell commands and file tools.
+- `inputs`: the text the guard inspects beyond a plain command, and its self-protection rules.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
-- `class` `Verdict` - `crates/anvil-hooks/src/security_guard.rs:19`
-- `function` `check_security_guard` - `crates/anvil-hooks/src/security_guard.rs:44`
-- `function` `evaluate` - `crates/anvil-hooks/src/security_guard.rs:59`
-- `function` `tool_input_for` - `crates/anvil-hooks/src/security_guard.rs:99`
-- `function` `bypasses_git_hooks` - `crates/anvil-hooks/src/security_guard.rs:111`
-- `class` `TextKind` - `crates/anvil-hooks/src/security_guard/inputs.rs:59`
-- `class` `GuardText` - `crates/anvil-hooks/src/security_guard/inputs.rs:68`
-- `function` `is_mcp_tool` - `crates/anvil-hooks/src/security_guard/inputs.rs:74`
-- `function` `guard_texts` - `crates/anvil-hooks/src/security_guard/inputs.rs:80`
-- `function` `protects_config` - `crates/anvil-hooks/src/security_guard/inputs.rs:100`
-- `function` `collect_strings` - `crates/anvil-hooks/src/security_guard/inputs.rs:192`
+- `class` `Verdict` - `crates/anvil-hooks/src/security_guard.rs:20`
+- `function` `check_security_guard` - `crates/anvil-hooks/src/security_guard.rs:45`
+- `function` `outcome_for` - `crates/anvil-hooks/src/security_guard.rs:56`
+- `function` `evaluate` - `crates/anvil-hooks/src/security_guard.rs:76`
+- `function` `tool_input_for` - `crates/anvil-hooks/src/security_guard.rs:116`
+- `function` `bypasses_git_hooks` - `crates/anvil-hooks/src/security_guard.rs:128`
+- `class` `TextKind` - `crates/anvil-hooks/src/security_guard/inputs.rs:61`
+- `class` `GuardText` - `crates/anvil-hooks/src/security_guard/inputs.rs:70`
+- `function` `is_mcp_tool` - `crates/anvil-hooks/src/security_guard/inputs.rs:76`
+- `function` `guard_texts` - `crates/anvil-hooks/src/security_guard/inputs.rs:82`
+- `function` `protects_config` - `crates/anvil-hooks/src/security_guard/inputs.rs:102`
+- `function` `collect_strings` - `crates/anvil-hooks/src/security_guard/inputs.rs:212`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Changes to the guard configuration always need the user, whatever the configured decisions say.
+- The guard inspects command text only: scripts on disk and commands built at run time are the host permission system's job.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[shell](../shell/overview.md) for lexing and the risk rules, `anvil-core` config, and `anvil-adapters`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [shell](../shell/overview.md)
+- [roles](../roles/overview.md)

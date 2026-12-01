@@ -1,28 +1,36 @@
 ---
 type: Code Module
 title: stats
-description: "2 source files, 25 exported symbols."
+description: "Telemetry for `anvil stats`: lock-free JSONL appends compacted into `.harness/.state/stats.json`, including the escape rate of review findings after a green check."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-30T05:31:44.121Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:21.051Z"
+sources:
+  - id: stats
+    resource: "../../../../crates/anvil-core/src/stats/"
+    title: crates/anvil-core/src/stats/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: stats.rs
+    resource: "../../../../crates/anvil-core/src/stats.rs"
+    title: crates/anvil-core/src/stats.rs
+    last_modified: "2026-11-30T02:19:14-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/stats/**
   - crates/anvil-core/src/stats.rs
-x-anvil-synced-commit: 45c495f234c7
-x-anvil-synced-digest: 34a87b2e20832713
+x-anvil-synced-commit: db2aded14f2c
 ---
-# stats
 
-## Purpose
+# Purpose
 
-2 source files, 25 exported symbols.
+Token savings, check timings, and review escapes show whether the harness helps; recording them must never slow down or block the command that produces them.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Appends events to a JSONL file and compacts them periodically.
+- `quality`: escape rate, the review findings recorded after `anvil check` was green, per category.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `AnvilStats` - `crates/anvil-core/src/stats.rs:28`
@@ -52,14 +60,15 @@ _What this module is responsible for, and what it is not._
 - `function` `list_reviews` - `crates/anvil-core/src/stats/quality.rs:229`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Appending an event takes no lock; a failed compaction never fails the event that triggered it.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[fs_util](../fs_util/overview.md).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [fs_util](../fs_util/overview.md)
+- [review_gate](../review_gate/overview.md)

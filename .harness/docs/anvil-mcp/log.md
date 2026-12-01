@@ -1,9 +1,12 @@
-# Log
+# Bundle history
 
-Change history of this bundle, newest first.
+## 2026-12-01
+
+* **Update**: Refreshed [anvil-mcp/proxy](proxy/overview.md).
+* **Update**: Refreshed [anvil-mcp/search_cascade](search_cascade/overview.md).
 
 ## 2026-11-29
 
-- Initialised the bundle.
-- Created [proxy](proxy/overview.md).
-- Created [search_cascade](search_cascade/overview.md).
+* **Initialization**: Initialised the bundle.
+* **Creation**: Created [proxy](proxy/overview.md).
+* **Creation**: Created [search_cascade](search_cascade/overview.md).

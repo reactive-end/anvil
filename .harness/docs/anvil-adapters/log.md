@@ -1,11 +1,16 @@
-# Log
+# Bundle history
 
-Change history of this bundle, newest first.
+## 2026-12-01
+
+* **Update**: Refreshed [anvil-adapters/antigravity](antigravity/overview.md).
+* **Update**: Refreshed [anvil-adapters/claude_code](claude_code/overview.md).
+* **Update**: Refreshed [anvil-adapters/managed_mcp](managed_mcp/overview.md).
+* **Update**: Refreshed [anvil-adapters/sync](sync/overview.md).
 
 ## 2026-11-29
 
-- Initialised the bundle.
-- Created [antigravity](antigravity/overview.md).
-- Created [claude_code](claude_code/overview.md).
-- Created [managed_mcp](managed_mcp/overview.md).
-- Created [sync](sync/overview.md).
+* **Initialization**: Initialised the bundle.
+* **Creation**: Created [antigravity](antigravity/overview.md).
+* **Creation**: Created [claude_code](claude_code/overview.md).
+* **Creation**: Created [managed_mcp](managed_mcp/overview.md).
+* **Creation**: Created [sync](sync/overview.md).

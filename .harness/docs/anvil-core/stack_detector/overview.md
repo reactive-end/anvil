@@ -1,35 +1,46 @@
 ---
 type: Code Module
 title: stack_detector
-description: "2 source files, 10 exported symbols."
+description: "Detects the stacks and tools of a single repository or a monorepo from its manifests, and the root files each stack legitimately needs."
 status: draft
 generated:
-  by: anvil/0.10.0
-  at: "2026-11-30T22:14:28.834Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:20.747Z"
+sources:
+  - id: stack_detector
+    resource: "../../../../crates/anvil-core/src/stack_detector/"
+    title: crates/anvil-core/src/stack_detector/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: stack_detector.rs
+    resource: "../../../../crates/anvil-core/src/stack_detector.rs"
+    title: crates/anvil-core/src/stack_detector.rs
+    last_modified: "2026-11-30T18:14:30-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/stack_detector/**
   - crates/anvil-core/src/stack_detector.rs
-x-anvil-synced-commit: 832dbbd517c1
-x-anvil-synced-digest: bc3ef70171adff51
+x-anvil-synced-commit: db2aded14f2c
 ---
-# stack_detector
 
-## Purpose
+# Purpose
 
-2 source files, 10 exported symbols.
+Anvil's defaults (checks, root hygiene, prerequisites) depend on the stack; detecting it from the files avoids asking the user and keeps the root allowlist right for Vite, Next, Angular, and others.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Stack and tool detection per repository and per subrepo.
+- `ecosystems`: manifest and tool probes per ecosystem.
+- `stack_root_entries`: the root files a detected stack needs (for root hygiene).
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `DetectedRepo` - `crates/anvil-core/src/stack_detector.rs:16`
 - `class` `WorkspaceDetection` - `crates/anvil-core/src/stack_detector.rs:27`
 - `method` `apply_to_config` - `crates/anvil-core/src/stack_detector.rs:34`
 - `method` `merge_into_config` - `crates/anvil-core/src/stack_detector.rs:40`
-- `function` `detect_workspace` - `crates/anvil-core/src/stack_detector.rs:193`
+- `function` `stack_root_entries` - `crates/anvil-core/src/stack_detector.rs:164`
+- `function` `detect_dir_stacks` - `crates/anvil-core/src/stack_detector.rs:178`
+- `function` `detect_workspace` - `crates/anvil-core/src/stack_detector.rs:239`
 - `function` `detect_js_ts_stacks` - `crates/anvil-core/src/stack_detector/ecosystems.rs:11`
 - `function` `detect_python_stack` - `crates/anvil-core/src/stack_detector/ecosystems.rs:83`
 - `function` `detect_kotlin_android_stack` - `crates/anvil-core/src/stack_detector/ecosystems.rs:112`
@@ -37,14 +48,15 @@ _What this module is responsible for, and what it is not._
 - `function` `detect_flutter_rust_tools` - `crates/anvil-core/src/stack_detector/ecosystems.rs:197`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Detection only reads files; it never runs project tools.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[config](../config/overview.md) for the stack and tool kinds.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [config](../config/overview.md)
+- [rules](../../anvil-ast/rules/overview.md)

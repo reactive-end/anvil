@@ -1,23 +1,26 @@
 ---
 type: Code Module
 title: anvil-codemode
-description: "1 source files, 5 exported symbols."
+description: "Boa-based JavaScript sandbox for Code Mode: agent scripts call allowlisted tools under call, loop, recursion, time, memory, and output budgets, in a killable worker process."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-30T05:38:56.070Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:17.018Z"
+sources:
+  - id: src
+    resource: "../../../../crates/anvil-codemode/src/"
+    title: crates/anvil-codemode/src/**
+    last_modified: "2026-11-30T02:19:15-04:00"
 x-anvil-paths:
   - crates/anvil-codemode/src/**
-x-anvil-synced-commit: 45c495f234c7
-x-anvil-synced-digest: 767352b97da2da95
+x-anvil-synced-commit: db2aded14f2c
 ---
-# anvil-codemode
 
-## Purpose
+# Purpose
 
-1 source files, 5 exported symbols.
+An agent that composes several tool calls in one script saves round trips and context; this crate runs such scripts safely, with no file system or network access of their own.
 
-## Responsibilities
+# Responsibilities
 
 Runs agent-written JavaScript (MCP `code_exec`, the proxy) in a Boa sandbox with no file system
 or network: only the allowlisted tools, reached through the host's `ToolDispatcher`, under call,
@@ -29,14 +32,15 @@ start-up), each script runs in a child process (`anvil __codemode-worker`) that 
 to the host: one request, a `call` line per tool call, a final `done` line. Otherwise the script
 runs on a thread of the caller's process (library tests, embedders).
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
-- `interface` `ToolDispatcher` - `crates/anvil-codemode/src/lib.rs:20`
-- `method` `call` - `crates/anvil-codemode/src/lib.rs:21`
-- `class` `CodeModePolicy` - `crates/anvil-codemode/src/lib.rs:26`
-- `class` `CodeModeResult` - `crates/anvil-codemode/src/lib.rs:48`
-- `function` `execute_script` - `crates/anvil-codemode/src/lib.rs:95`
+- `interface` `ToolDispatcher` - `crates/anvil-codemode/src/lib.rs:27`
+- `method` `call` - `crates/anvil-codemode/src/lib.rs:28`
+- `class` `CodeModePolicy` - `crates/anvil-codemode/src/lib.rs:33`
+- `class` `CodeModeResult` - `crates/anvil-codemode/src/lib.rs:64`
+- `function` `execute_script` - `crates/anvil-codemode/src/lib.rs:112`
+- `function` `execute_in_process` - `crates/anvil-codemode/src/lib.rs:130`
 - `function` `cap_own_memory` - `crates/anvil-codemode/src/limits.rs:9`
 - `function` `cap_own_memory` - `crates/anvil-codemode/src/limits.rs:23`
 - `constant` `WORKER_ARG` - `crates/anvil-codemode/src/worker.rs:25`
@@ -46,7 +50,7 @@ runs on a thread of the caller's process (library tests, embedders).
 - `function` `execute_in_worker` - `crates/anvil-codemode/src/worker.rs:121`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
 - The host kills the worker at the script's deadline plus a short grace, so a single native call
   Boa cannot interrupt (a huge `Array.from`) stops there; in-process, only the caller returns.
@@ -56,11 +60,11 @@ runs on a thread of the caller's process (library tests, embedders).
   the timeout is the bound; macOS does not enforce `RLIMIT_AS`.
 - Tool calls always run in the host process, so allowlist and call limits hold in both modes.
 
-## Dependencies
+# Dependencies
 
 `boa_engine` for the VM; `rustix` (Unix) for the worker's `setrlimit`. The host binary must call
 `worker_main` when its first argument is `WORKER_ARG`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [proxy](../../anvil-mcp/proxy/overview.md)

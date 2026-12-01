@@ -1,27 +1,36 @@
 ---
 type: Code Module
 title: web
-description: "2 source files, 11 exported symbols."
+description: "Web QA: evaluates `dom_audit.js` results and console errors into a compressed report, and builds the Playwright or CDP commands that capture them."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:16.643Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:29.421Z"
+sources:
+  - id: web
+    resource: "../../../../crates/anvil-qa/src/web/"
+    title: crates/anvil-qa/src/web/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: web.rs
+    resource: "../../../../crates/anvil-qa/src/web.rs"
+    title: crates/anvil-qa/src/web.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-qa/src/web/**
   - crates/anvil-qa/src/web.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# web
 
-## Purpose
+# Purpose
 
-2 source files, 11 exported symbols.
+A rendered page can break in ways no unit test sees; the audit captures them and this module turns them into a short report.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `web.rs`: DOM assertion evaluation and capture ingestion.
+- `playwright`: generation and optional execution of the headless runner script.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `constant` `DOM_AUDIT_SCRIPT` - `crates/anvil-qa/src/web.rs:17`
@@ -37,14 +46,15 @@ _What this module is responsible for, and what it is not._
 - `function` `run_playwright_capture` - `crates/anvil-qa/src/web/playwright.rs:108`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The audit script is the one embedded in the binary, so every run uses the same checks.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[scripts](../scripts/overview.md) and the QA model.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [scripts](../scripts/overview.md)
+- [flows](../flows/overview.md)

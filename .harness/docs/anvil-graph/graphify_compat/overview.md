@@ -1,27 +1,36 @@
 ---
 type: Code Module
 title: graphify_compat
-description: "2 source files, 5 exported symbols."
+description: "Optional read-only overlay that ingests Graphify's semantic `concept` and `rationale` nodes and hyperedges from `graphify-out/graph.json`."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:11.664Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:22.962Z"
+sources:
+  - id: graphify_compat
+    resource: "../../../../crates/anvil-graph/src/graphify_compat/"
+    title: crates/anvil-graph/src/graphify_compat/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: graphify_compat.rs
+    resource: "../../../../crates/anvil-graph/src/graphify_compat.rs"
+    title: crates/anvil-graph/src/graphify_compat.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/graphify_compat/**
   - crates/anvil-graph/src/graphify_compat.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# graphify_compat
 
-## Purpose
+# Purpose
 
-2 source files, 5 exported symbols.
+Repositories already analysed with Graphify carry semantic nodes Anvil's AST graph does not produce; the overlay adds them to queries without depending on Graphify.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Reads `graphify-out/graph.json` and adds its concept and rationale nodes.
+- `hyperedges`: the NetworkX hyperedges.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `OverlayStats` - `crates/anvil-graph/src/graphify_compat.rs:17`
@@ -31,14 +40,14 @@ _What this module is responsible for, and what it is not._
 - `function` `ingest_hyperedges` - `crates/anvil-graph/src/graphify_compat/hyperedges.rs:20`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The overlay is read-only and optional: without the file, nothing changes.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[model](../model/overview.md).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [model](../model/overview.md)

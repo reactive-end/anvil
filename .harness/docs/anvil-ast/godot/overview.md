@@ -1,24 +1,31 @@
 ---
 type: Code Module
 title: godot
-description: "7 source files, 53 exported symbols."
+description: "Pure-Rust analyzer for Godot 4 files (`.gd`, `.tscn`, `.tres`, `.gdshader`): symbols, edges, and the Tier 0 Godot rules without a tree-sitter grammar."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-30T05:29:28.527Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:15.214Z"
+sources:
+  - id: godot
+    resource: "../../../../crates/anvil-ast/src/godot/"
+    title: crates/anvil-ast/src/godot/**
+    last_modified: "2026-11-30T02:19:03-04:00"
+  - id: godot.rs
+    resource: "../../../../crates/anvil-ast/src/godot.rs"
+    title: crates/anvil-ast/src/godot.rs
+    last_modified: "2026-11-30T02:19:03-04:00"
 x-anvil-paths:
   - crates/anvil-ast/src/godot/**
   - crates/anvil-ast/src/godot.rs
-x-anvil-synced-commit: 45c495f234c7
-x-anvil-synced-digest: 996e9b70c127738d
+x-anvil-synced-commit: db2aded14f2c
 ---
-# godot
 
-## Purpose
+# Purpose
 
-7 source files, 53 exported symbols.
+There is no tree-sitter grammar Anvil can embed for GDScript, so Godot projects get a line scanner that still feeds the graph and the Tier 0 checks.
 
-## Responsibilities
+# Responsibilities
 
 Analyzes Godot files without a tree-sitter grammar: GDScript (`.gd`) by scanning lines with
 strings and comments masked, plus scenes and shaders. It extracts symbols and edges and reports
@@ -27,7 +34,7 @@ and the shared ones: `no-todo-comments`, `no-debug-helpers` for a `breakpoint` s
 `no-escape-hatches` for `@warning_ignore(...)` / `@warning_ignore_start`. Without a grammar,
 commented-out GDScript code is not detected.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `gdscript` - `crates/anvil-ast/src/godot.rs:3`
@@ -56,17 +63,19 @@ commented-out GDScript code is not detected.
 - `function` `parse_connect_target` - `crates/anvil-ast/src/godot/gdscript/extract.rs:340`
 - `function` `is_inside_outer_string` - `crates/anvil-ast/src/godot/gdscript/extract.rs:357`
 - `function` `run_all_rules` - `crates/anvil-ast/src/godot/gdscript/rules.rs:5`
-- `function` `starts_with_kw` - `crates/anvil-ast/src/godot/gdscript/rules.rs:28`
-- `function` `has_named_func_paren` - `crates/anvil-ast/src/godot/gdscript/rules.rs:32`
-- `function` `check_tabs_only` - `crates/anvil-ast/src/godot/gdscript/rules.rs:40`
-- `function` `check_todo_comment` - `crates/anvil-ast/src/godot/gdscript/rules.rs:59`
-- `function` `check_godot3_syntax` - `crates/anvil-ast/src/godot/gdscript/rules.rs:81`
-- `function` `check_gd3_keywords` - `crates/anvil-ast/src/godot/gdscript/rules.rs:91`
-- `function` `check_gd3_calls` - `crates/anvil-ast/src/godot/gdscript/rules.rs:117`
-- `function` `check_gd3_identifiers` - `crates/anvil-ast/src/godot/gdscript/rules.rs:148`
-- `function` `check_move_and_slide_args` - `crates/anvil-ast/src/godot/gdscript/rules.rs:174`
-- `function` `push_gd3_diag` - `crates/anvil-ast/src/godot/gdscript/rules.rs:203`
-- `function` `check_var_and_velocity` - `crates/anvil-ast/src/godot/gdscript/rules.rs:215`
+- `function` `starts_with_kw` - `crates/anvil-ast/src/godot/gdscript/rules.rs:30`
+- `function` `has_named_func_paren` - `crates/anvil-ast/src/godot/gdscript/rules.rs:34`
+- `function` `check_tabs_only` - `crates/anvil-ast/src/godot/gdscript/rules.rs:42`
+- `function` `check_breakpoint` - `crates/anvil-ast/src/godot/gdscript/rules.rs:62`
+- `function` `check_warning_ignore` - `crates/anvil-ast/src/godot/gdscript/rules.rs:85`
+- `function` `check_todo_comment` - `crates/anvil-ast/src/godot/gdscript/rules.rs:107`
+- `function` `check_godot3_syntax` - `crates/anvil-ast/src/godot/gdscript/rules.rs:129`
+- `function` `check_gd3_keywords` - `crates/anvil-ast/src/godot/gdscript/rules.rs:139`
+- `function` `check_gd3_calls` - `crates/anvil-ast/src/godot/gdscript/rules.rs:165`
+- `function` `check_gd3_identifiers` - `crates/anvil-ast/src/godot/gdscript/rules.rs:196`
+- `function` `check_move_and_slide_args` - `crates/anvil-ast/src/godot/gdscript/rules.rs:222`
+- `function` `push_gd3_diag` - `crates/anvil-ast/src/godot/gdscript/rules.rs:251`
+- `function` `check_var_and_velocity` - `crates/anvil-ast/src/godot/gdscript/rules.rs:263`
 - `function` `scan_gd_lines` - `crates/anvil-ast/src/godot/gdscript/scan.rs:5`
 - `function` `scan_single_line` - `crates/anvil-ast/src/godot/gdscript/scan.rs:18`
 - `function` `is_triple_quote` - `crates/anvil-ast/src/godot/gdscript/scan.rs:52`
@@ -85,14 +94,16 @@ commented-out GDScript code is not detected.
 - `function` `analyze` - `crates/anvil-ast/src/godot/scene.rs:39`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Strings and comments are masked before any rule looks at a line, so their text never triggers a finding.
+- Without a grammar, commented-out GDScript code is not detected.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-core` types and the shared rule ids of [rules](../rules/overview.md).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [rules](../rules/overview.md)
+- [extractors](../extractors/overview.md)

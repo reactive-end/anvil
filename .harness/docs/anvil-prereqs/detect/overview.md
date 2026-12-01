@@ -1,27 +1,39 @@
 ---
 type: Code Module
 title: detect
-description: "8 source files, 22 exported symbols."
+description: "Detects what a project needs from the files it already has: manifests, lockfiles, and version pins for Node, Python, JVM/Android/iOS, Rust, Go, Dart, PHP, and infrastructure."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:15.211Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:27.609Z"
+sources:
+  - id: detect
+    resource: "../../../../crates/anvil-prereqs/src/detect/"
+    title: crates/anvil-prereqs/src/detect/**
+    last_modified: "2026-11-27T16:21:25-04:00"
+  - id: detect.rs
+    resource: "../../../../crates/anvil-prereqs/src/detect.rs"
+    title: crates/anvil-prereqs/src/detect.rs
+    last_modified: "2026-11-27T16:21:25-04:00"
 x-anvil-paths:
   - crates/anvil-prereqs/src/detect/**
   - crates/anvil-prereqs/src/detect.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# detect
 
-## Purpose
+# Purpose
 
-8 source files, 22 exported symbols.
+Listing prerequisites by hand goes stale; reading them from the project keeps `anvil prereqs` accurate as the project changes.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `detect.rs`: walks the project and merges the findings.
+- `node`, `python`, `jvm`, `langs`: runtimes, package managers, SDKs, and installed dependencies per ecosystem.
+- `pins`: `.tool-versions` and `mise.toml`.
+- `infra`: Terraform, Docker Compose and its database clients, SonarQube, GitHub, and cloud CLIs.
+- `extras`: env file pairs and MCP server declarations.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `function` `detect` - `crates/anvil-prereqs/src/detect.rs:22`
@@ -48,14 +60,14 @@ _What this module is responsible for, and what it is not._
 - `function` `run` - `crates/anvil-prereqs/src/detect/python.rs:9`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- `anvil prereqs detect --write` rewrites only the `detected` list; the user's overrides are never touched.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The probes and project model of `anvil-prereqs`, and `anvil-core` config.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [check](../check/overview.md)

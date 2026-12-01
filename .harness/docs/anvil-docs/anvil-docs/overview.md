@@ -1,26 +1,38 @@
 ---
 type: Code Module
 title: anvil-docs
-description: "19 source files, 139 exported symbols."
+description: "Living project documentation as OKF v0.3 bundles in the format of the OKF reference tooling, kept in sync with the code."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:10.936Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:08:22.165Z"
+sources:
+  - id: src
+    resource: "../../../../crates/anvil-docs/src/"
+    title: crates/anvil-docs/src/**
+    last_modified: "2026-11-29T19:41:47-04:00"
 x-anvil-paths:
   - crates/anvil-docs/src/**
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-digest: dcbfe9dc34519862
 ---
-# anvil-docs
 
-## Purpose
+# Purpose
 
-19 source files, 139 exported symbols.
+Keeps each project's documentation next to its code as an Open Knowledge Format bundle under `.harness/docs/<project>/`, written the way the OKF reference tooling writes it, so `okf_validate.py` and `okf_index.py` accept Anvil's bundles unchanged. It also tells when a concept drifted from the code it documents.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `bundle`, `concept`, `frontmatter`, `yaml`, `meta`: discover bundles, read concepts, and edit frontmatter without re-serialising keys nobody changed.
+- `create`, `scaffold`, `refresh`: write concepts (top-level `# Purpose` ... `# Related` sections, title only in the frontmatter), restamp `generated` and the synced commit, log each change.
+- `index`: regenerates every `index.md` like `okf_index.py` (`# <type>` and `# Subdirectories` sections, `* [title](link) - description`, sorted by title; the root keeps its frontmatter); `outdated` is its dry run.
+- `markdown_edit`: `log.md` entries `* **<Kind>**: <message>` under `## YYYY-MM-DD`, newest first, once a day.
+- `sources`: one `sources` entry per `x-anvil-paths` glob (static prefix, path relative to the concept, git's last change date).
+- `upgrade`: brings a bundle an earlier Anvil wrote to this format (`anvil docs upgrade`).
+- `validate`, `drift`, `trust`, `search`, `links`, `outline`: checks, staleness, trust tiers, BM25 search, link resolution, the generated outline block.
+- Not responsible for deciding what a concept says: agents write the prose, people verify it.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `Bundle` - `crates/anvil-docs/src/bundle.rs:11`
@@ -43,12 +55,11 @@ _What this module is responsible for, and what it is not._
 - `function` `is_reserved` - `crates/anvil-docs/src/concept.rs:79`
 - `function` `scan` - `crates/anvil-docs/src/concept.rs:90`
 - `function` `scan_all` - `crates/anvil-docs/src/concept.rs:114`
-- `class` `NewConcept` - `crates/anvil-docs/src/create.rs:25`
-- `function` `normalize_module` - `crates/anvil-docs/src/create.rs:37`
-- `function` `init_bundle` - `crates/anvil-docs/src/create.rs:63`
-- `function` `append_log` - `crates/anvil-docs/src/create.rs:83`
-- `function` `add_to_index` - `crates/anvil-docs/src/create.rs:91`
-- `function` `create_concept` - `crates/anvil-docs/src/create.rs:139`
+- `class` `NewConcept` - `crates/anvil-docs/src/create.rs:23`
+- `function` `normalize_module` - `crates/anvil-docs/src/create.rs:35`
+- `function` `init_bundle` - `crates/anvil-docs/src/create.rs:61`
+- `function` `append_log` - `crates/anvil-docs/src/create.rs:77`
+- `function` `create_concept` - `crates/anvil-docs/src/create.rs:136`
 - `class` `Freshness` - `crates/anvil-docs/src/drift.rs:13`
 - `method` `is_stale` - `crates/anvil-docs/src/drift.rs:21`
 - `method` `reason` - `crates/anvil-docs/src/drift.rs:26`
@@ -71,29 +82,33 @@ _What this module is responsible for, and what it is not._
 - `function` `head_short` - `crates/anvil-docs/src/git.rs:15`
 - `function` `commit_exists` - `crates/anvil-docs/src/git.rs:21`
 - `function` `changed_since` - `crates/anvil-docs/src/git.rs:30`
+- `function` `last_commit_date` - `crates/anvil-docs/src/git.rs:52`
+- `function` `reindex` - `crates/anvil-docs/src/index.rs:159`
+- `function` `outdated` - `crates/anvil-docs/src/index.rs:164`
 - `module` `bundle` - `crates/anvil-docs/src/lib.rs:7`
 - `module` `concept` - `crates/anvil-docs/src/lib.rs:8`
 - `module` `create` - `crates/anvil-docs/src/lib.rs:9`
 - `module` `drift` - `crates/anvil-docs/src/lib.rs:10`
 - `module` `frontmatter` - `crates/anvil-docs/src/lib.rs:11`
 - `module` `git` - `crates/anvil-docs/src/lib.rs:12`
-- `module` `links` - `crates/anvil-docs/src/lib.rs:13`
-- `module` `markdown_edit` - `crates/anvil-docs/src/lib.rs:14`
-- `module` `meta` - `crates/anvil-docs/src/lib.rs:15`
-- `module` `outline` - `crates/anvil-docs/src/lib.rs:16`
-- `module` `paths` - `crates/anvil-docs/src/lib.rs:17`
-- `module` `refresh` - `crates/anvil-docs/src/lib.rs:18`
-- ... and 79 more exported symbols
+- `module` `index` - `crates/anvil-docs/src/lib.rs:13`
+- `module` `links` - `crates/anvil-docs/src/lib.rs:14`
+- `module` `markdown_edit` - `crates/anvil-docs/src/lib.rs:15`
+- `module` `meta` - `crates/anvil-docs/src/lib.rs:16`
+- ... and 93 more exported symbols
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Every write leaves the bundle's indexes current: `create`, `refresh`, and `upgrade` end with `index::reindex`; a CRLF checkout of the same text counts as current.
+- `sources` only grows: derived entries are matched by `resource`, updated in place (`last_modified`), never removed; other entries are kept.
+- `upgrade` is idempotent and only rewrites what an earlier Anvil wrote by default (the root `title`/`description`, its log bullets, bodies with `# <title>` then `## Purpose`).
+- The body outside the outline markers is never touched by `refresh`; `verify` records a human only.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-core` (config, `atomic_write`, git status), `anvil-graph` (the outline and scaffold plans), `git` on the PATH (synced commit, `last_modified`), `yaml-rust2`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- OKF v0.3: <https://github.com/open-knowledge-format/open-knowledge-format>

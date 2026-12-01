@@ -1,27 +1,39 @@
 ---
 type: Code Module
 title: shell
-description: "12 source files, 43 exported symbols."
+description: "Shell command inspection shared by the hook guards: a quote-aware lexer, wrapper expansion, and the rules for destructive, cloud, infrastructure, container, SQL, and secret-file operations."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:13.793Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:25.738Z"
+sources:
+  - id: shell
+    resource: "../../../../crates/anvil-hooks/src/shell/"
+    title: crates/anvil-hooks/src/shell/**
+    last_modified: "2026-11-29T17:52:36-04:00"
+  - id: shell.rs
+    resource: "../../../../crates/anvil-hooks/src/shell.rs"
+    title: crates/anvil-hooks/src/shell.rs
+    last_modified: "2026-11-28T21:53:08-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/shell/**
   - crates/anvil-hooks/src/shell.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# shell
 
-## Purpose
+# Purpose
 
-12 source files, 43 exported symbols.
+A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards need the actual invocations before they can judge them.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `lex`: splits POSIX and PowerShell text into segments and nested scripts.
+- `expand`: flattens wrappers, nested shells, and substitutions into invocations.
+- `destructive`, `targets`, `worktree`: recursive deletions and whether they would destroy tracked or unsaved work.
+- `cloud`, `cloud/infra`, `containers`, `sql`: destructive AWS, Google Cloud, Azure, Terraform, Pulumi, Kubernetes, container, and SQL operations.
+- `secrets`: secret and credential files touched by file tools or commands.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `cloud` - `crates/anvil-hooks/src/shell.rs:3`
@@ -69,14 +81,15 @@ _What this module is responsible for, and what it is not._
 - `function` `holds_work` - `crates/anvil-hooks/src/shell/worktree.rs:32`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Deleting ignored, regenerable output (`node_modules`, `target`) is routine; deleting files git tracks or has not saved is destructive.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [security_guard](../security_guard/overview.md)
+- [roles](../roles/overview.md)

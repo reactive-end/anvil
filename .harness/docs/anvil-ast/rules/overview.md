@@ -1,24 +1,31 @@
 ---
 type: Code Module
 title: rules
-description: "9 source files, 29 exported symbols."
+description: "Tier 0 AST rules run on each changed file: escape hatches, deferred-work markers, narrative comments, swallowed errors, debug leftovers, commented-out code, `any`, barrels, and root hygiene."
 status: draft
 generated:
-  by: anvil/0.10.0
-  at: "2026-11-30T22:14:29.512Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:15.514Z"
+sources:
+  - id: rules
+    resource: "../../../../crates/anvil-ast/src/rules/"
+    title: crates/anvil-ast/src/rules/**
+    last_modified: "2026-11-30T18:14:30-04:00"
+  - id: rules.rs
+    resource: "../../../../crates/anvil-ast/src/rules.rs"
+    title: crates/anvil-ast/src/rules.rs
+    last_modified: "2026-11-30T02:19:03-04:00"
 x-anvil-paths:
   - crates/anvil-ast/src/rules/**
   - crates/anvil-ast/src/rules.rs
-x-anvil-synced-commit: 832dbbd517c1
-x-anvil-synced-digest: 457570df6e6ce9ae
+x-anvil-synced-commit: db2aded14f2c
 ---
-# rules
 
-## Purpose
+# Purpose
 
-9 source files, 29 exported symbols.
+These are the deterministic, sub-second checks that keep agent output clean before anything slower runs; they share the AST walk of the extractors.
 
-## Responsibilities
+# Responsibilities
 
 The Tier 0 rules `anvil check` and the edit hooks run on each changed file during the single
 AST walk: escape hatches, deferred-work markers, narrative comments, swallowed errors,
@@ -26,7 +33,7 @@ debugging leftovers (`console.log` in a TypeScript/JavaScript module, `debugger`
 `breakpoint()`, Dart `print()` in `lib/` and `debugger()`, PHP `dd()`), commented-out code, explicit `any`, barrels, PHP strict types and
 root hygiene. It reports findings; deciding which ones block is the caller's job.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `assumptions` - `crates/anvil-ast/src/rules.rs:3`
@@ -68,7 +75,7 @@ root hygiene. It reports findings; deciding which ones block is the caller's job
 - `function` `check_node` - `crates/anvil-ast/src/rules/swallowed_errors.rs:19`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
 - Every finding names one rule id and can be silenced only by a structured
   `anvil-allow(<rule>): <reason> [<ref>]` inside a real comment on its line or the line above.
@@ -79,12 +86,12 @@ root hygiene. It reports findings; deciding which ones block is the caller's job
 - Analysis never depends on the diff, so its results can be cached by content; the diff filter
   runs afterwards.
 
-## Dependencies
+# Dependencies
 
 `anvil-core` for diagnostics, config and `git::LineChanges`; the tree-sitter grammars of
 `parser` (also used to re-parse commented-out text in the file's own language).
 
-## Related
+# Related
 
 - [extractors](../extractors/overview.md)
 - [git](../../anvil-core/git/overview.md)

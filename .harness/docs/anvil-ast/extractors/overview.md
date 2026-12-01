@@ -1,30 +1,38 @@
 ---
 type: Code Module
 title: extractors
-description: "17 source files, 56 exported symbols."
+description: "Single-pass tree-sitter extractors that record each file's symbols and raw edges (imports, calls, inheritance, HTTP routes, template renders) for the code graph."
 status: draft
 generated:
-  by: anvil/0.9.0
-  at: "2026-11-30T16:50:09.204Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:14.909Z"
+sources:
+  - id: extractors
+    resource: "../../../../crates/anvil-ast/src/extractors/"
+    title: crates/anvil-ast/src/extractors/**
+    last_modified: "2026-11-30T12:46:47-04:00"
+  - id: extractors.rs
+    resource: "../../../../crates/anvil-ast/src/extractors.rs"
+    title: crates/anvil-ast/src/extractors.rs
+    last_modified: "2026-11-30T12:23:19-04:00"
 x-anvil-paths:
   - crates/anvil-ast/src/extractors/**
   - crates/anvil-ast/src/extractors.rs
-x-anvil-synced-commit: c5892a0b13be
+x-anvil-synced-commit: db2aded14f2c
 ---
-# extractors
 
-## Purpose
+# Purpose
 
-17 source files, 56 exported symbols.
+The code graph and the Tier 0 rules need the same parse; one AST walk per file produces the facts the graph is built from while the rules run alongside.
 
-## Responsibilities
+# Responsibilities
 
 Walks each file's tree-sitter AST once per language and records its symbols and raw edges
 (imports, re-exports, calls, extends/implements, routes, template renders) as `FileFacts`. It
 names import targets as written; turning them into graph nodes is the resolvers' job in
 `anvil-graph`.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `angular_html` - `crates/anvil-ast/src/extractors.rs:3`
@@ -90,7 +98,7 @@ names import targets as written; turning them into graph nodes is the resolvers'
 - ... and 7 more exported symbols
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
 Import targets keep what resolution needs:
 
@@ -116,10 +124,10 @@ Import targets keep what resolution needs:
   own module: the `super`s an inline module consumes become `self`, and `use super::*` in
   `mod tests` (the file itself) emits nothing.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+tree-sitter grammars per language, `anvil-core` types, and [rules](../rules/overview.md), which run in the same walk.
 
-## Related
+# Related
 
 - [resolvers](../../anvil-graph/resolvers/overview.md)

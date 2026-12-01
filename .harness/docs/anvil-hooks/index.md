@@ -1,16 +1,10 @@
 ---
 okf_version: "0.3"
-title: anvil-hooks documentation
-description: Living documentation of anvil-hooks, kept in sync with the code by Anvil.
 ---
 
-# anvil-hooks
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [roles](roles/overview.md) - 6 source files, 14 exported symbols.
-- [roles_shell](roles_shell/overview.md) - 2 source files, 4 exported symbols.
-- [security_guard](security_guard/overview.md) - 4 source files, 11 exported symbols.
-- [shell](shell/overview.md) - 12 source files, 43 exported symbols.
+* [roles](roles/index.md) - Role enforcement in orchestrator mode: the orchestrator inspects and judges, executors write only inside the scope of their brief.
+* [roles_shell](roles_shell/index.md) - Shell policies of orchestrator mode: an allowlist of inspection commands for the orchestrator and a denylist of the commands executors may not run.
+* [security_guard](security_guard/index.md) - PreToolUse security guard: asks before destructive shell commands, protects secret files and generated Godot metadata, and keeps its own configuration out of the agent's reach.
+* [shell](shell/index.md) - Shell command inspection shared by the hook guards: a quote-aware lexer, wrapper expansion, and the rules for destructive, cloud, infrastructure, container, SQL, and secret-file operations.

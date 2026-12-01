@@ -1,20 +1,21 @@
-# Log
+# Bundle history
 
-Change history of this bundle, newest first.
+## 2026-12-01
+
+* **Update**: Refreshed [anvil-cli/commands](commands/overview.md).
+* **Update**: Refreshed [anvil-cli/cli](cli/overview.md).
+* **Update**: Refreshed [anvil-cli/daemon](daemon/overview.md).
+* **Update**: Refreshed [anvil-cli/ui](ui/overview.md).
 
 ## 2026-11-30
 
-- Refreshed [anvil-cli/commands](commands/overview.md).
-- Refreshed [anvil-cli/commands](commands/overview.md).
-- Refreshed [anvil-cli/cli](cli/overview.md).
-- Refreshed [anvil-cli/commands](commands/overview.md).
-- Refreshed [anvil-cli/commands](commands/overview.md).
-- Refreshed [anvil-cli/cli](cli/overview.md).
+* **Update**: Refreshed [anvil-cli/commands](commands/overview.md).
+* **Update**: Refreshed [anvil-cli/cli](cli/overview.md).
 
 ## 2026-11-29
 
-- Initialised the bundle.
-- Created [cli](cli/overview.md).
-- Created [commands](commands/overview.md).
-- Created [daemon](daemon/overview.md).
-- Created [ui](ui/overview.md).
+* **Initialization**: Initialised the bundle.
+* **Creation**: Created [cli](cli/overview.md).
+* **Creation**: Created [commands](commands/overview.md).
+* **Creation**: Created [daemon](daemon/overview.md).
+* **Creation**: Created [ui](ui/overview.md).

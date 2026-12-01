@@ -1,8 +1,10 @@
-# Log
+# Bundle history
 
-Change history of this bundle, newest first.
+## 2026-12-01
+
+* **Update**: Refreshed [anvil-docs/anvil-docs](anvil-docs/overview.md).
 
 ## 2026-11-29
 
-- Initialised the bundle.
-- Created [anvil-docs](anvil-docs/overview.md).
+* **Initialization**: Initialised the bundle.
+* **Creation**: Created [anvil-docs](anvil-docs/overview.md).

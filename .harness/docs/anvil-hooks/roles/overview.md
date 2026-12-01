@@ -1,27 +1,38 @@
 ---
 type: Code Module
 title: roles
-description: "6 source files, 14 exported symbols."
+description: "Role enforcement in orchestrator mode: the orchestrator inspects and judges, executors write only inside the scope of their brief."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:13.085Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:24.801Z"
+sources:
+  - id: roles
+    resource: "../../../../crates/anvil-hooks/src/roles/"
+    title: crates/anvil-hooks/src/roles/**
+    last_modified: "2026-11-28T23:38:58-04:00"
+  - id: roles.rs
+    resource: "../../../../crates/anvil-hooks/src/roles.rs"
+    title: crates/anvil-hooks/src/roles.rs
+    last_modified: "2026-11-28T23:24:33-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/roles/**
   - crates/anvil-hooks/src/roles.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# roles
 
-## Purpose
+# Purpose
 
-6 source files, 14 exported symbols.
+Orchestrator mode only works if the roles hold; this module decides, for each tool call, whether the calling role may make it.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `roles.rs`: the decision per role and tool.
+- `writes`: the paths a shell command visibly writes, resolved against the directories it `cd`s into.
+- `cmdlets`: the path operands of PowerShell cmdlets that write files.
+- `orchestrator_cmds`: the `git` and `gh` operations reserved to the orchestrator (staging, committing, publishing).
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `orchestrator_cmds` - `crates/anvil-hooks/src/roles.rs:23`
@@ -40,14 +51,16 @@ _What this module is responsible for, and what it is not._
 - `function` `is_discard` - `crates/anvil-hooks/src/roles/writes.rs:48`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- An executor never writes outside its `SCOPE:` paths, and never commits or manages tasks.
+- A write the command text cannot show (an unexpanded variable, a program writing on its own) is not checked statically; the review catches it.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[shell](../shell/overview.md), `anvil-core` (the orchestrator-mode state), and `anvil-adapters`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [roles_shell](../roles_shell/overview.md)
+- [orchestrator_mode](../../anvil-core/orchestrator_mode/overview.md)

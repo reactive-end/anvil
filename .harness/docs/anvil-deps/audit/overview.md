@@ -1,27 +1,36 @@
 ---
 type: Code Module
 title: audit
-description: "2 source files, 9 exported symbols."
+description: "Tier 2 dependency health audit across npm, PyPI, pub.dev, Maven, Cargo, and Composer: deprecated or stale packages, fetched in bounded parallel with a TTL cache."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:10.236Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:21.369Z"
+sources:
+  - id: audit
+    resource: "../../../../crates/anvil-deps/src/audit/"
+    title: crates/anvil-deps/src/audit/**
+    last_modified: "2026-11-27T15:26:14-04:00"
+  - id: audit.rs
+    resource: "../../../../crates/anvil-deps/src/audit.rs"
+    title: crates/anvil-deps/src/audit.rs
+    last_modified: "2026-11-29T11:18:41-04:00"
 x-anvil-paths:
   - crates/anvil-deps/src/audit/**
   - crates/anvil-deps/src/audit.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# audit
 
-## Purpose
+# Purpose
 
-2 source files, 9 exported symbols.
+Agents add dependencies freely; the audit flags the ones that are deprecated or unmaintained before they settle in.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `audit.rs`: collects the manifests, consults the cache, and reports.
+- `worker`: bounded parallel registry fetching and the health policy (deprecated, older than the staleness limit).
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `LiveRegistryFetcher` - `crates/anvil-deps/src/audit.rs:34`
@@ -35,14 +44,16 @@ _What this module is responsible for, and what it is not._
 - `function` `evaluate_health` - `crates/anvil-deps/src/audit/worker.rs:96`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Registry answers are cached with a TTL, so repeated audits do not hit the registries.
+- Parallelism is bounded.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The registry clients of `anvil-deps` (npm, PyPI, pub.dev, [maven](../maven/overview.md), Cargo, Composer), [lockfile](../lockfile/overview.md), and `anvil-core`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [lockfile](../lockfile/overview.md)
+- [maven](../maven/overview.md)

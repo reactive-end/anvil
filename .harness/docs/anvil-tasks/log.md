@@ -1,13 +1,16 @@
-# Log
+# Bundle history
 
-Change history of this bundle, newest first.
+## 2026-12-01
+
+* **Update**: Refreshed [anvil-tasks/files](files/overview.md).
+* **Update**: Refreshed [anvil-tasks/ledger](ledger/overview.md).
 
 ## 2026-11-30
 
-- Refreshed [anvil-tasks/ledger](ledger/overview.md).
+* **Update**: Refreshed [anvil-tasks/ledger](ledger/overview.md).
 
 ## 2026-11-29
 
-- Initialised the bundle.
-- Created [files](files/overview.md).
-- Created [ledger](ledger/overview.md).
+* **Initialization**: Initialised the bundle.
+* **Creation**: Created [files](files/overview.md).
+* **Creation**: Created [ledger](ledger/overview.md).

@@ -1,28 +1,36 @@
 ---
 type: Code Module
 title: duplication
-description: "2 source files, 12 exported symbols."
+description: "Tier 0 check that rejects windows of added lines already present elsewhere in the repository, unless waived with `anvil-allow(duplication)`."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-30T05:24:55.176Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:18.554Z"
+sources:
+  - id: duplication
+    resource: "../../../../crates/anvil-core/src/duplication/"
+    title: crates/anvil-core/src/duplication/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: duplication.rs
+    resource: "../../../../crates/anvil-core/src/duplication.rs"
+    title: crates/anvil-core/src/duplication.rs
+    last_modified: "2026-11-30T02:19:03-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/duplication/**
   - crates/anvil-core/src/duplication.rs
-x-anvil-synced-commit: 45c495f234c7
-x-anvil-synced-digest: bd42cf784709789b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# duplication
 
-## Purpose
+# Purpose
 
-2 source files, 12 exported symbols.
+Copy-pasted code is a common agent shortcut; catching it at commit time keeps one implementation per behaviour.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Scans the lines the pending change adds and looks for the same normalized window in other files.
+- `lines`: normalization, triviality filtering, and which paths are eligible.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `constant` `RULE` - `crates/anvil-core/src/duplication.rs:20`
@@ -39,14 +47,16 @@ _What this module is responsible for, and what it is not._
 - `function` `in_ranges` - `crates/anvil-core/src/duplication/lines.rs:164`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Only added lines are judged; existing duplication is not reported.
+- A window counts only when at least three quarters of its lines carry logic; imports, single tokens, and punctuation are trivial.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[git](../git/overview.md) for the added lines, plus `sonar` and `test_tampering` helpers.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [git](../git/overview.md)
+- [diff_classifier](../diff_classifier/overview.md)

@@ -1,39 +1,53 @@
 ---
 type: Code Module
 title: scripts
-description: "1 source files, 1 exported symbols."
+description: "Maintenance script that regenerates `docs/anvil-logo.svg` from the Braille banner art of the CLI."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:04.122Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:30.587Z"
+sources:
+  - id: scripts
+    resource: "../../../../scripts/"
+    title: scripts/**
+    last_modified: "2026-11-28T11:02:35-04:00"
 x-anvil-paths:
   - scripts/**
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# scripts
 
-## Purpose
+# Purpose
 
-1 source files, 1 exported symbols.
+The README logo is drawn from the same art as the terminal banner, so it is regenerated from `ui.rs` instead of being edited by hand.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `logo_svg.py`: reads the `ANVIL_ART_LINES` constant of `crates/anvil-cli/src/ui.rs`, turns each Braille cell into dots shaded with the CLI's grey gradient, and writes the SVG (`python scripts/logo_svg.py crates/anvil-cli/src/ui.rs docs/anvil-logo.svg`).
+- Not part of the binary or of any check.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
+- `function` `Get-ReleaseTarget` - `scripts/install.ps1:44`
+- `function` `Get-ReleaseBinary` - `scripts/install.ps1:54`
+- `function` `usage_error` - `scripts/install.sh:31`
+- `function` `detect_target` - `scripts/install.sh:67`
+- `function` `latest_tag` - `scripts/install.sh:80`
+- `function` `download_asset` - `scripts/install.sh:95`
+- `function` `verify_checksum` - `scripts/install.sh:106`
+- `function` `install_from_release` - `scripts/install.sh:117`
+- `function` `install_from_source` - `scripts/install.sh:142`
 - `function` `grey` - `scripts/logo_svg.py:8`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- The SVG follows the banner: change the art in `ui.rs`, then run the script.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+Python 3 standard library only.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [ui](../../anvil-cli/ui/overview.md)

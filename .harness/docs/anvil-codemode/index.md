@@ -1,13 +1,7 @@
 ---
 okf_version: "0.3"
-title: anvil-codemode documentation
-description: Living documentation of anvil-codemode, kept in sync with the code by Anvil.
 ---
 
-# anvil-codemode
+# Subdirectories
 
-Read this index first, then the concept of the module you are about to change.
-
-## Modules
-
-- [anvil-codemode](anvil-codemode/overview.md) - 1 source files, 5 exported symbols.
+* [anvil-codemode](anvil-codemode/index.md) - Boa-based JavaScript sandbox for Code Mode: agent scripts call allowlisted tools under call, loop, recursion, time, memory, and output budgets, in a killable worker process.

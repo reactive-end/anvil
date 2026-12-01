@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: ui
-description: "5 source files, 69 exported symbols."
+description: "Terminal presentation for the CLI: colours with TTY and `NO_COLOR` detection, cards, the Braille anvil banner, and the interactive prompts of `anvil init`."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:06.649Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:16.723Z"
+sources:
+  - id: ui
+    resource: "../../../../crates/anvil-cli/src/ui/"
+    title: crates/anvil-cli/src/ui/**
+    last_modified: "2026-11-28T22:05:27-04:00"
+  - id: ui.rs
+    resource: "../../../../crates/anvil-cli/src/ui.rs"
+    title: crates/anvil-cli/src/ui.rs
+    last_modified: "2026-11-28T11:02:34-04:00"
 x-anvil-paths:
   - crates/anvil-cli/src/ui/**
   - crates/anvil-cli/src/ui.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# ui
 
-## Purpose
+# Purpose
 
-5 source files, 69 exported symbols.
+Gives every command one consistent look and keeps interactive input (selects, multi-selects, file pickers) out of the command logic.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `ui.rs`: styling, TTY and `NO_COLOR` detection, structured cards, and the banner art (`ANVIL_ART_LINES`).
+- `prompt`: Clack-style arrow-key prompts, with `state` (key handling) and `render` (frames truncated to the terminal width).
+- `file_picker`: native OS file dialog with a TUI browser fallback for picking JSON files.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `file_picker` - `crates/anvil-cli/src/ui.rs:3`
@@ -87,14 +97,15 @@ _What this module is responsible for, and what it is not._
 - ... and 9 more exported symbols
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Without a TTY, or with `NO_COLOR`, output carries no colour codes.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The terminal only; the banner art is also the source of `docs/anvil-logo.svg` ([scripts](../../anvil/scripts/overview.md)).
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [cli](../cli/overview.md)
+- [scripts](../../anvil/scripts/overview.md)

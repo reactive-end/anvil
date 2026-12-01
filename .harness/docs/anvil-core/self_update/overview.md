@@ -4,34 +4,49 @@ title: self_update
 description: "anvil update: install the latest GitHub release in place of the running binary, by hand or once a day from SessionStart."
 status: draft
 generated:
-  by: anvil/0.10.0
-  at: "2026-11-30T22:25:17.024Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:47.879Z"
+sources:
+  - id: self_update.rs
+    resource: "../../../../crates/anvil-core/src/self_update.rs"
+    title: crates/anvil-core/src/self_update.rs
+    last_modified: "2026-11-30T11:08:54-04:00"
+  - id: self_update.rs-2
+    resource: "../../../../crates/anvil-core/src/config/self_update.rs"
+    title: crates/anvil-core/src/config/self_update.rs
+    last_modified: "2026-11-30T10:00:50-04:00"
+  - id: update.rs
+    resource: "../../../../crates/anvil-cli/src/commands/update.rs"
+    title: crates/anvil-cli/src/commands/update.rs
+    last_modified: "2026-11-30T18:31:13-04:00"
+  - id: update
+    resource: "../../../../crates/anvil-cli/src/commands/update/"
+    title: crates/anvil-cli/src/commands/update/**
+    last_modified: "2026-11-30T10:00:50-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/self_update.rs
   - crates/anvil-core/src/config/self_update.rs
   - crates/anvil-cli/src/commands/update.rs
   - crates/anvil-cli/src/commands/update/**
-x-anvil-synced-commit: 781e82fb9346
-x-anvil-synced-digest: dce60bb6885df080
+x-anvil-synced-commit: db2aded14f2c
 ---
-# self_update
 
-## Purpose
+# Purpose
 
 Anvil ships as GitHub releases (`reactive-end/anvil`). Without a self update every machine stayed on whatever version was installed by hand. `anvil update` installs the latest release in place of the running binary, and the `SessionStart` hook keeps it current automatically.
 
-## Responsibilities
+# Responsibilities
 
 - `anvil_core::self_update`: HTTP fetch with timeouts and a size cap, SHA-256 verification, unpacking (tar.gz with `tar -xzf` on Linux and macOS; zip with Windows' own `System32	ar.exe`, then PowerShell `Expand-Archive`, `unzip`, and plain `tar`, never trusting the first `tar` on `PATH`, which under Git Bash is GNU tar and cannot read zip), and the staged binary swap with cleanup of binaries moved aside.
 - `anvil_core::config::self_update`: `UpdateMode` (`auto` default, `notify`, `off`) stored as `update.mode` in `~/.anvil/config.json`.
 - `anvil-cli` `commands/update`: release JSON, version comparison, this platform's target triple and asset names (`release.rs`), `~/.anvil/update-state.json` (`state.rs`), the `anvil update [--check|--mode]` command, the hidden `--background` run, and `session_notice()` for `SessionStart`.
 - Not responsible for building or publishing releases (the CI `release` job does that).
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
-- `function` `execute` - `crates/anvil-cli/src/commands/update.rs:27`
-- `function` `session_notice` - `crates/anvil-cli/src/commands/update.rs:65`
+- `function` `execute` - `crates/anvil-cli/src/commands/update.rs:26`
+- `function` `session_notice` - `crates/anvil-cli/src/commands/update.rs:64`
 - `class` `Version` - `crates/anvil-cli/src/commands/update/release.rs:9`
 - `method` `parse` - `crates/anvil-cli/src/commands/update/release.rs:13`
 - `method` `current` - `crates/anvil-cli/src/commands/update/release.rs:27`
@@ -63,18 +78,18 @@ Anvil ships as GitHub releases (`reactive-end/anvil`). Without a self update eve
 - `function` `remove_leftovers` - `crates/anvil-core/src/self_update.rs:169`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
 - A binary is swapped in only after its archive matches the published `.sha256` and the staged copy reports the expected version with `--version`; any failure leaves the installed binary untouched.
 - The old binary is renamed aside (`<name>.old-<millis>`) because a running Windows executable cannot be deleted; `remove_leftovers` deletes them at the next session start.
 - Development builds (a `debug`/`release`/`deps` folder under a `target` folder) are never replaced; `CI` or `ANVIL_NO_UPDATE` turns the automatic check off.
-- At most one background check a day: the session writes `last_check` before it starts the detached `anvil update --background` (PowerShell `Start-Process` on Windows so the hook's pipes are not inherited, a new process group elsewhere).
+- At most one background check a day: the session writes `last_check` before it starts the detached `anvil update --background` through `commands/background::spawn_detached` (PowerShell `Start-Process` on Windows so the hook's pipes are not inherited, a new process group elsewhere).
 - An update installed in the background is reported once, by the next session, then cleared from the state.
 
-## Dependencies
+# Dependencies
 
 `ureq` for HTTPS, `sha2` for the digest, `tar` (Windows 10 and later ship bsdtar in System32; Linux and macOS ship one), `user_config::anvil_dir` for the config and state files. `ANVIL_UPDATE_URL` replaces the release API URL.
 
-## Related
+# Related
 
 - [config](../config/overview.md)

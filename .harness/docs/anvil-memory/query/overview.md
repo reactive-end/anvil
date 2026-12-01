@@ -1,28 +1,36 @@
 ---
 type: Code Module
 title: query
-description: "2 source files, 10 exported symbols."
+description: "Progressive-disclosure reads of persistent memory: BM25 FTS5 `search`, `timeline`, `get`, and the session context."
 status: draft
 generated:
-  by: anvil/0.8.1
-  at: "2026-11-30T13:44:38.659Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:26.683Z"
+sources:
+  - id: query
+    resource: "../../../../crates/anvil-memory/src/query/"
+    title: crates/anvil-memory/src/query/**
+    last_modified: "2026-11-30T10:00:41-04:00"
+  - id: query.rs
+    resource: "../../../../crates/anvil-memory/src/query.rs"
+    title: crates/anvil-memory/src/query.rs
+    last_modified: "2026-11-29T17:52:36-04:00"
 x-anvil-paths:
   - crates/anvil-memory/src/query/**
   - crates/anvil-memory/src/query.rs
-x-anvil-synced-commit: 520381a454c3
-x-anvil-synced-digest: 8b8525a626a4b872
+x-anvil-synced-commit: db2aded14f2c
 ---
-# query
 
-## Purpose
+# Purpose
 
-2 source files, 10 exported symbols.
+Agents should see short hits first and open full observations only when needed; this API returns them in that order (`mem_search` -> `mem_timeline` -> `mem_get`).
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `query.rs`: search, timeline, get, and session context.
+- `map`: row mapping and the compact formatting of each disclosure level.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `function` `sanitize_fts_query` - `crates/anvil-memory/src/query.rs:23`
@@ -37,14 +45,15 @@ _What this module is responsible for, and what it is not._
 - `function` `estimate_hit_tokens` - `crates/anvil-memory/src/query/map.rs:56`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Search results are summaries; the full observation is returned only by `get`.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+[store](../store/overview.md) and the memory model.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [store](../store/overview.md)
+- [scoped](../scoped/overview.md)

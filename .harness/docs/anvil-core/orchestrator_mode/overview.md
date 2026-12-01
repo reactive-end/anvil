@@ -1,28 +1,36 @@
 ---
 type: Code Module
 title: orchestrator_mode
-description: "2 source files, 11 exported symbols."
+description: "The local orchestrator-mode switch and the file scopes delegated to executors, with a check for scopes that could touch the same file."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-30T05:31:43.867Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:19.501Z"
+sources:
+  - id: orchestrator_mode
+    resource: "../../../../crates/anvil-core/src/orchestrator_mode/"
+    title: crates/anvil-core/src/orchestrator_mode/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: orchestrator_mode.rs
+    resource: "../../../../crates/anvil-core/src/orchestrator_mode.rs"
+    title: crates/anvil-core/src/orchestrator_mode.rs
+    last_modified: "2026-11-30T02:19:14-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/orchestrator_mode/**
   - crates/anvil-core/src/orchestrator_mode.rs
-x-anvil-synced-commit: 45c495f234c7
-x-anvil-synced-digest: 8472ec7b2b142efb
+x-anvil-synced-commit: db2aded14f2c
 ---
-# orchestrator_mode
 
-## Purpose
+# Purpose
 
-2 source files, 11 exported symbols.
+In orchestrator mode the main agent plans and reviews while executors write; this module records whether the mode is on and which paths each executor may change, so the hooks can enforce it.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Reads and writes the mode switch and the delegated scopes.
+- `overlap`: decides whether two delegated scopes can touch the same file (used to refuse a brief that overlaps a running executor).
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `Announcement` - `crates/anvil-core/src/orchestrator_mode.rs:52`
@@ -38,14 +46,16 @@ _What this module is responsible for, and what it is not._
 - `function` `overlapping_entry` - `crates/anvil-core/src/orchestrator_mode/overlap.rs:9`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Only the user turns the mode off; agents cannot.
+- Two executors never hold overlapping scopes at the same time.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`fs_util` for the state files and the glob matching shared with `ratchet`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [review_gate](../review_gate/overview.md)
+- [roles](../../anvil-hooks/roles/overview.md)

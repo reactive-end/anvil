@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: antigravity
-description: "2 source files, 13 exported symbols."
+description: "Antigravity adapter: translates its hook JSON to Anvil's contract and generates `.agents/hooks.json` and `.agents/mcp_config.json` without overwriting user entries."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:04.349Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:13.684Z"
+sources:
+  - id: antigravity
+    resource: "../../../../crates/anvil-adapters/src/antigravity/"
+    title: crates/anvil-adapters/src/antigravity/**
+    last_modified: "2026-11-26T09:03:34-04:00"
+  - id: antigravity.rs
+    resource: "../../../../crates/anvil-adapters/src/antigravity.rs"
+    title: crates/anvil-adapters/src/antigravity.rs
+    last_modified: "2026-11-26T09:03:34-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/antigravity/**
   - crates/anvil-adapters/src/antigravity.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# antigravity
 
-## Purpose
+# Purpose
 
-2 source files, 13 exported symbols.
+Antigravity calls hooks with its own JSON shapes and reads its own config files; this module is the thin layer that lets the same Anvil hooks and MCP server work there.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Hook translation between Antigravity's JSON and the shared hook contract (`crate::contract`).
+- `config`: non-destructive generation and merging of `.agents/hooks.json` and `.agents/mcp_config.json`.
+- Not responsible for what a hook decides: `anvil-hooks` does.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `module` `config` - `crates/anvil-adapters/src/antigravity.rs:3`
@@ -39,14 +49,15 @@ _What this module is responsible for, and what it is not._
 - `function` `ensure_array_field` - `crates/anvil-adapters/src/antigravity/config.rs:139`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Merging is non-destructive: entries the user added stay; only Anvil's own entries are written or updated.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The shared hook contract and inbox of `anvil-adapters`, and [sync](../sync/overview.md), which calls the generators.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [sync](../sync/overview.md)
+- [claude_code](../claude_code/overview.md)

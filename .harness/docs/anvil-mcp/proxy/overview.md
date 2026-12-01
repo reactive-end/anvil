@@ -1,27 +1,37 @@
 ---
 type: Code Module
 title: proxy
-description: "3 source files, 24 exported symbols."
+description: "Code Mode proxy gateway: wraps external stdio MCP servers behind `proxy_search` and `proxy_exec`, so agents reach many tools without loading every schema."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:14.033Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:26.066Z"
+sources:
+  - id: proxy
+    resource: "../../../../crates/anvil-mcp/src/proxy/"
+    title: crates/anvil-mcp/src/proxy/**
+    last_modified: "2026-11-29T11:18:41-04:00"
+  - id: proxy.rs
+    resource: "../../../../crates/anvil-mcp/src/proxy.rs"
+    title: crates/anvil-mcp/src/proxy.rs
+    last_modified: "2026-11-29T11:18:41-04:00"
 x-anvil-paths:
   - crates/anvil-mcp/src/proxy/**
   - crates/anvil-mcp/src/proxy.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# proxy
 
-## Purpose
+# Purpose
 
-3 source files, 24 exported symbols.
+Each MCP server adds tool schemas to the agent's context; the proxy exposes two tools instead and lets Code Mode scripts call the upstream tools by name.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- `proxy.rs`: the gateway and its two tools.
+- `upstream`: spawns the upstream servers, sends JSON-RPC requests with a timeout, and shuts them down.
+- `classify`: decides whether an upstream tool mutates anything.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `class` `ProxyConfig` - `crates/anvil-mcp/src/proxy.rs:33`
@@ -50,14 +60,15 @@ _What this module is responsible for, and what it is not._
 - `function` `proxy_request_timeout` - `crates/anvil-mcp/src/proxy/upstream.rs:135`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Classification fails closed: only a tool whose name reads as a query (`get_*`, `list_*`, `search_*`) with no action word counts as read-only, and a server's `readOnlyHint` can confirm but never clear a name that says it acts.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+`anvil-codemode` (the sandbox), `anvil-memory`, `anvil-core`, and the MCP transport.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [anvil-codemode](../../anvil-codemode/anvil-codemode/overview.md)
+- [search_cascade](../search_cascade/overview.md)

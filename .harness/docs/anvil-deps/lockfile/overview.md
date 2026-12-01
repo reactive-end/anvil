@@ -1,27 +1,36 @@
 ---
 type: Code Module
 title: lockfile
-description: "2 source files, 11 exported symbols."
+description: "Resolves manifest requirements to the exact versions the lockfile pins, so OSV advisories are checked against the version actually built."
 status: draft
 generated:
-  by: anvil/0.6.0
-  at: "2026-11-29T23:42:10.466Z"
+  by: anvil/0.11.2
+  at: "2026-12-01T13:17:21.682Z"
+sources:
+  - id: lockfile
+    resource: "../../../../crates/anvil-deps/src/lockfile/"
+    title: crates/anvil-deps/src/lockfile/**
+    last_modified: "2026-11-27T15:26:14-04:00"
+  - id: lockfile.rs
+    resource: "../../../../crates/anvil-deps/src/lockfile.rs"
+    title: crates/anvil-deps/src/lockfile.rs
+    last_modified: "2026-11-29T11:18:41-04:00"
 x-anvil-paths:
   - crates/anvil-deps/src/lockfile/**
   - crates/anvil-deps/src/lockfile.rs
-x-anvil-synced-commit: db88ea78dc1b
+x-anvil-synced-commit: db2aded14f2c
 ---
-# lockfile
 
-## Purpose
+# Purpose
 
-2 source files, 11 exported symbols.
+OSV answers precisely only for concrete versions; a requirement such as `regex = "1"` would match advisories that cannot affect the locked version.
 
-## Responsibilities
+# Responsibilities
 
-_What this module is responsible for, and what it is not._
+- Finds the lockfile next to a manifest and maps each package to its locked versions.
+- `formats`: parsers for `Cargo.lock`, `package-lock.json`/`npm-shrinkwrap.json`, `pnpm-lock.yaml`, and the other supported formats.
 
-## Public interface
+# Public interface
 
 <!-- anvil:outline:start -->
 - `function` `resolve_specs` - `crates/anvil-deps/src/lockfile.rs:116`
@@ -37,14 +46,14 @@ _What this module is responsible for, and what it is not._
 - `function` `parse_gradle_lockfile` - `crates/anvil-deps/src/lockfile/formats.rs:229`
 <!-- anvil:outline:end -->
 
-## Invariants
+# Invariants
 
-_What must always hold, and what callers rely on._
+- Without a lockfile the requirement is used as written.
 
-## Dependencies
+# Dependencies
 
-_What this module needs from the rest of the system, and why._
+The `osv` client and the models of `anvil-deps`.
 
-## Related
+# Related
 
-_Neighbouring modules and concepts, as links._
+- [audit](../audit/overview.md)
