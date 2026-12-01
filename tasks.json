@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 118,
-  "updated_at": "2026-12-01T14:23:36.170583100Z",
+  "task_count": 119,
+  "updated_at": "2026-12-01T15:59:26.279293500Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2197,6 +2197,25 @@
       "progress_file": ".harness/tasks/T-118/progress.md",
       "created_at": "2026-12-01T13:29:05.024855400Z",
       "updated_at": "2026-12-01T14:23:36.170583100Z"
+    },
+    {
+      "task_id": "T-119",
+      "request": "Fix #21: unused-new-code ignores consumers under docs/scripts folders",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop",
+        "fix/unused-code-docs-consumers"
+      ],
+      "summary": "Fixed #21. The real trigger was the caller's folder, not the full-path call: the unused-new-code word search skipped every path with a docs/scripts/migrations/.storybook segment, so `anvil_docs::upgrade::upgrade_bundle` called from crates/anvil-cli/src/commands/docs/lifecycle.rs (no graph edge for a full-path cross-crate call) looked unused. Ignored paths are now split: build output, dependencies and generated code stay out of both the check and the search; docs/scripts/migra...",
+      "entry_count": 3,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-119/progress.md",
+      "created_at": "2026-12-01T15:57:52.889406500Z",
+      "updated_at": "2026-12-01T15:59:26.279293500Z"
     }
   ]
 }

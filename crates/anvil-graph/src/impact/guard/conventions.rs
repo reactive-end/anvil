@@ -58,19 +58,11 @@ const PYTHON_ENTRIES: [&str; 11] = [
     "admin.py",
     "apps.py",
 ];
-const IGNORED_SEGMENTS: [&str; 11] = [
-    "node_modules",
-    "dist",
-    "build",
-    "target",
-    "vendor",
-    "docs",
-    "scripts",
-    "migrations",
-    "generated",
-    ".storybook",
-    "public",
-];
+/// Dependencies, build output, and generated code: copies of names, never a use of them.
+const OUTPUT_SEGMENTS: [&str; 7] =
+    ["node_modules", "dist", "build", "target", "vendor", "generated", "public"];
+/// Code that is not shipped: never checked, but a call from it is still a use.
+const SIDE_SEGMENTS: [&str; 4] = ["docs", "scripts", "migrations", ".storybook"];
 
 /// Languages whose references the resolver follows; Kotlin, PHP, and Godot depend on package, autoload,
 /// and scene conventions that cannot be checked here.
@@ -121,8 +113,15 @@ pub(super) fn is_test_like(path: &str) -> bool {
         )
 }
 
-/// Generated, vendored, build, or documentation paths.
+/// Paths whose new code is not checked: generated, vendored, and build output, plus documentation,
+/// scripts, migrations, and Storybook.
 pub(super) fn is_ignored_path(path: &str) -> bool {
+    is_output_path(path) || has_segment(path, &SIDE_SEGMENTS)
+}
+
+/// Generated, vendored, or build output, and Anvil's adapter copies: the word search skips these, since
+/// they repeat names without using them. A `docs/` or `scripts/` folder is searched: its calls are uses.
+pub(super) fn is_output_path(path: &str) -> bool {
     let name = file_name(path);
     path.starts_with(".harness/")
         || path.starts_with(".agents/")
@@ -131,7 +130,7 @@ pub(super) fn is_ignored_path(path: &str) -> bool {
         || [".min.", ".generated.", ".g.dart", ".freezed.", "_pb2."]
             .iter()
             .any(|m| name.contains(m))
-        || has_segment(path, &IGNORED_SEGMENTS)
+        || has_segment(path, &OUTPUT_SEGMENTS)
 }
 
 /// Files that are started or loaded by something other than an import.
