@@ -1,7 +1,7 @@
 {
   "version": 2,
   "task_count": 118,
-  "updated_at": "2026-12-01T13:38:16.022812500Z",
+  "updated_at": "2026-12-01T14:23:36.170583100Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2182,20 +2182,21 @@
     {
       "task_id": "T-118",
       "request": "docs.language: Spanish or English templates, descriptions and log messages for OKF docs",
-      "status": "blocked",
+      "status": "done",
       "created_by": "reactive-end",
       "contributors": [
         "reactive-end"
       ],
       "branches": [
-        "feat/okf-reference-format"
+        "feat/okf-reference-format",
+        "develop"
       ],
-      "summary": "Skill, README and anvil-docs concept document docs.language; local link fails for lack of page file, CI validates",
-      "entry_count": 3,
+      "summary": "docs.language (repo, user default, en fallback) localizes headings, hints, descriptions, outline notes and log messages; anvil docs language command; CI green on ubuntu and windows",
+      "entry_count": 4,
       "files_count": 17,
       "progress_file": ".harness/tasks/T-118/progress.md",
       "created_at": "2026-12-01T13:29:05.024855400Z",
-      "updated_at": "2026-12-01T13:38:16.022812500Z"
+      "updated_at": "2026-12-01T14:23:36.170583100Z"
     }
   ]
 }
