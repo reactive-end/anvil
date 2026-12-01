@@ -1,0 +1,13 @@
+{
+  "entry_id": "01M8QF24NX4QZEVBTHCKVQHG8X",
+  "task_id": "T-115",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/kill-tree-root-first",
+  "summary": "Unix kill_process_tree kills the child before its descendants; a killed shell no longer runs its next command (flaked aarch64-apple-darwin release of v0.11.1)",
+  "files_touched": [
+    "crates/anvil-core/src/proc_util.rs",
+    "crates/anvil-core/tests/proc_util_tests.rs"
+  ],
+  "timestamp": "2026-12-01T00:11:20.666338800Z"
+}
