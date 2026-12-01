@@ -5,21 +5,20 @@ description: "PreToolUse security guard: asks before destructive shell commands,
 status: draft
 generated:
   by: anvil/0.12.2
-  at: "2026-12-01T22:10:11.399Z"
+  at: "2026-12-01T22:13:14.004Z"
 sources:
   - id: security_guard
     resource: "../../../../crates/anvil-hooks/src/security_guard/"
     title: crates/anvil-hooks/src/security_guard/**
-    last_modified: "2026-12-01T16:51:17-04:00"
+    last_modified: "2026-12-01T18:13:01-04:00"
   - id: security_guard.rs
     resource: "../../../../crates/anvil-hooks/src/security_guard.rs"
     title: crates/anvil-hooks/src/security_guard.rs
-    last_modified: "2026-12-01T16:51:17-04:00"
+    last_modified: "2026-12-01T18:13:01-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/security_guard/**
   - crates/anvil-hooks/src/security_guard.rs
-x-anvil-synced-commit: 80ef9206a780
-x-anvil-synced-digest: 2b54f9f55ac4b750
+x-anvil-synced-commit: 7b0a098f95ef
 ---
 
 # Purpose
