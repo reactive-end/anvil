@@ -265,3 +265,50 @@ fn a_new_function_used_by_a_non_test_file_is_silent() {
     let findings = modified(repo.path(), "src/util.ts", vec![(4, 4)]);
     assert!(findings.is_empty(), "{findings:?}");
 }
+
+/// A Cargo workspace whose `app` crate calls `lib_crate::upgrade::upgrade_bundle` by its full path,
+/// with no `use`, from `caller`.
+fn workspace_calling_from(caller: &str) -> TempDir {
+    let dir = TempDir::new().expect("tempdir");
+    let root = dir.path();
+    write_repo_file(root, "Cargo.toml", "[workspace]\nmembers = [\"lib_crate\", \"app\"]\n");
+    write_repo_file(
+        root,
+        "lib_crate/Cargo.toml",
+        "[package]\nname = \"lib_crate\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    );
+    write_repo_file(
+        root,
+        "lib_crate/src/lib.rs",
+        "pub mod orphan;\npub mod upgrade;\npub mod util;\n\nuse crate::util::helper;\n\n\
+         pub fn run() -> u32 {\n    helper()\n}\n",
+    );
+    write_repo_file(root, "lib_crate/src/util.rs", "pub fn helper() -> u32 {\n    1\n}\n");
+    write_repo_file(root, "lib_crate/src/orphan.rs", "pub fn never_called() {}\n");
+    write_repo_file(root, "lib_crate/src/upgrade.rs", "pub fn upgrade_bundle() {}\n");
+    write_repo_file(
+        root,
+        "app/Cargo.toml",
+        "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nlib_crate = { path = \"../lib_crate\" }\n",
+    );
+    write_repo_file(
+        root,
+        "app/src/main.rs",
+        "mod commands;\n\nfn main() {\n    commands::run();\n}\n",
+    );
+    write_repo_file(root, caller, "pub fn run() {\n    lib_crate::upgrade::upgrade_bundle();\n}\n");
+    dir
+}
+
+/// A call by full path from another workspace crate is a use, wherever the calling file lives: a folder
+/// named `docs` inside a source tree holds code, not documentation.
+#[test]
+fn a_full_path_call_from_another_crate_is_a_consumer() {
+    for caller in ["app/src/commands.rs", "app/src/commands/docs/run.rs"] {
+        let repo = workspace_calling_from(caller);
+        let added = ["lib_crate/src/orphan.rs", "lib_crate/src/upgrade.rs"];
+        let findings = unused_new_code(repo.path(), &added);
+        let files: Vec<&str> = findings.iter().map(|f| f.file.as_str()).collect();
+        assert_eq!(files, ["lib_crate/src/orphan.rs"], "caller {caller}: {findings:?}");
+    }
+}
