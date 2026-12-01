@@ -4,22 +4,22 @@ title: shell
 description: "Shell command inspection shared by the hook guards: a quote-aware lexer, wrapper expansion, and the rules for destructive, cloud, infrastructure, container, SQL, and secret-file operations."
 status: draft
 generated:
-  by: anvil/0.12.1
-  at: "2026-12-01T20:50:51.763Z"
+  by: anvil/0.12.2
+  at: "2026-12-01T22:10:11.740Z"
 sources:
   - id: shell
     resource: "../../../../crates/anvil-hooks/src/shell/"
     title: crates/anvil-hooks/src/shell/**
-    last_modified: "2026-11-29T17:52:36-04:00"
+    last_modified: "2026-12-01T16:51:17-04:00"
   - id: shell.rs
     resource: "../../../../crates/anvil-hooks/src/shell.rs"
     title: crates/anvil-hooks/src/shell.rs
-    last_modified: "2026-11-28T21:53:08-04:00"
+    last_modified: "2026-12-01T16:51:17-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/shell/**
   - crates/anvil-hooks/src/shell.rs
-x-anvil-synced-commit: eb202c2f4df0
-x-anvil-synced-digest: ad2369b2d28e5521
+x-anvil-synced-commit: 80ef9206a780
+x-anvil-synced-digest: e62a1d89327d291f
 ---
 
 # Purpose
@@ -39,14 +39,15 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 <!-- anvil:outline:start -->
 - `module` `cloud` - `crates/anvil-hooks/src/shell.rs:3`
 - `module` `destructive` - `crates/anvil-hooks/src/shell.rs:4`
-- `module` `expand` - `crates/anvil-hooks/src/shell.rs:5`
-- `module` `lex` - `crates/anvil-hooks/src/shell.rs:6`
-- `module` `secrets` - `crates/anvil-hooks/src/shell.rs:7`
-- `module` `targets` - `crates/anvil-hooks/src/shell.rs:8`
-- `module` `worktree` - `crates/anvil-hooks/src/shell.rs:9`
-- `class` `Risk` - `crates/anvil-hooks/src/shell.rs:15`
-- `method` `new` - `crates/anvil-hooks/src/shell.rs:21`
-- `function` `command_name` - `crates/anvil-hooks/src/shell.rs:27`
+- `module` `dirs` - `crates/anvil-hooks/src/shell.rs:5`
+- `module` `expand` - `crates/anvil-hooks/src/shell.rs:6`
+- `module` `lex` - `crates/anvil-hooks/src/shell.rs:7`
+- `module` `secrets` - `crates/anvil-hooks/src/shell.rs:8`
+- `module` `targets` - `crates/anvil-hooks/src/shell.rs:9`
+- `module` `worktree` - `crates/anvil-hooks/src/shell.rs:10`
+- `class` `Risk` - `crates/anvil-hooks/src/shell.rs:16`
+- `method` `new` - `crates/anvil-hooks/src/shell.rs:22`
+- `function` `command_name` - `crates/anvil-hooks/src/shell.rs:28`
 - `function` `describe` - `crates/anvil-hooks/src/shell/cloud.rs:95`
 - `function` `describe_docker` - `crates/anvil-hooks/src/shell/cloud/containers.rs:40`
 - `function` `describe_standalone_compose` - `crates/anvil-hooks/src/shell/cloud/containers.rs:68`
@@ -66,13 +67,15 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - `function` `describe_invocation` - `crates/anvil-hooks/src/shell/destructive/sql.rs:34`
 - `function` `describe_text` - `crates/anvil-hooks/src/shell/destructive/sql.rs:49`
 - `function` `with_dirs` - `crates/anvil-hooks/src/shell/dirs.rs:12`
-- `function` `resolve` - `crates/anvil-hooks/src/shell/dirs.rs:29`
+- `function` `resolve` - `crates/anvil-hooks/src/shell/dirs.rs:32`
 - `class` `Invocation` - `crates/anvil-hooks/src/shell/expand.rs:68`
 - `class` `Expansion` - `crates/anvil-hooks/src/shell/expand.rs:90`
 - `function` `is_inert_text_command` - `crates/anvil-hooks/src/shell/expand.rs:99`
 - `function` `is_search_command` - `crates/anvil-hooks/src/shell/expand.rs:106`
 - `function` `expand` - `crates/anvil-hooks/src/shell/expand.rs:123`
-- `function` `string_literals` - `crates/anvil-hooks/src/shell/expand.rs:531`
+- `function` `expand_posix` - `crates/anvil-hooks/src/shell/expand.rs:130`
+- `function` `expand_powershell` - `crates/anvil-hooks/src/shell/expand.rs:135`
+- `function` `string_literals` - `crates/anvil-hooks/src/shell/expand.rs:589`
 - `class` `Segment` - `crates/anvil-hooks/src/shell/lex.rs:5`
 - `class` `Script` - `crates/anvil-hooks/src/shell/lex.rs:21`
 - `function` `parse` - `crates/anvil-hooks/src/shell/lex.rs:27`
@@ -90,6 +93,7 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - Deleting ignored, regenerable output (`node_modules`, `target`) is routine; deleting files git tracks or has not saved is destructive.
 - `dirs::with_dirs` gives each invocation the directory it runs in: a top-level `cd` moves the ones after it, Git Bash drive paths (`/c/x`) resolve to `C:/x`, and an unreadable target (`cd`, `cd -`, `cd ~`) keeps the directory.
 - `lex::parse_posix` and `expand::expand_posix` read `\"` as an escaped quote at the top level only; nested scripts keep the cautious reading.
+- `expand::expand_powershell` and the scripts of `powershell -Command`/`pwsh -c`/`iex` use the PowerShell dialect: a `$var` statement is an expression, so the dynamic-program risk comes only from the call and dot-source operators (`& $x`, `. $x`).
 
 # Dependencies
 

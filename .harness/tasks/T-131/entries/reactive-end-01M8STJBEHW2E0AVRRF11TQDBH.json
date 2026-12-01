@@ -1,0 +1,19 @@
+{
+  "entry_id": "01M8STJBEHW2E0AVRRF11TQDBH",
+  "task_id": "T-131",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Expansion has a PowerShell dialect: powershell -Command / pwsh -c / iex scripts and Claude's PowerShell tool (expand_powershell) no longer flag a $var statement as a dynamic program; `& $x` and `. $x` (invokes_variable) still do; Bash/unknown shells keep the old rule. anvil-hooks 91/91, docs updated.",
+  "files_touched": [
+    "crates/anvil-hooks/src/security_guard.rs",
+    "crates/anvil-hooks/src/security_guard/tests.rs",
+    "crates/anvil-hooks/src/shell/expand.rs"
+  ],
+  "next_steps": [
+    "clippy",
+    "anvil-cli tests locally",
+    "PR"
+  ],
+  "timestamp": "2026-12-01T22:10:55.093396700Z"
+}
