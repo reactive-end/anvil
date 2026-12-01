@@ -18,13 +18,18 @@ pub fn visit_node(node: Node<'_>, state: &mut ExtractState<'_>) {
         "function_declaration" | "generator_function_declaration" => extract_function(node, state),
         "interface_declaration" => extract_interface(node, state),
         "type_alias_declaration" => extract_type_alias(node, state),
-        "class_declaration" => extract_class(node, state),
+        kind if is_class(kind) => extract_class(node, state),
         "method_definition" => extract_method(node, state),
         "variable_declarator" => extract_variable(node, state),
         "call_expression" => extract_call(node, state),
         "jsx_opening_element" | "jsx_self_closing_element" => extract_jsx(node, state),
         _ => {}
     }
+}
+
+/// A class declaration node; `abstract class` has a node kind of its own in the TypeScript grammar.
+fn is_class(kind: &str) -> bool {
+    matches!(kind, "class_declaration" | "abstract_class_declaration")
 }
 
 fn is_exported(node: Node<'_>) -> bool {
@@ -34,7 +39,7 @@ fn is_exported(node: Node<'_>) -> bool {
 fn enclosing_class_node(node: Node<'_>) -> Option<Node<'_>> {
     let mut cur = node.parent();
     while let Some(parent) = cur {
-        if parent.kind() == "class_declaration" {
+        if is_class(parent.kind()) {
             return Some(parent);
         }
         cur = parent.parent();

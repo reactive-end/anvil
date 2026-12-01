@@ -39,7 +39,7 @@ fn enclosing_caller(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> 
                 let name = state.node_text(parent.child_by_field_name("name")?).trim();
                 let mut cls_cur = parent.parent();
                 while let Some(c) = cls_cur {
-                    if c.kind() == "class_declaration" {
+                    if super::is_class(c.kind()) {
                         if let Some(cls) = c.child_by_field_name("name") {
                             return Some(format!("{}.{name}", state.node_text(cls).trim()));
                         }

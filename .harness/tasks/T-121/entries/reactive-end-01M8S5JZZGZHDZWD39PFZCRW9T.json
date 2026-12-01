@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8S5JZZGZHDZWD39PFZCRW9T",
+  "task_id": "T-121",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/ts-abstract-class",
+  "summary": "Started task: TS extractor: index abstract classes (abstract_class_declaration)",
+  "files_touched": [],
+  "timestamp": "2026-12-01T16:04:16.018808Z"
+}

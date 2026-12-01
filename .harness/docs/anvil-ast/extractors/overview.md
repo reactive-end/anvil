@@ -4,8 +4,8 @@ title: extractors
 description: "Single-pass tree-sitter extractors that record each file's symbols and raw edges (imports, calls, inheritance, HTTP routes, template renders) for the code graph."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:14.909Z"
+  by: anvil/0.12.0
+  at: "2026-12-01T16:05:35.905Z"
 sources:
   - id: extractors
     resource: "../../../../crates/anvil-ast/src/extractors/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-ast/src/extractors/**
   - crates/anvil-ast/src/extractors.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 269316711d86
+x-anvil-synced-digest: 0a9b5b37e7e76cba
 ---
 
 # Purpose
@@ -113,7 +114,8 @@ Import targets keep what resolution needs:
   symbols `Class.attr` with signature `attr: Type` or `attr: factory()`.
 - Calls start from the symbol that makes them, not the file: Python and Kotlin functions and
   methods (`Class.fn`), TypeScript methods (`Class.method`, `Class.constructor`, now a symbol),
-  function declarations and top-level arrow functions. Module-level calls keep the file.
+  function declarations and top-level arrow functions. Module-level calls keep the file. An
+  `abstract class` is a class like any other (the grammar gives it its own node kind).
 - Terraform (`.tf`, `.tfvars`, `.hcl`) and shell (`.sh`, `.bash`, `.zsh`, `.ps1`) are read by
   the hand-written `infra` analyzers: blocks become symbols (`aws_instance.this`,
   `module.server`, `var.x`, `local.x`, `output.x`), references become `tf:` calls, local module
