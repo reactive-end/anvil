@@ -74,11 +74,11 @@ pub fn kill_process_tree(child: &mut Child) {
     if cfg!(windows) {
         run_quiet("taskkill", &["/T", "/F", "/PID", &child.id().to_string()]);
     } else {
-        let mut args = vec!["-KILL".to_owned()];
+        // The tree is listed while it is intact, and the child dies before its descendants:
+        // a shell whose running command is killed first goes on to its next command.
+        let mut args = vec!["-KILL".to_owned(), child.id().to_string()];
         args.extend(descendant_pids(child.id()).iter().map(u32::to_string));
-        if args.len() > 1 {
-            run_quiet("kill", &args.iter().map(String::as_str).collect::<Vec<_>>());
-        }
+        run_quiet("kill", &args.iter().map(String::as_str).collect::<Vec<_>>());
     }
     let _ = child.kill();
     let _ = child.wait();

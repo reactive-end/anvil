@@ -77,7 +77,8 @@ fn timeout_kills_grandchildren_and_keeps_partial_output() -> Result<()> {
         started.elapsed()
     );
     let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains("partial-line") && !stdout.contains("unreachable"));
+    assert!(stdout.contains("partial-line"), "output before the timeout is kept: {stdout:?}");
+    assert!(!stdout.contains("unreachable"), "the shell ran on after its child died: {stdout:?}");
     Ok(())
 }
 
