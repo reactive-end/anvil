@@ -1,7 +1,7 @@
 {
   "version": 2,
   "task_count": 132,
-  "updated_at": "2026-12-08T13:53:28.911184500Z",
+  "updated_at": "2026-12-08T13:59:49.337333600Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2436,7 +2436,7 @@
     {
       "task_id": "T-132",
       "request": "Brief replies mode: anvil brief, hook rules, band selector and /anvil-brief",
-      "status": "in_progress",
+      "status": "done",
       "created_by": "reactive-end",
       "contributors": [
         "reactive-end"
@@ -2444,13 +2444,13 @@
       "branches": [
         "feat/brief-replies"
       ],
-      "summary": "Mod done (band Replies selector before the off button, /anvil-brief, i18n, kit, brief.test.tsx; plugin 0.7.0; claude plugin test 46 pass). Orchestrator may run anvil brief on/off, executors may not. README, agent templates and OKF prose updated.",
-      "evidence": "claude plugin validate pass; claude plugin test 46 pass 0 fail; cargo clippy -D warnings pass; anvil-hooks+anvil-core 121 pass; brief_e2e 2 pass",
-      "entry_count": 4,
-      "files_count": 31,
+      "summary": "Brief replies shipped in PR #30: `anvil brief on|off|status` (per-user, ~/.anvil/config.json), hook rules once per session plus a one-line reminder and an OFF notice for Claude Code and Antigravity, anvil-mode 0.7.0 with a Replies selector before the orchestrator off button and /anvil-brief, orchestrator-only switching in orchestrator mode, README/templates/OKF updated. Also fixed mcp_stdio's chunk-sync test leaking the real global memory.",
+      "evidence": "cargo test --workspace --no-fail-fast PASS; cargo clippy --all-targets -D warnings PASS; claude plugin validate PASS; claude plugin test 46 pass 0 fail; anvil check --tier 0 PASS; anvil docs check 15 bundles valid and fresh",
+      "entry_count": 5,
+      "files_count": 32,
       "progress_file": ".harness/tasks/T-132/progress.md",
       "created_at": "2026-12-08T13:41:07.926126200Z",
-      "updated_at": "2026-12-08T13:53:28.911184500Z"
+      "updated_at": "2026-12-08T13:59:49.337333600Z"
     }
   ]
 }
