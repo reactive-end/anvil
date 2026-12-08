@@ -303,7 +303,7 @@ fn mcp_memory_syncs_a_memory_appended_to_an_existing_chunk_file() {
     fs::write(&file, chunk_line("01J00000000000000000000003", "Quartz first entry")).unwrap();
     let first = run_session(
         &mut server,
-        &[call_req(1, "mem_search", json!({ "query": "Zircon second", "limit": 5 }))],
+        &[call_req(1, "mem_search", json!({ "query": "Zircon", "limit": 5 }))],
     );
     assert_eq!(parse_tool_json(&first[0])["count"], json!(0));
 
@@ -315,7 +315,7 @@ fn mcp_memory_syncs_a_memory_appended_to_an_existing_chunk_file() {
 
     let second = run_session(
         &mut server,
-        &[call_req(2, "mem_search", json!({ "query": "Zircon second", "limit": 5 }))],
+        &[call_req(2, "mem_search", json!({ "query": "Zircon", "limit": 5 }))],
     );
     assert_eq!(parse_tool_json(&second[0])["count"], json!(1));
 }
