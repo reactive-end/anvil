@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code'
 
-import type { Catalog, Effort, Mode, Safe } from '../types'
+import type { Brief, Catalog, Effort, Mode, Safe } from '../types'
 import { findModel, levelsOf, resolveModel } from './catalog'
 import { effortName, modelName } from './i18n'
 import type { Strings } from './i18n'
@@ -12,9 +12,18 @@ export type Actions = {
   mode: (enabled: boolean) => void
   model: (model: string) => void
   level: (effort: Effort) => void
+  brief: (enabled: boolean) => void
 }
 
-type Props = { ui: Ui; t: Strings; catalog: Catalog; now: Mode; safe: Safe | null; act: Actions }
+type Props = {
+  ui: Ui
+  t: Strings
+  catalog: Catalog
+  now: Mode
+  safe: Safe | null
+  brief: Brief | null
+  act: Actions
+}
 
 /**
  * Monochrome padlocks: the text-presentation selector keeps them out of color emoji. A Button
@@ -81,9 +90,27 @@ function executor({ ui, t, catalog, now, act }: Props) {
   )
 }
 
+/** How long the agent's replies run: Anvil's brief-replies switch, for this user. */
+function replies(ui: Ui, t: Strings, brief: Brief, act: Actions) {
+  const { Select } = ui
+
+  return (
+    <Select
+      key="brief"
+      label={t.repliesRole}
+      value={brief.enabled ? 'brief' : 'normal'}
+      options={[
+        { value: 'normal', label: t.repliesNormal },
+        { value: 'brief', label: t.repliesBrief },
+      ]}
+      onSelect={value => act.brief(value === 'brief')}
+    />
+  )
+}
+
 export function band(p: Props) {
   const { Box, Button } = p.ui
-  const { t, now, safe, act } = p
+  const { t, now, safe, brief, act } = p
   const mode = (
     <Button key="mode" onPress={() => act.mode(!now.enabled)}>
       {now.enabled ? t.turnOff : t.turnOn}
@@ -101,10 +128,12 @@ export function band(p: Props) {
       first
     )
 
+  // The replies selector sits on the right, just before the button that turns the orchestrator off.
   return (
     // Numeric gaps: the named steps are refused by the engine this was tested on.
     <Box flexWrap="wrap" alignItems="center" columnGap={4} rowGap={1}>
       {lead}
+      {brief?.initialized === true && replies(p.ui, t, brief, act)}
       {now.enabled && mode}
     </Box>
   )

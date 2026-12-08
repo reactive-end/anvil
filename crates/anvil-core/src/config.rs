@@ -8,6 +8,7 @@ pub mod orchestrator;
 pub mod prereqs;
 pub mod prompt_assist;
 pub mod qa;
+pub mod replies;
 pub mod search;
 pub mod security_guard;
 pub mod self_update;

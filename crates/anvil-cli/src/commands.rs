@@ -3,6 +3,7 @@
 pub mod agy;
 pub mod architecture;
 pub mod background;
+pub mod brief;
 pub mod check;
 pub mod checkpoint;
 pub mod circuit;
@@ -120,6 +121,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Stats { reset, trajectories } => stats::execute(&root, reset, trajectories),
         Command::Orchestrator { sub } => orchestrator::execute(&root, sub),
         Command::SafeMode { sub } => safe_mode::execute(&root, sub),
+        Command::Brief { sub } => brief::execute(&root, sub),
         Command::Plugin { sub } => plugin::execute(sub),
         Command::Review { sub } => review::execute(&root, sub),
         Command::Sonar { sub } => sonar::execute(&root, sub),
@@ -160,5 +162,16 @@ fn resolve_init_root(path: Option<&Path>, default_root: &Path) -> Result<PathBuf
     match path {
         Some(p) => Ok(p.to_path_buf()),
         None => Ok(default_root.to_path_buf()),
+    }
+}
+
+/// Prints an on/off switch: `{"initialized", "enabled"}` with `--json`, which the Claude Code mod
+/// reads, else its one-line description.
+pub(crate) fn print_switch(root: &Path, enabled: bool, json: bool, description: &str) {
+    if json {
+        let initialized = anvil_core::config::AnvilConfig::path(root).is_file();
+        println!("{}", serde_json::json!({ "initialized": initialized, "enabled": enabled }));
+    } else {
+        println!("{description}");
     }
 }

@@ -132,11 +132,14 @@ anvil orchestrator on               # enforce roles: the orchestrator judges, ex
 anvil orchestrator tools            # choose which of your MCP servers executors load (or --add postgres,chrome-devtools)
 anvil agy models                    # Antigravity models an executor can use (agy:<id>), when the agy CLI is installed
 
-# Band above the Claude Code prompt: safe-mode padlock, orchestrator switch, executor model and effort
+# Band above the Claude Code prompt: safe-mode padlock, orchestrator switch, executor model and effort, replies selector
 anvil plugin install
 
 # Let the agent work without Anvil's questions (or press the band's padlock); back with `anvil safe-mode on`
 anvil safe-mode off
+
+# Brief replies in every project: the answer first, no preamble or recaps (or the band's Replies selector)
+anvil brief on
 
 # Record problems review finds after `anvil check` was green; `anvil stats` reports the escape rate per category
 anvil review log "unchecked input" --category error-handling --severity high --file src/a.rs:10
@@ -493,6 +496,24 @@ anvil safe-mode status --json   # {"initialized":true,"enabled":true}
 While it is off, a category set to `ask` (by default `git`, `filesystem`, `database` and `containers`) lets the command run without a question from Anvil, except `secrets` and `opaque`, which are refused instead of asked, since nobody is there to look. Anvil never asks while it is off: `deny` decisions and `deny_patterns` stay as configured, and what would still have asked (`ask_patterns`, changes to the guard itself, `anvil safe-mode off`, writes to its state file) is refused instead. Every prompt carries a `[safe-mode]: OFF` notice telling the agent to take the reasonable choice instead of stopping to ask, and to say what it assumed; locking it again sends one `[safe-mode]: ON again` notice. Anvil still never approves a tool call, so the host's own permission system keeps deciding: in Claude Code, pick a permission mode that does not prompt (Auto, for example) for an unattended run, and the container `Bash(...)` ask rules Anvil writes into `.claude/settings.json` still ask.
 
 The state is local to the repository (`.harness/.state/safe-mode.json`, ignored by Git) and covers Claude Code and Antigravity alike. An agent may run `anvil safe-mode off` only when you ask, and the guard asks you to confirm it; in orchestrator mode the subcommand is reserved for you. In Claude Code the band above the prompt (`anvil plugin install`) starts with a padlock: closed while Anvil asks, open while it works unasked, and a press flips it; `/anvil-safe` does the same.
+
+## Brief Replies
+
+Brief replies are off by default. Switch them on when you want the agent to get to the point:
+
+```bash
+anvil brief on                  # the answer first; no preamble, recap or closing offer
+anvil brief off                 # normal length again (the default)
+anvil brief status --json       # {"initialized":true,"enabled":false}
+```
+
+The choice belongs to you, not to a repository: it is stored in `~/.anvil/config.json` (`replies.brief`) and covers every project, in Claude Code and Antigravity alike. While it is on, each session gets the rules once (and again after a resume, a `/clear` or a compaction) as a `[brief-replies]: ON.` notice, every later prompt carries a one-line reminder, and switching it off sends one `[brief-replies]: OFF now.` notice. Which sessions already have the rules is tracked in `.harness/.state/brief-mode.json`.
+
+The rules lead with the answer or the next action, number multi-step work, end with one concrete next step, keep a second issue to one line, show at most five items per list (never dropping items when completeness matters), name a cause only when the evidence shows it, and always say what failed or was not verified. The agent still goes long when you ask it to explain or walk through something, when a destructive step needs your confirmation, after three failed fixes, when the request is ambiguous, when you ask for options, or when a tool or skill requires a format. Code, commit messages, docs, memories, task notes and briefs to subagents keep their own standards.
+
+In Claude Code the band above the prompt has a **Replies** selector (Normal / Brief) on the right, just before the button that turns orchestrator mode off; `/anvil-brief` flips it. In any agent you can also just ask ("brief replies", "normal mode"): the agent runs `anvil brief on|off`. In orchestrator mode the orchestrator may switch it, executors may not.
+
+The rules adapt the [i-have-adhd](https://github.com/ayghri/i-have-adhd) skill by Ayoub Ghriss (MIT).
 
 ## Orchestrator Mode
 

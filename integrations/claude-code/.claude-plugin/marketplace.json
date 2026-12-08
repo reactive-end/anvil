@@ -6,7 +6,7 @@
       "name": "anvil-mode",
       "displayName": "Anvil",
       "source": "./anvil-mode",
-      "description": "Padlock for Anvil safe mode, switch for orchestrator mode, and picker for the executor's model and effort; the orchestrator uses the session's own model picker"
+      "description": "Padlock for Anvil safe mode, switch for orchestrator mode, selector for brief replies, and picker for the executor's model and effort; the orchestrator uses the session's own model picker"
     }
   ]
 }

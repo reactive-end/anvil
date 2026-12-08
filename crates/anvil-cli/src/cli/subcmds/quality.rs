@@ -161,6 +161,20 @@ pub enum SafeModeSubcmd {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum BriefSubcmd {
+    /// Show whether brief replies are on for this user.
+    Status {
+        /// Print machine-readable JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// The agent answers first and skips preamble, recaps and closers, in every project.
+    On,
+    /// The agent replies at its normal length again (the default).
+    Off,
+}
+
+#[derive(Debug, Subcommand)]
 pub enum OrchestratorSubcmd {
     /// Choose both models and efforts (interactive without flags) and generate the agents.
     Setup {

@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-08
+
+* **Update**: Refreshed [anvil-core/config](config/overview.md).
+
 ## 2026-12-01
 
 * **Update**: Refreshed [anvil-core/compressor](compressor/overview.md).

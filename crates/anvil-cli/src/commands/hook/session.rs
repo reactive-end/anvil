@@ -1,8 +1,13 @@
-//! SessionStart: readiness, memory, graph, architecture, and task context for a new session.
+//! SessionStart: readiness, memory, graph, architecture, task context, and the brief-replies rules
+//! for a new session.
 
 use super::*;
 
-pub(super) fn handle_session_start(root: &Path, config: &AnvilConfig) -> HookOutcome {
+pub(super) fn handle_session_start(
+    root: &Path,
+    config: &AnvilConfig,
+    session: Option<&str>,
+) -> HookOutcome {
     if !root.join(".harness").is_dir() {
         return HookOutcome::allow();
     }
@@ -21,6 +26,7 @@ pub(super) fn handle_session_start(root: &Path, config: &AnvilConfig) -> HookOut
     append_session_architecture(config, &mut messages);
     append_session_task_context(root, &mut messages);
     messages.extend(crate::commands::readiness::session_message(root, config));
+    messages.extend(brief_mode::session_start(root, session));
     match CircuitBreaker::new(root, config.circuit_breaker_limit).status() {
         Ok(st) if st.is_open() => {
             let msg = "Circuit Breaker is OPEN; run `anvil circuit reset` after fixing.".to_owned();

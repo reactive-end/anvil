@@ -171,6 +171,7 @@ fn is_reserved_anvil(sub: &str, rest: &[String]) -> bool {
     let mentions = |words: &[&str]| rest.iter().any(|a| words.contains(&a.as_str()));
     matches!(sub, "orchestrator" | "safe-mode" | "init" | "sync" | "hook")
         || (sub == "plugin" && rest.first().is_none_or(|a| a != "status"))
+        || (sub == "brief" && rest.first().is_none_or(|a| a != "status"))
         || (sub == "guard" && rest.first().is_some_and(|a| GUARD_WRITERS.contains(&a.as_str())))
         || (sub == "docs" && is_docs_verify(rest))
         || (sub == "circuit" && mentions(&["reset"]))
@@ -294,6 +295,8 @@ fn is_read_only_anvil(args: &[String]) -> bool {
             is_verification(&rest.iter().skip_while(|a| a.as_str() == "--").collect::<Vec<_>>())
         }
         "orchestrator" | "circuit" | "plugin" => rest.first().is_some_and(|a| a == "status"),
+        // The orchestrator is the one replying to the person: it switches brief replies when asked.
+        "brief" => true,
         "ratchet" => rest.first().is_some_and(|a| a != "promote"),
         "checkpoint" | "worktree" => rest.first().is_some_and(|a| a == "list"),
         "guard" => rest.first().is_some_and(|a| a == "list" || a == "test"),

@@ -208,6 +208,13 @@ fn global_options_cannot_hide_a_reserved_anvil_subcommand() {
         // The orchestrator owns task bookkeeping; only executors are kept away from it.
         let tasks = tpl.replace("{}", "tasks done T-1");
         assert!(why_not_executor(&tasks).is_some(), "executor: {tasks}");
+        // Brief replies shape what the orchestrator tells the person: executors never switch them.
+        for brief in ["brief on", "brief off"] {
+            let cmd = tpl.replace("{}", brief);
+            assert!(why_not_executor(&cmd).is_some(), "executor: {cmd}");
+        }
+        let status = tpl.replace("{}", "brief status --json");
+        assert!(why_not_executor(&status).is_none(), "executor: {status}");
     }
     for flags_after in [
         "anvil orchestrator off --root .",
@@ -222,6 +229,7 @@ fn global_options_cannot_hide_a_reserved_anvil_subcommand() {
 #[test]
 fn global_options_keep_allowed_anvil_commands_allowed() {
     for ok in [
+        "anvil brief status --json",
         "anvil --root . check",
         "anvil --root=. check",
         "anvil --no-color --root . diff",
@@ -303,5 +311,13 @@ fn orchestrator_reads_prompt_improve_and_assist_but_cannot_change_prompt_assist(
         "anvil prompt",
     ] {
         assert!(why_not_read_only(bad).is_some(), "{bad}");
+    }
+}
+
+#[test]
+fn the_orchestrator_switches_brief_replies_and_executors_do_not() {
+    for switch in ["anvil brief on", "anvil --root . brief off"] {
+        assert_eq!(why_not_read_only(switch), None, "orchestrator: {switch}");
+        assert!(why_not_executor(switch).is_some(), "executor: {switch}");
     }
 }

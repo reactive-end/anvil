@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Effort, Mode, Safe } from '../types'
+import type { Brief, Effort, Mode, Safe } from '../types'
 import { isAgyModel, parseAgyModels, withAgy } from './agy'
 import { FALLBACK, setupFor } from './catalog'
 import { STRINGS } from './i18n'
@@ -15,6 +15,7 @@ const mode = atom({ plugin: 'anvil-mode', key: 'mode' } as const, null, {
   shape: 'mode-1',
 })
 const safe = atom({ plugin: 'anvil-mode', key: 'safe' } as const, null, { shape: 'safe-1' })
+const brief = atom({ plugin: 'anvil-mode', key: 'brief' } as const, null, { shape: 'brief-1' })
 const lang = atom({ plugin: 'anvil-mode', key: 'lang' } as const, null)
 const catalog = atom({ plugin: 'anvil-mode', key: 'catalog' } as const, null, {
   shape: 'catalog-1',
@@ -23,6 +24,9 @@ const agy = atom({ plugin: 'anvil-mode', key: 'agy' } as const, null, { shape: '
 
 /** A shell command that switches safe mode: the agent's, once the user allowed it. */
 const SWITCHES_SAFE_MODE = /\bsafe-mode\s+(on|off)\b/
+
+/** A shell command that switches brief replies: the agent's, when the person asked for it. */
+const SWITCHES_BRIEF = /\bbrief\s+(on|off)\b/
 
 /** The language is detected detached; English until it lands. */
 const strings = async ($: EngineInterface) => STRINGS[(await read($, lang)) ?? 'en']
@@ -96,6 +100,7 @@ async function localize($: EngineInterface) {
 async function registerCommands($: EngineInterface, t: Strings) {
   await $.command.register({ name: 'anvil-mode', description: t.commandDescription })
   await $.command.register({ name: 'anvil-safe', description: t.safeCommandDescription })
+  await $.command.register({ name: 'anvil-brief', description: t.briefCommandDescription })
 }
 
 async function anvil($: EngineInterface, args: readonly string[]) {
@@ -158,10 +163,30 @@ async function lock($: EngineInterface, enabled: boolean): Promise<Safe | null> 
   return refreshSafe($)
 }
 
-/** After a shell command that switched safe mode, the padlock shows the new state. */
+/** Brief replies belong to Anvil too: the selector mirrors `brief status`. */
+async function refreshBrief($: EngineInterface): Promise<Brief | null> {
+  const next = await status<Brief>($, 'brief')
+  await update($, brief, () => next)
+
+  return next
+}
+
+/** Shows the selector's new value at once, then lets Anvil confirm or correct it. */
+async function shorten($: EngineInterface, enabled: boolean): Promise<Brief | null> {
+  await update($, brief, now => (now === null ? null : { ...now, enabled }))
+  await change($, ['brief', enabled ? 'on' : 'off'])
+
+  return refreshBrief($)
+}
+
+/** After a shell command that switched safe mode or brief replies, the band shows the new state. */
 async function follow<R>($: EngineInterface, command: string, ran: R): Promise<R> {
   if (SWITCHES_SAFE_MODE.test(command)) {
     await refreshSafe($)
+  }
+
+  if (SWITCHES_BRIEF.test(command)) {
+    await refreshBrief($)
   }
 
   return ran
@@ -181,6 +206,7 @@ export const register: Register = on => {
     loadAgy($)
     void refresh($)
     void refreshSafe($)
+    void refreshBrief($)
 
     return next(e)
   })
@@ -215,9 +241,26 @@ export const register: Register = on => {
     return { text: after.enabled ? t.safeOn : t.safeOff }
   })
 
+  on('command.run', { command: 'anvil-brief' }, async $ => {
+    const t = await strings($)
+    const now = await refreshBrief($)
+
+    if (!now?.initialized) {
+      return { text: t.notInitialized }
+    }
+
+    const after = await shorten($, !now.enabled)
+
+    if (after === null || after.enabled === now.enabled) {
+      return { text: t.failed(t.noChange) }
+    }
+
+    return { text: after.enabled ? t.briefOn : t.briefOff }
+  })
+
   on('prompt.submit', async ($, e, next) => {
     reloadCatalog($)
-    await Promise.all([refresh($), refreshSafe($)])
+    await Promise.all([refresh($), refreshSafe($), refreshBrief($)])
 
     return next(e)
   })
@@ -261,6 +304,7 @@ export const register: Register = on => {
       mode: enabled => void pick($, { ...now, enabled }, [enabled ? 'on' : 'off']),
       model: model => setup({ model }),
       level: effort => setup({ effort }),
+      brief: enabled => void shorten($, enabled),
     }
 
     return band({
@@ -269,6 +313,7 @@ export const register: Register = on => {
       catalog: known,
       now,
       safe: await read($, safe),
+      brief: await read($, brief),
       act,
     })
   })

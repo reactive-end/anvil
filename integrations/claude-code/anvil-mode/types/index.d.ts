@@ -12,6 +12,9 @@ export type Mode = {
 /** What `anvil safe-mode status --json` reports: `enabled` is the padlock closed (Anvil asks). */
 export type Safe = { initialized: boolean; enabled: boolean }
 
+/** What `anvil brief status --json` reports: `enabled` is brief replies on, for this user. */
+export type Brief = { initialized: boolean; enabled: boolean }
+
 /** Languages the band speaks; any other machine language falls back to `en`. */
 export type Lang = 'es' | 'en'
 
@@ -34,6 +37,7 @@ declare module 'claude-code' {
     'anvil-mode': {
       mode: Shaped<Mode | null>
       safe: Shaped<Safe | null>
+      brief: Shaped<Brief | null>
       lang: Lang | null
       catalog: Shaped<Catalog | null>
       agy: Shaped<ModelInfo[] | null>

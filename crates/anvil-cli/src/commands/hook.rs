@@ -14,7 +14,8 @@ mod token_guard_shell;
 pub(crate) use anvil_hooks::error_log;
 pub use anvil_hooks::security_guard;
 use anvil_hooks::{
-    executors, payload, roles, roles_shell, safe_mode, session_scope, shell, token_guard_media,
+    brief_mode, executors, payload, roles, roles_shell, safe_mode, session_scope, shell,
+    token_guard_media,
 };
 
 use anyhow::Result;
@@ -188,7 +189,9 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
     }
     let mut user_tip = None;
     let mut outcome = match event {
-        HookEvent::SessionStart => handle_session_start(&effective_root, &config),
+        HookEvent::SessionStart => {
+            handle_session_start(&effective_root, &config, input.session_id.as_deref())
+        }
         HookEvent::UserPromptSubmit | HookEvent::PreInvocation => {
             if effective_root.join(".harness").is_dir() {
                 let (outcome, tip) =
@@ -279,6 +282,7 @@ fn handle_prompt(
         && !input.user_prompt.as_deref().is_some_and(assist::is_injected);
     if from_user {
         outcome.messages.extend(safe_mode::reminder(root));
+        outcome.messages.extend(brief_mode::reminder(root, input.session_id.as_deref()));
     }
     let assist = assist::on_prompt(root, config, input);
     outcome.messages.extend(assist.messages);

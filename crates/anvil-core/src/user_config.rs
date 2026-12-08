@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::config::docs::UserDocsConfig;
 use crate::config::issues::IssuesConfig;
 use crate::config::prompt_assist::PromptAssistConfig;
+use crate::config::replies::RepliesConfig;
 use crate::config::self_update::UpdateConfig;
 use crate::fs_util::atomic_write;
 
@@ -33,6 +34,9 @@ pub struct UserConfig {
     /// Docs defaults for every repository (`anvil docs language --global`).
     #[serde(default, skip_serializing_if = "UserDocsConfig::is_default")]
     pub docs: UserDocsConfig,
+    /// How the agent shapes its replies to this person (`anvil brief`).
+    #[serde(default, skip_serializing_if = "RepliesConfig::is_default")]
+    pub replies: RepliesConfig,
 }
 
 /// The user's home directory: `USERPROFILE`, else `HOME`.
