@@ -1,0 +1,28 @@
+{
+  "entry_id": "01M9B2BCR5WX9D1QSD18NF92DG",
+  "task_id": "T-133",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/band-right-edge",
+  "summary": "Band laid out with justifyContent space-between: left group (padlock + orchestrator controls), right group (Replies selector, then Desactivar when on). Tests updated, plugin 0.7.1, README and integrations concept updated; preview copied into ~/.anvil/claude-plugin.",
+  "evidence": "claude plugin validate pass; claude plugin test 46 pass 0 fail",
+  "files_touched": [
+    ".harness/docs/anvil/integrations/overview.md",
+    "README.md",
+    "integrations/claude-code/anvil-mode/.claude-plugin/plugin.json",
+    "integrations/claude-code/anvil-mode/hooks/brief.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/safe.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/view.tsx"
+  ],
+  "done_steps": [
+    "view.tsx right group",
+    "row tests",
+    "plugin 0.7.1",
+    "README and concept"
+  ],
+  "next_steps": [
+    "plugin_e2e test",
+    "commit, docs refresh, PR"
+  ],
+  "timestamp": "2026-12-08T14:54:01.028083400Z"
+}

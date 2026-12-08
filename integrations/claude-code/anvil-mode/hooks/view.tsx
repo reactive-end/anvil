@@ -128,13 +128,27 @@ export function band(p: Props) {
       first
     )
 
-  // The replies selector sits on the right, just before the button that turns the orchestrator off.
+  // The replies selector and the button that turns the orchestrator off sit at the right edge.
+  const right = [
+    ...(brief?.initialized === true ? [replies(p.ui, t, brief, act)] : []),
+    ...(now.enabled ? [mode] : []),
+  ]
+
   return (
     // Numeric gaps: the named steps are refused by the engine this was tested on.
-    <Box flexWrap="wrap" alignItems="center" columnGap={4} rowGap={1}>
+    <Box
+      flexWrap="wrap"
+      alignItems="center"
+      justifyContent="space-between"
+      columnGap={4}
+      rowGap={1}
+    >
       {lead}
-      {brief?.initialized === true && replies(p.ui, t, brief, act)}
-      {now.enabled && mode}
+      {right.length > 0 && (
+        <Box key="right" alignItems="center" columnGap={4}>
+          {right}
+        </Box>
+      )}
     </Box>
   )
 }

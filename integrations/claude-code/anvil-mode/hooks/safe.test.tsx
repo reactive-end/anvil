@@ -10,12 +10,12 @@ const padlock = async (ui: Ui) => (await ui.find({ key: 'safe-mode' }))?.text
 
 type Node = { props?: { key?: string }; children?: Node[] }
 
-/** The keys of the band's row, left to right; the padlock's group is listed as its own keys. */
+/** The keys of the band's row, left to right; the left and right groups are listed as their own keys. */
 async function row(ui: Ui) {
   const box = await ui.find({ type: 'Box' })
 
   return ((box?.children ?? []) as Node[]).flatMap(child =>
-    child.props?.key === 'lead'
+    child.props?.key === 'lead' || child.props?.key === 'right'
       ? [(child.children ?? []).map(inner => inner.props?.key)]
       : [child.props?.key],
   )
@@ -23,7 +23,7 @@ async function row(ui: Ui) {
 
 test('the padlock leads the band, closed while Anvil asks, and each press flips it', async ($, on) => {
   const { state, ui } = await mount($, on, { registry: REG_LANGUAGES })
-  expect(await row(ui)).toEqual([['safe-mode', 'mode'], 'brief'])
+  expect(await row(ui)).toEqual([['safe-mode', 'mode'], ['brief']])
   expect(await padlock(ui)).toBe(LOCKED)
 
   await ui.press({ key: 'safe-mode' })
@@ -40,7 +40,7 @@ test('the padlock leads the band, closed while Anvil asks, and each press flips 
 
 test('with orchestrator mode on the padlock still sits at the left edge', async ($, on) => {
   const { ui } = await mount($, on, { enabled: true, safe: false })
-  expect(await row(ui)).toEqual([['safe-mode', 'executor'], 'brief', 'mode'])
+  expect(await row(ui)).toEqual([['safe-mode', 'executor'], ['brief', 'mode']])
   expect(await padlock(ui)).toBe(UNLOCKED)
   await ui.unmount()
 })
@@ -66,7 +66,7 @@ test('a refused switch shows the toast and the true state', async ($, on) => {
 test('an anvil without safe mode draws no padlock and the rest as before', async ($, on) => {
   const { ui } = await mount($, on, { isSafeModeMissing: true })
   expect(await ui.find({ key: 'safe-mode' })).toBeUndefined()
-  expect(await row(ui)).toEqual(['mode', 'brief'])
+  expect(await row(ui)).toEqual(['mode', ['brief']])
   await ui.unmount()
 })
 

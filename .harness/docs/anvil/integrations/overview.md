@@ -23,7 +23,7 @@ Claude Code mods are TypeScript hooks; this folder holds the ones Anvil ships as
 # Responsibilities
 
 - `hooks/register.tsx`: registers the hooks and the `/anvil-mode`, `/anvil-safe` and `/anvil-brief` commands, and mirrors `anvil orchestrator|safe-mode|brief status --json` into the mod's state.
-- `hooks/view.tsx`: the band (`AbovePrompt`): the safe-mode padlock, the orchestrator switch or the executor's model and effort, and the Replies selector (Normal / Brief) on the right, just before the button that turns orchestrator mode off.
+- `hooks/view.tsx`: the band (`AbovePrompt`): the safe-mode padlock, the orchestrator switch or the executor's model and effort, and, at the right edge (`justifyContent: space-between`), the Replies selector (Normal / Brief) followed by the button that turns orchestrator mode off.
 - `hooks/kit.ts`: the test world the `*.test.tsx` files mount (a fake `anvil` CLI, catalog and OS probes); development only, never embedded.
 - `hooks/catalog.ts`, `models.ts`, `agy.ts`: the models offered for the orchestrator/executor pair, including Antigravity (`agy`) executors.
 - `hooks/i18n.ts`, `locale.ts`, `language.ts`: the band's texts in the user's language (`locale.test.ts` covers it).
