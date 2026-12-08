@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 131,
-  "updated_at": "2026-12-01T22:13:00.290577100Z",
+  "task_count": 132,
+  "updated_at": "2026-12-08T13:53:28.911184500Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2432,6 +2432,25 @@
       "progress_file": ".harness/tasks/T-131/progress.md",
       "created_at": "2026-12-01T22:07:22.019034400Z",
       "updated_at": "2026-12-01T22:13:00.290577100Z"
+    },
+    {
+      "task_id": "T-132",
+      "request": "Brief replies mode: anvil brief, hook rules, band selector and /anvil-brief",
+      "status": "in_progress",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/brief-replies"
+      ],
+      "summary": "Mod done (band Replies selector before the off button, /anvil-brief, i18n, kit, brief.test.tsx; plugin 0.7.0; claude plugin test 46 pass). Orchestrator may run anvil brief on/off, executors may not. README, agent templates and OKF prose updated.",
+      "evidence": "claude plugin validate pass; claude plugin test 46 pass 0 fail; cargo clippy -D warnings pass; anvil-hooks+anvil-core 121 pass; brief_e2e 2 pass",
+      "entry_count": 4,
+      "files_count": 31,
+      "progress_file": ".harness/tasks/T-132/progress.md",
+      "created_at": "2026-12-08T13:41:07.926126200Z",
+      "updated_at": "2026-12-08T13:53:28.911184500Z"
     }
   ]
 }

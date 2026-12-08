@@ -1,0 +1,36 @@
+{
+  "entry_id": "01M9AYC6QJCQ8T7K1P1C239VN4",
+  "task_id": "T-132",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/brief-replies",
+  "summary": "Rust side written: RepliesConfig in user config, anvil-core brief_mode (announce once per session, reminder, turned-off notice), anvil-hooks brief_mode rules, hook wiring for prompts and SessionStart, and `anvil brief status|on|off`.",
+  "files_touched": [
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/cli/subcmds/quality.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/brief.rs",
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/session.rs",
+    "crates/anvil-core/src/brief_mode.rs",
+    "crates/anvil-core/src/config.rs",
+    "crates/anvil-core/src/config/replies.rs",
+    "crates/anvil-core/src/lib.rs",
+    "crates/anvil-core/src/user_config.rs",
+    "crates/anvil-hooks/src/brief_mode.rs",
+    "crates/anvil-hooks/src/lib.rs"
+  ],
+  "done_steps": [
+    "core state and announcement",
+    "hook rules and wiring",
+    "CLI brief command"
+  ],
+  "next_steps": [
+    "build and unit tests",
+    "e2e test for brief",
+    "mod selector, /anvil-brief, i18n, kit and tests",
+    "README and OKF docs",
+    "PR"
+  ],
+  "timestamp": "2026-12-08T13:44:33.305046400Z"
+}

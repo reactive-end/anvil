@@ -9,10 +9,11 @@ use clap::{Args, Parser, Subcommand};
 
 use crate::ui::PLAIN_ANVIL_BANNER;
 use subcmds::{
-    AgySubcmd, ArchitectureSubcmd, CheckpointSubcmd, CircuitSubcmd, CodeSubcmd, ContextSubcmd,
-    DaemonSubcmd, DbSubcmd, DocsSubcmd, GraphSubcmd, GuardSubcmd, IssueSubcmd, MemSubcmd,
-    OrchestratorSubcmd, PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd, RatchetSubcmd,
-    ReviewSubcmd, SafeModeSubcmd, SonarSubcmd, SpecSubcmd, TasksSubcmd, UpdateArgs, WorktreeSubcmd,
+    AgySubcmd, ArchitectureSubcmd, BriefSubcmd, CheckpointSubcmd, CircuitSubcmd, CodeSubcmd,
+    ContextSubcmd, DaemonSubcmd, DbSubcmd, DocsSubcmd, GraphSubcmd, GuardSubcmd, IssueSubcmd,
+    MemSubcmd, OrchestratorSubcmd, PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd,
+    RatchetSubcmd, ReviewSubcmd, SafeModeSubcmd, SonarSubcmd, SpecSubcmd, TasksSubcmd, UpdateArgs,
+    WorktreeSubcmd,
 };
 
 fn clap_styles() -> Styles {
@@ -310,6 +311,12 @@ pub enum Command {
     SafeMode {
         #[command(subcommand)]
         sub: SafeModeSubcmd,
+    },
+    /// Brief replies (off by default): the agent answers first, without preamble or recaps, and
+    /// still goes long when asked to explain or when safety needs it.
+    Brief {
+        #[command(subcommand)]
+        sub: BriefSubcmd,
     },
     /// Record and list review findings that surfaced after `anvil check` was green.
     Review {

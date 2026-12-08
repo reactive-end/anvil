@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9AY5YN92SEKFJ7GJ2QEE3BX",
+  "task_id": "T-132",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/brief-replies",
+  "summary": "Add a user-wide brief-replies switch (anvil brief on|off|status), inject compact reply rules (full once per session/change, one line per prompt) for Claude Code and Antigravity, and a band selector plus /anvil-brief in the anvil-mode mod, placed before the orchestrator off button. Rules adapted from ayghri/i-have-adhd (MIT).",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-hooks -p anvil-core -p anvil-cli brief",
+  "timestamp": "2026-12-08T13:41:08.432062800Z"
+}

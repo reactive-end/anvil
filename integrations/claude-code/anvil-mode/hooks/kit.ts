@@ -115,6 +115,8 @@ export type World = {
   fail: boolean
   /** `safe-mode on|off` fails, as a refused switch does. */
   failSafe: boolean
+  /** Brief replies on. */
+  brief: boolean
   executorEffort: string
   executorModel: string
   orchestratorModel: string
@@ -137,6 +139,25 @@ export type WorldOptions = {
   safe?: boolean
   /** An `anvil` older than safe mode: `safe-mode` is an unknown subcommand. */
   isSafeModeMissing?: boolean
+  /** Brief replies at the start; off unless given. */
+  brief?: boolean
+  /** An `anvil` older than brief replies: `brief` is an unknown subcommand. */
+  isBriefMissing?: boolean
+}
+
+/** `anvil brief ...`: the switch and its status, as the CLI answers them. */
+function briefReplies(state: World, options: WorldOptions, args: readonly string[]) {
+  state.calls.push(['brief', ...args].join(' '))
+
+  if (options.isBriefMissing) {
+    return ran('', 2, "error: unrecognized subcommand 'brief'")
+  }
+
+  if (args[0] !== 'status') {
+    state.brief = args[0] === 'on'
+  }
+
+  return ran(args[0] === 'status' ? JSON.stringify({ initialized: true, enabled: state.brief }) : '')
 }
 
 /** `anvil safe-mode ...`: the switch and its status, as the CLI answers them. */
@@ -169,6 +190,7 @@ export function world(on: On, options: WorldOptions = {}) {
     toasts: [],
     fail: false,
     failSafe: false,
+    brief: options.brief ?? false,
     executorEffort: options.executorEffort ?? 'medium',
     executorModel: options.executorModel ?? 'sonnet',
     orchestratorModel: options.orchestratorModel ?? 'opus',
@@ -227,6 +249,10 @@ export function world(on: On, options: WorldOptions = {}) {
 
     if (e.argv[3] === 'safe-mode') {
       return safeMode(state, options, e.argv.slice(4))
+    }
+
+    if (e.argv[3] === 'brief') {
+      return briefReplies(state, options, e.argv.slice(4))
     }
 
     const args = e.argv.slice(4)

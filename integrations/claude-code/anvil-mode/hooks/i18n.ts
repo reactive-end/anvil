@@ -16,6 +16,12 @@ export type Strings = {
   safeCommandDescription: string
   safeOn: string
   safeOff: string
+  repliesRole: string
+  repliesNormal: string
+  repliesBrief: string
+  briefCommandDescription: string
+  briefOn: string
+  briefOff: string
 }
 
 export const STRINGS: Record<Lang, Strings> = {
@@ -35,6 +41,12 @@ export const STRINGS: Record<Lang, Strings> = {
     safeCommandDescription: 'Activa o desactiva el modo seguro de Anvil',
     safeOn: 'Modo seguro activado: Anvil pregunta antes de comandos riesgosos.',
     safeOff: 'Modo seguro desactivado: Anvil trabaja sin preguntar.',
+    repliesRole: 'Respuestas',
+    repliesNormal: 'Normales',
+    repliesBrief: 'Breves',
+    briefCommandDescription: 'Activa o desactiva las respuestas breves de Anvil',
+    briefOn: 'Respuestas breves activadas: el agente va directo a la respuesta.',
+    briefOff: 'Respuestas breves desactivadas: el agente responde con su largo normal.',
   },
   en: {
     turnOn: 'Turn on orchestrator',
@@ -52,6 +64,12 @@ export const STRINGS: Record<Lang, Strings> = {
     safeCommandDescription: 'Turn Anvil safe mode on or off',
     safeOn: 'Safe mode on: Anvil asks before risky commands.',
     safeOff: 'Safe mode off: Anvil works without asking.',
+    repliesRole: 'Replies',
+    repliesNormal: 'Normal',
+    repliesBrief: 'Brief',
+    briefCommandDescription: 'Turn Anvil brief replies on or off',
+    briefOn: 'Brief replies on: the agent gets straight to the answer.',
+    briefOff: 'Brief replies off: the agent replies at its normal length.',
   },
 }
 

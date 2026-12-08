@@ -20,15 +20,7 @@ pub fn execute(root: &Path, sub: SafeModeSubcmd) -> Result<()> {
 
 fn status(root: &Path, json: bool) -> Result<()> {
     let enabled = safe_mode::is_enabled(root);
-    if json {
-        let report = serde_json::json!({
-            "initialized": AnvilConfig::path(root).is_file(),
-            "enabled": enabled,
-        });
-        println!("{report}");
-    } else {
-        println!("{}", describe(enabled));
-    }
+    super::print_switch(root, enabled, json, describe(enabled));
     Ok(())
 }
 

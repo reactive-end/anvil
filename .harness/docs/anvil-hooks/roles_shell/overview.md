@@ -30,6 +30,7 @@ The orchestrator must be able to read and verify freely without writing; executo
 - `why_not_read_only`: explains why a command is not a pure inspection or verification command.
 - `why_not_executor`: explains why an executor may not run a command.
 - Recognizes `anvil` subcommands that change state (the guard, `docs verify`) and those that only print (`--help`).
+- `anvil brief on|off` is the orchestrator's to run (it is the one replying to the person) and reserved from executors; `anvil brief status` is open to both.
 
 # Public interface
 

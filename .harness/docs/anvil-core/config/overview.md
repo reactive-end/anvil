@@ -28,8 +28,8 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 # Responsibilities
 
 - `config.rs`: `AnvilConfig`, loading, saving, and the derived values that are never serialized (detected root entries).
-- One file per section: `db`, `qa`, `docs`, `search`, `prereqs`, `architecture`, `orchestrator`, `security_guard`, `prompt_assist`, `self_update`, `issues`, `rules`, `presets`, `guidance`, `kinds`, `detect`, and the serde `defaults`.
-- Not responsible for the user's global settings: `user_config` keeps those in `~/.anvil/config.json` (prompt assist, self-update, issue filing, and the default `docs.language` a repository without its own falls back to).
+- One file per section: `db`, `qa`, `docs`, `search`, `prereqs`, `architecture`, `orchestrator`, `security_guard`, `prompt_assist`, `self_update`, `issues`, `replies`, `rules`, `presets`, `guidance`, `kinds`, `detect`, and the serde `defaults`.
+- Not responsible for the user's global settings: `user_config` keeps those in `~/.anvil/config.json` (prompt assist, self-update, issue filing, brief replies, and the default `docs.language` a repository without its own falls back to).
 
 # Public interface
 
