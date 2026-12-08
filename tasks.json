@@ -1,7 +1,7 @@
 {
   "version": 2,
   "task_count": 133,
-  "updated_at": "2026-12-08T14:54:01.028083400Z",
+  "updated_at": "2026-12-08T14:55:38.560398800Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2455,7 +2455,7 @@
     {
       "task_id": "T-133",
       "request": "Band: push the Replies selector and the orchestrator off button to the right edge",
-      "status": "in_progress",
+      "status": "done",
       "created_by": "reactive-end",
       "contributors": [
         "reactive-end"
@@ -2464,13 +2464,13 @@
         "develop",
         "fix/band-right-edge"
       ],
-      "summary": "Band laid out with justifyContent space-between: left group (padlock + orchestrator controls), right group (Replies selector, then Desactivar when on). Tests updated, plugin 0.7.1, README and integrations concept updated; preview copied into ~/.anvil/claude-plugin.",
-      "evidence": "claude plugin validate pass; claude plugin test 46 pass 0 fail",
-      "entry_count": 3,
+      "summary": "The band's Replies selector and the orchestrator off button now sit at the right edge (left and right groups, justifyContent space-between); anvil-mode 0.7.1; PR #32. The new view.tsx was copied into ~/.anvil/claude-plugin for a /reload-plugins preview; the person still has to confirm the look in the app.",
+      "evidence": "claude plugin validate pass; claude plugin test 46 pass 0 fail; cargo test -p anvil-adapters --test plugin_e2e pass",
+      "entry_count": 4,
       "files_count": 6,
       "progress_file": ".harness/tasks/T-133/progress.md",
       "created_at": "2026-12-08T14:53:24.357467Z",
-      "updated_at": "2026-12-08T14:54:01.028083400Z"
+      "updated_at": "2026-12-08T14:55:38.560398800Z"
     }
   ]
 }
