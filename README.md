@@ -511,7 +511,7 @@ The choice belongs to you, not to a repository: it is stored in `~/.anvil/config
 
 The rules lead with the answer or the next action, number multi-step work, end with one concrete next step, keep a second issue to one line, show at most five items per list (never dropping items when completeness matters), name a cause only when the evidence shows it, and always say what failed or was not verified. The agent still goes long when you ask it to explain or walk through something, when a destructive step needs your confirmation, after three failed fixes, when the request is ambiguous, when you ask for options, or when a tool or skill requires a format. Code, commit messages, docs, memories, task notes and briefs to subagents keep their own standards.
 
-In Claude Code the band above the prompt has a **Replies** selector (Normal / Brief) on the right, just before the button that turns orchestrator mode off; `/anvil-brief` flips it. In any agent you can also just ask ("brief replies", "normal mode"): the agent runs `anvil brief on|off`. In orchestrator mode the orchestrator may switch it, executors may not.
+In Claude Code the band above the prompt has a **Replies** selector (Normal / Brief) at its right edge, followed by the button that turns orchestrator mode off when that is on; `/anvil-brief` flips it. In any agent you can also just ask ("brief replies", "normal mode"): the agent runs `anvil brief on|off`. In orchestrator mode the orchestrator may switch it, executors may not.
 
 The rules adapt the [i-have-adhd](https://github.com/ayghri/i-have-adhd) skill by Ayoub Ghriss (MIT).
 

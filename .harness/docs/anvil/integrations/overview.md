@@ -4,16 +4,16 @@ title: integrations
 description: "Source of the `anvil-mode` Claude Code mod: the status band above the prompt, its model catalog, Antigravity models, and locale handling, in TypeScript."
 status: draft
 generated:
-  by: anvil/0.12.3
-  at: "2026-12-08T13:55:33.398Z"
+  by: anvil/0.13.0
+  at: "2026-12-08T14:55:20.795Z"
 sources:
   - id: integrations
     resource: "../../../../integrations/"
     title: integrations/**
-    last_modified: "2026-12-08T09:55:28-04:00"
+    last_modified: "2026-12-08T10:55:19-04:00"
 x-anvil-paths:
   - integrations/**
-x-anvil-synced-commit: 2e238fae41dc
+x-anvil-synced-commit: 8b8bf6117145
 ---
 
 # Purpose
@@ -23,7 +23,7 @@ Claude Code mods are TypeScript hooks; this folder holds the ones Anvil ships as
 # Responsibilities
 
 - `hooks/register.tsx`: registers the hooks and the `/anvil-mode`, `/anvil-safe` and `/anvil-brief` commands, and mirrors `anvil orchestrator|safe-mode|brief status --json` into the mod's state.
-- `hooks/view.tsx`: the band (`AbovePrompt`): the safe-mode padlock, the orchestrator switch or the executor's model and effort, and the Replies selector (Normal / Brief) on the right, just before the button that turns orchestrator mode off.
+- `hooks/view.tsx`: the band (`AbovePrompt`): the safe-mode padlock, the orchestrator switch or the executor's model and effort, and, at the right edge (`justifyContent: space-between`), the Replies selector (Normal / Brief) followed by the button that turns orchestrator mode off.
 - `hooks/kit.ts`: the test world the `*.test.tsx` files mount (a fake `anvil` CLI, catalog and OS probes); development only, never embedded.
 - `hooks/catalog.ts`, `models.ts`, `agy.ts`: the models offered for the orchestrator/executor pair, including Antigravity (`agy`) executors.
 - `hooks/i18n.ts`, `locale.ts`, `language.ts`: the band's texts in the user's language (`locale.test.ts` covers it).

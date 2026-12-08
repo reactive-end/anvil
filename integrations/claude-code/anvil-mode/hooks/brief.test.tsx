@@ -7,12 +7,12 @@ type Ui = Awaited<ReturnType<typeof mount>>['ui']
 
 type Node = { props?: { key?: string }; children?: Node[] }
 
-/** The keys of the band's row, left to right; the padlock's group is listed as its own keys. */
+/** The keys of the band's row, left to right; the left and right groups are listed as their own keys. */
 async function row(ui: Ui) {
   const box = await ui.find({ type: 'Box' })
 
   return ((box?.children ?? []) as Node[]).flatMap(child =>
-    child.props?.key === 'lead'
+    child.props?.key === 'lead' || child.props?.key === 'right'
       ? [(child.children ?? []).map(inner => inner.props?.key)]
       : [child.props?.key],
   )
@@ -21,16 +21,17 @@ async function row(ui: Ui) {
 const prop = async (ui: Ui, name: string) =>
   ((await ui.find({ key: 'brief' }))?.props as Record<string, unknown> | undefined)?.[name]
 
-test('the replies select sits right of the controls, just before the off button', async ($, on) => {
+test('the replies select sits at the right edge, just before the off button', async ($, on) => {
   const off = await mount($, on)
-  expect(await row(off.ui)).toEqual([['safe-mode', 'mode'], 'brief'])
+  expect(await row(off.ui)).toEqual([['safe-mode', 'mode'], ['brief']])
+  expect((await off.ui.find({ type: 'Box' }))?.props).toMatchObject({ justifyContent: 'space-between' })
   await off.ui.unmount()
 
   const enabled = await $.ui.mount({ ...BAND, surface: 'desktop', requestId: 'enabled' })
   off.state.enabled = true
   await $.prompt.submit({ text: 'again', wait: false, origin: { kind: 'composer' } })
   await settled(async () => (await enabled.find({ key: 'executor' })) !== undefined)
-  expect(await row(enabled)).toEqual([['safe-mode', 'executor'], 'brief', 'mode'])
+  expect(await row(enabled)).toEqual([['safe-mode', 'executor'], ['brief', 'mode']])
   await enabled.unmount()
 })
 

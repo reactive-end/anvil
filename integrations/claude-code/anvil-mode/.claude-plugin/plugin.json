@@ -1,7 +1,7 @@
 {
   "name": "anvil-mode",
   "displayName": "Anvil",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Padlock for Anvil safe mode, switch for orchestrator mode, selector for brief replies, and picker for the executor's model and effort (Claude, or Antigravity models when agy is installed); the orchestrator uses the session's own model picker",
   "author": { "name": "reactive-end" },
   "types": "./types/index.d.ts"
