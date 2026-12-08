@@ -4,21 +4,21 @@ title: config
 description: "Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard."
 status: draft
 generated:
-  by: anvil/0.12.0
-  at: "2026-12-01T14:56:52.209Z"
+  by: anvil/0.12.3
+  at: "2026-12-08T13:55:34.113Z"
 sources:
   - id: config
     resource: "../../../../crates/anvil-core/src/config/"
     title: crates/anvil-core/src/config/**
-    last_modified: "2026-12-01T09:38:18-04:00"
+    last_modified: "2026-12-08T09:55:28-04:00"
   - id: config.rs
     resource: "../../../../crates/anvil-core/src/config.rs"
     title: crates/anvil-core/src/config.rs
-    last_modified: "2026-11-30T18:31:13-04:00"
+    last_modified: "2026-12-08T09:55:28-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/config/**
   - crates/anvil-core/src/config.rs
-x-anvil-synced-commit: 2937da58e6f4
+x-anvil-synced-commit: 2e238fae41dc
 ---
 
 # Purpose
@@ -42,25 +42,26 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `module` `prereqs` - `crates/anvil-core/src/config.rs:8`
 - `module` `prompt_assist` - `crates/anvil-core/src/config.rs:9`
 - `module` `qa` - `crates/anvil-core/src/config.rs:10`
-- `module` `search` - `crates/anvil-core/src/config.rs:11`
-- `module` `security_guard` - `crates/anvil-core/src/config.rs:12`
-- `module` `self_update` - `crates/anvil-core/src/config.rs:13`
-- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:39`
-- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:52`
-- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:81`
-- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:89`
-- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:101`
-- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:112`
-- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:121`
-- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:131`
-- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:161`
-- `class` `DetectedRootEntries` - `crates/anvil-core/src/config.rs:195`
-- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:207`
-- `method` `duplication_window` - `crates/anvil-core/src/config.rs:317`
-- `method` `path` - `crates/anvil-core/src/config.rs:322`
-- `method` `load` - `crates/anvil-core/src/config.rs:327`
-- `method` `load_or_default` - `crates/anvil-core/src/config.rs:349`
-- `method` `save` - `crates/anvil-core/src/config.rs:358`
+- `module` `replies` - `crates/anvil-core/src/config.rs:11`
+- `module` `search` - `crates/anvil-core/src/config.rs:12`
+- `module` `security_guard` - `crates/anvil-core/src/config.rs:13`
+- `module` `self_update` - `crates/anvil-core/src/config.rs:14`
+- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:40`
+- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:53`
+- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:82`
+- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:90`
+- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:102`
+- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:113`
+- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:122`
+- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:132`
+- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:162`
+- `class` `DetectedRootEntries` - `crates/anvil-core/src/config.rs:196`
+- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:208`
+- `method` `duplication_window` - `crates/anvil-core/src/config.rs:318`
+- `method` `path` - `crates/anvil-core/src/config.rs:323`
+- `method` `load` - `crates/anvil-core/src/config.rs:328`
+- `method` `load_or_default` - `crates/anvil-core/src/config.rs:350`
+- `method` `save` - `crates/anvil-core/src/config.rs:359`
 - `module` `detect` - `crates/anvil-core/src/config/architecture.rs:11`
 - `module` `guidance` - `crates/anvil-core/src/config/architecture.rs:12`
 - `module` `presets` - `crates/anvil-core/src/config/architecture.rs:13`
@@ -93,8 +94,7 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `constant` `RULE_PREFIX` - `crates/anvil-core/src/config/architecture/rules.rs:6`
 - `class` `ArchRule` - `crates/anvil-core/src/config/architecture/rules.rs:10`
 - `class` `ArchRuleKind` - `crates/anvil-core/src/config/architecture/rules.rs:19`
-- `class` `ModuleIsolation` - `crates/anvil-core/src/config/architecture/rules.rs:30`
-- ... and 126 more exported symbols
+- ... and 129 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

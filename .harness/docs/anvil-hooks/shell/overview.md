@@ -4,13 +4,13 @@ title: shell
 description: "Shell command inspection shared by the hook guards: a quote-aware lexer, wrapper expansion, and the rules for destructive, cloud, infrastructure, container, SQL, and secret-file operations."
 status: draft
 generated:
-  by: anvil/0.12.2
-  at: "2026-12-01T22:10:11.740Z"
+  by: anvil/0.12.3
+  at: "2026-12-08T13:55:34.677Z"
 sources:
   - id: shell
     resource: "../../../../crates/anvil-hooks/src/shell/"
     title: crates/anvil-hooks/src/shell/**
-    last_modified: "2026-12-01T16:51:17-04:00"
+    last_modified: "2026-12-01T18:13:01-04:00"
   - id: shell.rs
     resource: "../../../../crates/anvil-hooks/src/shell.rs"
     title: crates/anvil-hooks/src/shell.rs
@@ -18,8 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/shell/**
   - crates/anvil-hooks/src/shell.rs
-x-anvil-synced-commit: 80ef9206a780
-x-anvil-synced-digest: e62a1d89327d291f
+x-anvil-synced-commit: 2e238fae41dc
 ---
 
 # Purpose
@@ -75,7 +74,7 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - `function` `expand` - `crates/anvil-hooks/src/shell/expand.rs:123`
 - `function` `expand_posix` - `crates/anvil-hooks/src/shell/expand.rs:130`
 - `function` `expand_powershell` - `crates/anvil-hooks/src/shell/expand.rs:135`
-- `function` `string_literals` - `crates/anvil-hooks/src/shell/expand.rs:589`
+- `function` `string_literals` - `crates/anvil-hooks/src/shell/expand.rs:594`
 - `class` `Segment` - `crates/anvil-hooks/src/shell/lex.rs:5`
 - `class` `Script` - `crates/anvil-hooks/src/shell/lex.rs:21`
 - `function` `parse` - `crates/anvil-hooks/src/shell/lex.rs:27`

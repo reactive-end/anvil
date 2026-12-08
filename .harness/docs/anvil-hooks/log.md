@@ -1,5 +1,10 @@
 # Bundle history
 
+## 2026-12-08
+
+* **Update**: Refreshed [anvil-hooks/roles_shell](roles_shell/overview.md).
+* **Update**: Refreshed [anvil-hooks/shell](shell/overview.md).
+
 ## 2026-12-01
 
 * **Update**: Refreshed [anvil-hooks/roles](roles/overview.md).
