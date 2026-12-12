@@ -15,6 +15,7 @@ pub mod deps;
 pub mod diff;
 pub mod docs;
 pub mod doctor;
+pub mod eval;
 pub mod graph;
 pub mod grep;
 pub mod guard;
@@ -127,6 +128,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Brief { sub } => brief::execute(&root, sub),
         Command::Pin { sub } => pin::execute(&root, sub),
         Command::Loop { sub } => loops::execute(&root, sub),
+        Command::Eval { sub } => eval::execute(&root, sub),
         Command::Plugin { sub } => plugin::execute(sub),
         Command::Review { sub } => review::execute(&root, sub),
         Command::Sonar { sub } => sonar::execute(&root, sub),

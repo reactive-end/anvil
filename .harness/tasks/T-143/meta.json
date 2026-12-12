@@ -1,0 +1,6 @@
+{
+  "task_id": "T-143",
+  "created_by": "reactive-end",
+  "request": "anvil eval: harness evals per release (guards both ways, injected-context footprint vs baseline) in CI",
+  "created_at": "2026-12-12T23:00:02.820589Z"
+}

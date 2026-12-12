@@ -175,6 +175,19 @@ pub enum BriefSubcmd {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum EvalSubcmd {
+    /// Run the built-in and project cases and measure the injected context against the baseline.
+    Run {
+        /// Save this run's footprint as the new baseline (`.harness/evals/baseline.json`).
+        #[arg(long)]
+        update_baseline: bool,
+        /// Print the report as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
 pub enum LoopSubcmd {
     /// Write `.harness/loops/<NAME>.json`: the goal, the agent, the stop condition and budgets.
     Init {

@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 142,
-  "updated_at": "2026-12-12T22:59:53.796608700Z",
+  "task_count": 143,
+  "updated_at": "2026-12-12T23:02:29.351747100Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2627,7 +2627,7 @@
     {
       "task_id": "T-142",
       "request": "anvil loop: unattended agent loops with stop condition, budgets, kill switch and trace",
-      "status": "in_progress",
+      "status": "done",
       "created_by": "reactive-end",
       "contributors": [
         "reactive-end"
@@ -2635,12 +2635,32 @@
       "branches": [
         "feat/harness-trends-2026"
       ],
-      "summary": "`anvil loop init|run|stop|status|list`: spec in .harness/loops/<name>.json (goal, agent argv with {prompt}, done_when shell check, optional verifier, max iterations/minutes/cost/tokens, same_failure_limit); state, iteration logs, trace.jsonl and report.md in .harness/.state/loops/<name>/; halts on budget, repeated identical failure, no working-tree progress, agent failure or STOP file (exit 2). Reserved for the person in orchestrator mode.",
-      "entry_count": 2,
-      "files_count": 0,
+      "summary": "anvil loop init|run|stop|status|list: unattended agent loops with a shell stop condition, optional verifier, iteration/time/cost/token budgets, stuck and no-progress detection, agent-failure detection, STOP kill switch (kills the agent tree), trace.jsonl, iteration logs and report.md; halts exit 2.",
+      "evidence": "loop_e2e 3 passed (done, stuck, kill switch); anvil-core loops unit tests 2 passed; workspace clippy clean",
+      "entry_count": 3,
+      "files_count": 8,
       "progress_file": ".harness/tasks/T-142/progress.md",
       "created_at": "2026-12-12T22:59:53.042059900Z",
-      "updated_at": "2026-12-12T22:59:53.796608700Z"
+      "updated_at": "2026-12-12T23:00:02.610823900Z"
+    },
+    {
+      "task_id": "T-143",
+      "request": "anvil eval: harness evals per release (guards both ways, injected-context footprint vs baseline) in CI",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "anvil eval run [--update-baseline] [--json]: 14 built-in cases (guards refuse attacks and stay quiet on everyday work, skill shell check) on a fresh scratch repo, project cases from .harness/evals/*.json, and footprint metrics (session start, compact, prompts, MCP tools, CLAUDE.md) against .harness/evals/baseline.json (10% + 256 B tolerance). Anvil's own baseline committed; CI runs it after the tests.",
+      "evidence": "eval_e2e 2 passed; `anvil eval run` on the Anvil repo: 14/14 cases ok, no regression; workspace clippy clean",
+      "entry_count": 3,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-143/progress.md",
+      "created_at": "2026-12-12T23:00:02.820589Z",
+      "updated_at": "2026-12-12T23:02:29.351747100Z"
     }
   ]
 }
