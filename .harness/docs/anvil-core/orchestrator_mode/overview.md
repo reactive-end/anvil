@@ -29,6 +29,7 @@ In orchestrator mode the main agent plans and reviews while executors write; thi
 
 - Reads and writes the mode switch and the delegated scopes.
 - `overlap`: decides whether two delegated scopes can touch the same file (used to refuse a brief that overlaps a running executor).
+- `worktrees`: lists the linked git worktrees of the workspace's repositories from `.git/worktrees/*/gitdir` (no `git` call) and turns scope entries and write targets outside the repository into comparable path keys; `parse_scope_in` accepts an entry strictly inside one of them.
 
 # Public interface
 
@@ -50,6 +51,7 @@ In orchestrator mode the main agent plans and reviews while executors write; thi
 
 - Only the user turns the mode off; agents cannot.
 - Two executors never hold overlapping scopes at the same time.
+- A scope entry is a repository-relative path, or a path strictly inside a linked git worktree (kept as its absolute path key); the repository root, a whole worktree, and any other outside path stay unbounded and refused.
 
 # Dependencies
 

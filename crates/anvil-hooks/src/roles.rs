@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 use anvil_adapters::claude_code::agents::EXECUTOR_AGENT;
 use anvil_adapters::contract::{HookOutcome, InboxMessage, MessageLevel, NormalizedHookInput};
 use anvil_core::orchestrator_mode::{
-    self, Announcement, grant_scope, granted_scope, overlapping_entry, parse_scope, recent_spawns,
+    self, Announcement, grant_scope, granted_scope, overlapping_entry, path_key, recent_spawns,
     record_spawn, scope_allows,
 };
 use serde_json::Value;
 
-use super::executors::{self, brief_scope, subagents_dir};
+use super::executors::{self, brief_scope, scope_of, subagents_dir};
 use super::payload::{
     extract_command_field, extract_rel_file, extract_target_file_path, is_mutating_file_tool,
     is_within_root, resolve_hook_root, strip_tool_namespace,
@@ -117,7 +117,7 @@ fn check_delegation(root: &Path, input: &NormalizedHookInput) -> Option<HookOutc
     let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
     let dir = subagents_dir(input.transcript_path.as_deref(), input.session_id.as_deref());
     if tool == "SendMessage" {
-        let Ok(paths) = parse_scope(text("message")) else {
+        let Ok(paths) = scope_of(root, text("message")) else {
             return None;
         };
         if let Some(clash) = dir
@@ -133,7 +133,7 @@ fn check_delegation(root: &Path, input: &NormalizedHookInput) -> Option<HookOutc
     if !matches!(tool, "Agent" | "Task") || !is_executor {
         return None;
     }
-    let paths = match parse_scope(text("prompt")) {
+    let paths = match scope_of(root, text("prompt")) {
         Ok(paths) => paths,
         Err(err) => {
             return Some(HookOutcome::deny(format!(
@@ -227,9 +227,13 @@ fn check_executor_scope(
         if !is_within_root(root, &abs) && is_scratch_path(&abs.to_string_lossy()) {
             return None;
         }
+        if !is_within_root(root, &abs) {
+            // A file in a linked git worktree is allowed by a scope entry naming it absolutely.
+            let key = path_key(&abs);
+            return (!scope_allows(scope, &key)).then(|| out_of_scope(&key, scope));
+        }
         let rel = extract_rel_file(root, input.tool_input.as_ref()).unwrap_or_default();
-        return (!is_within_root(root, &abs) || !scope_allows(scope, &rel))
-            .then(|| out_of_scope(&rel, scope));
+        return (!scope_allows(scope, &rel)).then(|| out_of_scope(&rel, scope));
     }
     let (_, cmd) = extract_command_field(input.tool_input.as_ref())?;
     if let Some(reason) = roles_shell::why_not_executor(cmd) {
@@ -239,7 +243,9 @@ fn check_executor_scope(
     written_paths(cmd).into_iter().find_map(|raw| {
         let abs = clean(&cwd.join(&raw));
         if !is_within_root(root, &abs) {
-            return (!is_scratch_path(&abs.to_string_lossy())).then(|| out_of_scope(&raw, scope));
+            let key = path_key(&abs);
+            let allowed = is_scratch_path(&abs.to_string_lossy()) || scope_allows(scope, &key);
+            return (!allowed).then(|| out_of_scope(&raw, scope));
         }
         let path_input = serde_json::json!({ "file_path": abs.to_string_lossy() });
         let rel = extract_rel_file(root, Some(&path_input)).unwrap_or_default();
@@ -254,7 +260,7 @@ fn check_executor_scope(
 fn executor_scope(root: &Path, input: &NormalizedHookInput) -> Vec<String> {
     let dir = subagents_dir(input.transcript_path.as_deref(), input.session_id.as_deref());
     dir.zip(input.agent_id.as_deref())
-        .and_then(|(dir, agent)| brief_scope(&dir, agent))
+        .and_then(|(dir, agent)| brief_scope(&dir, agent, root))
         .unwrap_or_else(|| granted_scope(root, input.session_id.as_deref().unwrap_or("default")))
 }
 
@@ -275,7 +281,7 @@ fn find_clash(
             e.running && !target.is_some_and(|t| t == e.agent_id || e.name.as_deref() == Some(t))
         })
         .filter_map(|e| {
-            Some((format!("executor `{}`", e.agent_id), brief_scope(dir, &e.agent_id)?))
+            Some((format!("executor `{}`", e.agent_id), brief_scope(dir, &e.agent_id, root)?))
         });
     let starting = recent_spawns(root, session).into_iter().filter(|(id, _)| {
         Some(id.as_str()) != call && !known.iter().any(|e| e.tool_use_id.as_deref() == Some(id))

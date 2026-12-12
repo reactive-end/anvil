@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9NNGMHSM50MNMEJKJPSG6W1",
+  "task_id": "T-135",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/issues-29-31",
+  "summary": "parse_scope rejects absolute paths and `..`, so a SCOPE naming files in a sibling git worktree (../wt/<branch>/...) of the repo or a subrepo is refused, and executor writes there are outside the root. Accept paths inside `git worktree list` entries and check writes there against them.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-core orchestrator_mode -p anvil-hooks roles",
+  "timestamp": "2026-12-12T17:41:20.099939900Z"
+}

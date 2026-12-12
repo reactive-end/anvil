@@ -53,7 +53,7 @@ Orchestrator mode only works if the roles hold; this module decides, for each to
 
 # Invariants
 
-- An executor never writes outside its `SCOPE:` paths, and never commits or manages tasks.
+- An executor never writes outside its `SCOPE:` paths, and never commits or manages tasks. A write outside the repository is allowed only into a linked git worktree file or folder its scope names (or a scratch path); the worktrees are looked up only when a brief names such a path.
 - A write the command text cannot show (an unexpanded variable, a program writing on its own) is not checked statically; the review catches it.
 
 # Dependencies
