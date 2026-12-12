@@ -328,6 +328,15 @@ fn mem_save_schema() -> Value {
                 "related_files": { "type": "array", "items": { "type": "string" } },
                 "related_symbols": { "type": "array", "items": { "type": "string" } },
                 "ttl_seconds": { "type": "integer" },
+                "quotes": {
+                    "type": "array",
+                    "description": "Exact lines of source the memory rests on ({file, text}); the memory is reported stale once a quoted text is no longer in its file. Quote what you saw, not a paraphrase.",
+                    "items": {
+                        "type": "object",
+                        "properties": { "file": { "type": "string" }, "text": { "type": "string" } },
+                        "required": ["file", "text"]
+                    }
+                },
                 "scope": { "type": "string", "enum": ["repo", "global"], "default": "repo" }
             },
             "required": ["kind", "title", "what", "why", "where", "learned"]

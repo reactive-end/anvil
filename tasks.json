@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 140,
-  "updated_at": "2026-12-12T22:46:44.809240800Z",
+  "task_count": 141,
+  "updated_at": "2026-12-12T22:55:09.706053400Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2604,6 +2604,24 @@
       "progress_file": ".harness/tasks/T-140/progress.md",
       "created_at": "2026-12-12T22:45:31.257091200Z",
       "updated_at": "2026-12-12T22:46:44.809240800Z"
+    },
+    {
+      "task_id": "T-141",
+      "request": "Memory resists poisoning and compaction: source quotes, tombstones, pins re-injected after compaction",
+      "status": "in_progress",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "mem_save/`mem save --quote FILE::TEXT` store source quotes (schema v4 column, chunk field); a read reports the memory stale once a quoted text leaves its file. Forget leaves a tombstone (.harness/memory/tombstones.jsonl) applied on every sync so other clones' copies do not resurrect. `anvil pin add|list|remove` constraints come back at every SessionStart; after a compaction the modes in force and working rules are re-stated.",
+      "entry_count": 2,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-141/progress.md",
+      "created_at": "2026-12-12T22:55:08.420963600Z",
+      "updated_at": "2026-12-12T22:55:09.706053400Z"
     }
   ]
 }

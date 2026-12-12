@@ -43,6 +43,12 @@ fn handle_save(server: &mut McpServer, args: &Value) -> Result<Value> {
         related_files,
         related_symbols,
         ttl_seconds: args.get("ttl_seconds").and_then(Value::as_i64),
+        quotes: args
+            .get("quotes")
+            .map(|q| serde_json::from_value(q.clone()))
+            .transpose()
+            .context("`quotes` must be an array of { file, text }")?
+            .unwrap_or_default(),
     };
 
     let global = match optional_str(args, "scope").map(str::to_ascii_lowercase).as_deref() {

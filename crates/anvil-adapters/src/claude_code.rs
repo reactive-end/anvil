@@ -77,6 +77,7 @@ pub fn parse_input(raw_json: &str, event_hint: Option<HookEvent>) -> Result<Norm
 
     let tool_output = tool_outcome(event, raw.tool_name.as_deref(), raw.tool_response, raw.error);
     let interrupted = event == HookEvent::Interrupt;
+    let session_source = raw.source.clone().filter(|_| event == HookEvent::SessionStart);
     let details = HookDetails {
         model: raw.model.as_ref().and_then(model_name),
         context_window_size: raw
@@ -88,6 +89,7 @@ pub fn parse_input(raw_json: &str, event_hint: Option<HookEvent>) -> Result<Norm
         skill_source: raw.command_source,
         interrupt_source: raw.source.filter(|_| interrupted),
         interrupt_reason: raw.reason.filter(|_| interrupted),
+        session_source,
     };
     Ok(NormalizedHookInput {
         adapter: AdapterKind::ClaudeCode,

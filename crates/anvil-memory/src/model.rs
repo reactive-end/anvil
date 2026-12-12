@@ -66,6 +66,17 @@ impl FromStr for MemoryKind {
     }
 }
 
+/// A verbatim line of source a memory rests on. While the text is still in the file the memory
+/// can be trusted; once it is gone the memory is reported stale, so a wrong or poisoned memory
+/// cannot outlive the code it claims to describe.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SourceQuote {
+    /// Repository-relative path.
+    pub file: String,
+    /// The exact text, as it appears in the file (whitespace runs may differ).
+    pub text: String,
+}
+
 /// Caller-supplied payload for saving or upserting a memory observation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ObservationInput {
@@ -84,6 +95,9 @@ pub struct ObservationInput {
     pub related_symbols: Vec<String>,
     #[serde(default)]
     pub ttl_seconds: Option<i64>,
+    /// Lines of source the memory rests on; checked whenever it is read.
+    #[serde(default)]
+    pub quotes: Vec<SourceQuote>,
 }
 
 impl ObservationInput {
@@ -107,6 +121,7 @@ impl ObservationInput {
             related_files: Vec::new(),
             related_symbols: Vec::new(),
             ttl_seconds: None,
+            quotes: Vec::new(),
         }
     }
 }
@@ -133,6 +148,9 @@ pub struct Observation {
     pub expires_at: Option<i64>,
     #[serde(default, skip_serializing_if = "MemoryScope::is_repo")]
     pub scope: MemoryScope,
+    /// Lines of source the memory rests on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quotes: Vec<SourceQuote>,
 }
 
 /// Compact search result for token-efficient progressive disclosure.
@@ -183,6 +201,8 @@ pub struct MemoryChunkRecord {
     pub updated_at: i64,
     #[serde(default)]
     pub expires_at: Option<i64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quotes: Vec<SourceQuote>,
 }
 
 /// Summary of a Git chunk synchronization pass into SQLite.

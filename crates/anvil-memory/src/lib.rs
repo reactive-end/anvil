@@ -3,11 +3,13 @@
 pub mod chunks;
 pub mod model;
 pub mod query;
+pub mod quotes;
 pub mod redactor;
 pub mod schema;
 mod scoped;
 pub mod staleness;
 pub mod store;
+pub mod tombstones;
 
 use std::path::{Path, PathBuf};
 
@@ -18,7 +20,7 @@ use rusqlite::TransactionBehavior;
 
 pub use model::{
     MemoryChunkRecord, MemoryKind, MemoryScope, Observation, ObservationInput, SearchHit,
-    StalenessUpdate, SyncStats, TimelineEntry,
+    SourceQuote, StalenessUpdate, SyncStats, TimelineEntry,
 };
 use model::{derive_topic_key, normalize_rel_path};
 pub use scoped::{global_memory_dir, merge_hits};
@@ -33,6 +35,9 @@ pub struct MemoryEngine {
     author: String,
     last_sync: SyncStats,
     scope: MemoryScope,
+    /// The repository whose files source quotes name; `None` when the chunks do not live in a
+    /// repository's `.harness/memory/chunks`.
+    project_root: Option<PathBuf>,
 }
 
 impl MemoryEngine {
@@ -68,12 +73,17 @@ impl MemoryEngine {
         author: impl Into<String>,
     ) -> Result<Self> {
         let store = MemoryStore::open(db_path)?;
+        let project_root = chunks_dir
+            .ends_with(".harness/memory/chunks")
+            .then(|| chunks_dir.ancestors().nth(3).map(Path::to_path_buf))
+            .flatten();
         Ok(Self {
             store,
             chunks_dir: chunks_dir.to_path_buf(),
             author: author.into(),
             last_sync: SyncStats::default(),
             scope: MemoryScope::Repo,
+            project_root,
         })
     }
 
@@ -189,6 +199,12 @@ impl MemoryEngine {
             created_at,
             updated_at,
             expires_at,
+            quotes: clean
+                .quotes
+                .into_iter()
+                .map(|q| SourceQuote { file: normalize_rel_path(&q.file), text: q.text })
+                .filter(|q| !q.file.is_empty() && !q.text.trim().is_empty())
+                .collect(),
         })
     }
 
@@ -240,8 +256,17 @@ impl MemoryEngine {
         Ok(self.tag_hits(query::linked_to_symbol(self.store.conn(), symbol, limit, now_ms)?))
     }
 
+    /// Marks the observation with this engine's scope and, when its source quotes no longer hold,
+    /// as stale with the reason.
     fn tag(&self, mut observation: Observation) -> Observation {
         observation.scope = self.scope;
+        if self.scope == MemoryScope::Repo
+            && let Some(root) = &self.project_root
+            && let Some(reason) = quotes::broken_quote(root, &observation.quotes)
+        {
+            observation.freshness = anvil_core::traits::FreshnessState::Stale;
+            observation.freshness_reason = Some(reason);
+        }
         observation
     }
 
@@ -255,6 +280,23 @@ impl MemoryEngine {
     /// Deletes the observation with this id or topic key from SQLite and from every chunk file.
     /// Git history still holds the old chunks; rewrite history to remove a leaked secret there.
     pub fn forget(&mut self, id_or_topic: &str) -> Result<usize> {
+        self.forget_with_reason(id_or_topic, "forgotten")
+    }
+
+    /// Like [`MemoryEngine::forget`], leaving a tombstone with `reason` so other clones drop their
+    /// copy on their next sync instead of bringing the memory back.
+    pub fn forget_with_reason(&mut self, id_or_topic: &str, reason: &str) -> Result<usize> {
+        let mut keys = vec![id_or_topic.to_owned()];
+        if let Some(obs) = self.get(id_or_topic)?.or(self.get_by_topic(id_or_topic)?) {
+            keys = vec![obs.id, obs.topic_key];
+        }
+        tombstones::append(
+            &self.chunks_dir,
+            &keys,
+            reason,
+            &self.author,
+            Utc::now().timestamp_millis(),
+        )?;
         let removed = chunks::forget_records(&self.chunks_dir, id_or_topic)?;
         let deleted = self
             .store
@@ -267,6 +309,10 @@ impl MemoryEngine {
     /// Re-syncs any newly arrived Git chunks into SQLite idempotently.
     pub fn sync(&mut self) -> Result<SyncStats> {
         let stats = chunks::sync_chunks(&self.chunks_dir, &mut self.store)?;
+        let tombs = tombstones::load(&self.chunks_dir);
+        if !tombs.is_empty() {
+            tombstones::apply(self.store.conn(), &tombs)?;
+        }
         self.last_sync = stats;
         Ok(stats)
     }

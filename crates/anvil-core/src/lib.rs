@@ -14,6 +14,7 @@ pub mod git;
 pub mod issue_report;
 pub mod locale;
 pub mod orchestrator_mode;
+pub mod pins;
 pub mod proc_util;
 pub mod ratchet;
 pub mod review_gate;

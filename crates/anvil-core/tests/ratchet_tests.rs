@@ -291,7 +291,8 @@ fn promoted_rules_keep_why_they_exist_how_to_fix_and_when_to_review() -> Result<
     let review_after = rule.review_after.expect("review date");
     assert!(review_after > rule.promoted_at + chrono::Duration::days(170));
 
-    let findings = evaluate_promoted_rules(std::slice::from_ref(&rule), "src/a.ts", "console.log(1);\n");
+    let findings =
+        evaluate_promoted_rules(std::slice::from_ref(&rule), "src/a.ts", "console.log(1);\n");
     let suggestion = findings[0].suggestion.as_deref().unwrap_or("");
     assert!(suggestion.starts_with("Fix: use the project logger"), "{suggestion}");
 

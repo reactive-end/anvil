@@ -175,6 +175,25 @@ pub enum BriefSubcmd {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum PinSubcmd {
+    /// Pin a constraint for this repository (for example "do not touch the billing module").
+    Add {
+        /// The constraint, in the person's words.
+        #[arg(required = true, num_args = 1..)]
+        text: Vec<String>,
+    },
+    /// List the pins, numbered.
+    List,
+    /// Remove pin `N`, or every pin with `--all`.
+    Remove {
+        #[arg(required_unless_present = "all")]
+        n: Option<usize>,
+        #[arg(long)]
+        all: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
 pub enum OrchestratorSubcmd {
     /// Choose both models and efforts (interactive without flags) and generate the agents.
     Setup {

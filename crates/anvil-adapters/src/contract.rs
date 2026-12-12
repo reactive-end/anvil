@@ -131,6 +131,9 @@ pub struct HookDetails {
     /// Why it stopped: `stop`, `permission_denied`, `rewind` or `other`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub interrupt_reason: Option<String>,
+    /// How a session started: `startup`, `resume`, `clear` or `compact`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_source: Option<String>,
 }
 
 /// Severity level for messages queued in `.harness/.state/inbox.json` or injected into context.

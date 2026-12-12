@@ -11,7 +11,7 @@ use crate::ui::PLAIN_ANVIL_BANNER;
 use subcmds::{
     AgySubcmd, ArchitectureSubcmd, BriefSubcmd, CheckpointSubcmd, CircuitSubcmd, CodeSubcmd,
     ContextSubcmd, DaemonSubcmd, DbSubcmd, DocsSubcmd, GraphSubcmd, GuardSubcmd, IssueSubcmd,
-    MemSubcmd, OrchestratorSubcmd, PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd,
+    MemSubcmd, OrchestratorSubcmd, PinSubcmd, PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd,
     RatchetSubcmd, ReviewSubcmd, SafeModeSubcmd, SonarSubcmd, SpecSubcmd, TasksSubcmd, UpdateArgs,
     WorktreeSubcmd,
 };
@@ -323,6 +323,11 @@ pub enum Command {
     Brief {
         #[command(subcommand)]
         sub: BriefSubcmd,
+    },
+    /// Constraints the person pins for this repository; every new or compacted session hears them again.
+    Pin {
+        #[command(subcommand)]
+        sub: PinSubcmd,
     },
     /// Record and list review findings that surfaced after `anvil check` was green.
     Review {

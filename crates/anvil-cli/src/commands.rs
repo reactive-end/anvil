@@ -25,6 +25,7 @@ pub mod issue;
 pub mod mcp;
 pub mod mem;
 pub mod orchestrator;
+pub mod pin;
 pub mod plugin;
 pub mod prereqs;
 pub mod prompt;
@@ -123,6 +124,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Orchestrator { sub } => orchestrator::execute(&root, sub),
         Command::SafeMode { sub } => safe_mode::execute(&root, sub),
         Command::Brief { sub } => brief::execute(&root, sub),
+        Command::Pin { sub } => pin::execute(&root, sub),
         Command::Plugin { sub } => plugin::execute(sub),
         Command::Review { sub } => review::execute(&root, sub),
         Command::Sonar { sub } => sonar::execute(&root, sub),

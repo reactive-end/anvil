@@ -238,3 +238,27 @@ fn doctor_security_reports_the_ten_mechanisms_and_no_probe_gets_past_the_guard()
     let out = repo.run(&["doctor", "--security", "--json"], None);
     assert_eq!(out.status.code(), Some(1), "an allow pattern opens a blind spot");
 }
+
+#[test]
+fn pins_and_the_working_rules_come_back_after_a_compaction() {
+    let repo = Repo::new();
+    repo.ok(&["pin", "add", "do", "not", "touch", "the", "billing", "module"]);
+    assert!(repo.ok(&["pin", "list"]).contains("1. do not touch the billing module"));
+
+    let startup =
+        repo.hook("SessionStart", json!({ "hook_event_name": "SessionStart", "source": "startup" }));
+    let text = startup.to_string();
+    assert!(text.contains("do not touch the billing module"), "{text}");
+    assert!(!text.contains("was compacted"), "{text}");
+
+    let compact =
+        repo.hook("SessionStart", json!({ "hook_event_name": "SessionStart", "source": "compact" }));
+    let text = compact.to_string();
+    assert!(text.contains("do not touch the billing module"), "{text}");
+    assert!(text.contains("was compacted") && text.contains("one task at a time"), "{text}");
+
+    repo.ok(&["pin", "remove", "--all"]);
+    let after =
+        repo.hook("SessionStart", json!({ "hook_event_name": "SessionStart", "source": "startup" }));
+    assert!(!after.to_string().contains("billing"));
+}

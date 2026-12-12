@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M9P7F84JE5F9CN8DFEF9E0E8",
+  "task_id": "T-141",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/harness-trends-2026",
+  "summary": "Started task: Memory resists poisoning and compaction: source quotes, tombstones, pins re-injected after compaction",
+  "files_touched": [],
+  "timestamp": "2026-12-12T22:55:08.981082300Z"
+}

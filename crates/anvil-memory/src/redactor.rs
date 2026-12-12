@@ -155,7 +155,17 @@ pub fn redact_input(input: &ObservationInput) -> ObservationInput {
         related_files: input.related_files.clone(),
         related_symbols: input.related_symbols.clone(),
         ttl_seconds: input.ttl_seconds,
+        quotes: redact_quotes(&input.quotes),
     }
+}
+
+/// Redacts the quoted text; a quote that held a secret then no longer matches its file and the
+/// memory reads as stale, which is the right outcome for it.
+fn redact_quotes(quotes: &[crate::model::SourceQuote]) -> Vec<crate::model::SourceQuote> {
+    quotes
+        .iter()
+        .map(|q| crate::model::SourceQuote { file: q.file.clone(), text: redact_text(&q.text) })
+        .collect()
 }
 
 /// Redacts all free-text fields in a `MemoryChunkRecord` before ingestion.
@@ -175,5 +185,6 @@ pub fn redact_record(record: &MemoryChunkRecord) -> MemoryChunkRecord {
         created_at: record.created_at,
         updated_at: record.updated_at,
         expires_at: record.expires_at,
+        quotes: redact_quotes(&record.quotes),
     }
 }

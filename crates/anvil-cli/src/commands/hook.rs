@@ -193,9 +193,12 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
     }
     let mut user_tip = None;
     let mut outcome = match event {
-        HookEvent::SessionStart => {
-            handle_session_start(&effective_root, &config, input.session_id.as_deref())
-        }
+        HookEvent::SessionStart => handle_session_start(
+            &effective_root,
+            &config,
+            input.session_id.as_deref(),
+            input.details.session_source.as_deref(),
+        ),
         HookEvent::UserPromptSubmit | HookEvent::PreInvocation => {
             if effective_root.join(".harness").is_dir() {
                 let (outcome, tip) =
