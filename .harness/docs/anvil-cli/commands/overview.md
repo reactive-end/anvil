@@ -4,13 +4,13 @@ title: commands
 description: "One module per `anvil` subcommand plus the hook entry points: thin wiring from parsed arguments to the domain crates."
 status: draft
 generated:
-  by: anvil/0.12.3
-  at: "2026-12-08T13:55:33.876Z"
+  by: anvil/0.13.1
+  at: "2026-12-12T17:46:50.317Z"
 sources:
   - id: commands
     resource: "../../../../crates/anvil-cli/src/commands/"
     title: crates/anvil-cli/src/commands/**
-    last_modified: "2026-12-08T09:55:28-04:00"
+    last_modified: "2026-12-12T13:41:09-04:00"
   - id: commands.rs
     resource: "../../../../crates/anvil-cli/src/commands.rs"
     title: crates/anvil-cli/src/commands.rs
@@ -18,7 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: 2e238fae41dc
+x-anvil-synced-commit: 6e13129064b0
 ---
 
 # Purpose
@@ -82,6 +82,7 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `method` `with_message` - `crates/anvil-cli/src/commands.rs:66`
 - `function` `dispatch` - `crates/anvil-cli/src/commands.rs:83`
 - `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:153`
+- `function` `print_switch` - `crates/anvil-cli/src/commands.rs:170`
 - `function` `execute` - `crates/anvil-cli/src/commands/agy.rs:20`
 - `typealias` `Snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:13`
 - `function` `snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:16`
@@ -94,8 +95,7 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `function` `available_families` - `crates/anvil-cli/src/commands/agy/models.rs:56`
 - `function` `print` - `crates/anvil-cli/src/commands/agy/models.rs:61`
 - `class` `RunArgs` - `crates/anvil-cli/src/commands/agy/run.rs:39`
-- `function` `execute` - `crates/anvil-cli/src/commands/agy/run.rs:75`
-- ... and 306 more exported symbols
+- ... and 307 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants
