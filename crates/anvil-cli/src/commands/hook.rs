@@ -228,21 +228,32 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
     let rendered = with_user_tip(rendered, event, adapter, user_tip.as_deref());
     println!("{}", serde_json::to_string(&rendered)?);
 
-    if effective_root.join(".harness").is_dir() {
-        let elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-        let _ = record_event(&effective_root, StatsEvent::HookCall { elapsed_ms });
-        if outcome.block_stop {
-            let _ = record_event(&effective_root, StatsEvent::StopBlocked);
-        } else if event == HookEvent::Stop
-            && let Some(model) = input.details.model.clone()
-        {
-            let _ = record_event(&effective_root, StatsEvent::TurnEnded { model });
-        }
-        if outcome.action == PermissionAction::Ask {
-            let _ = record_event(&effective_root, StatsEvent::SecurityPrompt);
-        }
-    }
+    record_hook_stats(&effective_root, &input, &outcome, started);
     Ok(())
+}
+
+/// Telemetry of one hook run: its latency, a blocked stop or a finished turn, a security prompt.
+fn record_hook_stats(
+    root: &Path,
+    input: &NormalizedHookInput,
+    outcome: &HookOutcome,
+    started: Instant,
+) {
+    if !root.join(".harness").is_dir() {
+        return;
+    }
+    let elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    let _ = record_event(root, StatsEvent::HookCall { elapsed_ms });
+    if outcome.block_stop {
+        let _ = record_event(root, StatsEvent::StopBlocked);
+    } else if input.event == HookEvent::Stop
+        && let Some(model) = input.details.model.clone()
+    {
+        let _ = record_event(root, StatsEvent::TurnEnded { model });
+    }
+    if outcome.action == PermissionAction::Ask {
+        let _ = record_event(root, StatsEvent::SecurityPrompt);
+    }
 }
 
 /// Where the text of the prompt that began the current turn is kept, to tell an Antigravity
