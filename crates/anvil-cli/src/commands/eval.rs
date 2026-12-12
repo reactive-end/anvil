@@ -88,8 +88,7 @@ impl Scratch {
         }
         std::fs::create_dir_all(scratch.root().join("src"))?;
         std::fs::write(scratch.root().join("src/main.rs"), "fn main() {}\n")?;
-        let exe = std::env::current_exe().context("cannot locate the anvil binary")?;
-        let init = Command::new(exe)
+        let init = cases::anvil_command()?
             .args(["init", "--adapter", "claude", "--sonar", "no", "--architecture", "none"])
             .current_dir(scratch.root())
             .env("ANVIL_HOME", scratch.home())

@@ -163,10 +163,26 @@ pub fn run(root: &Path, home: Option<&Path>, case: &Case) -> Result<CaseResult> 
     Ok(CaseResult { name: case.name.clone(), passed, decision, detail, elapsed_ms })
 }
 
+/// An `anvil` command running this binary, with its folder first on `PATH`: the hooks and
+/// prerequisites of the scratch repository then find the build under test, wherever it lives
+/// (`cargo run` in CI puts no `anvil` on `PATH`, and a missing one would add a readiness notice
+/// that only that machine sees).
+pub fn anvil_command() -> Result<Command> {
+    let exe = std::env::current_exe().context("cannot locate the anvil binary")?;
+    let mut cmd = Command::new(&exe);
+    if let Some(dir) = exe.parent() {
+        let rest = std::env::var_os("PATH").unwrap_or_default();
+        let paths = std::iter::once(dir.to_path_buf()).chain(std::env::split_paths(&rest));
+        if let Ok(joined) = std::env::join_paths(paths) {
+            cmd.env("PATH", joined);
+        }
+    }
+    Ok(cmd)
+}
+
 /// What a hook printed for `payload`.
 pub fn hook_output(root: &Path, home: Option<&Path>, event: &str, payload: &str) -> Result<String> {
-    let exe = std::env::current_exe().context("cannot locate the anvil binary")?;
-    let mut cmd = Command::new(exe);
+    let mut cmd = anvil_command()?;
     cmd.arg("--root")
         .arg(root)
         .args(["hook", event, "--adapter", "claude"])
