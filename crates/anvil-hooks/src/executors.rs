@@ -9,7 +9,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anvil_adapters::claude_code::agents::EXECUTOR_AGENT;
-use anvil_core::orchestrator_mode::parse_scope;
+use anvil_adapters::sync::discover_umbrella_subrepos;
+use anvil_core::orchestrator_mode::{linked_worktrees, parse_scope, parse_scope_in};
+use anyhow::Result;
 use serde_json::Value;
 
 /// An `anvil-executor` subagent of the session.
@@ -36,9 +38,22 @@ pub fn subagents_dir(transcript_path: Option<&str>, session_id: Option<&str>) ->
 }
 
 /// The scope of the latest brief the orchestrator sent `agent_id`, if its transcript has one.
-pub fn brief_scope(dir: &Path, agent_id: &str) -> Option<Vec<String>> {
+pub fn brief_scope(dir: &Path, agent_id: &str, root: &Path) -> Option<Vec<String>> {
     let raw = fs::read_to_string(dir.join(format!("agent-{agent_id}.jsonl"))).ok()?;
-    raw.lines().rev().filter_map(brief_text).find_map(|text| parse_scope(&text).ok())
+    raw.lines().rev().filter_map(brief_text).find_map(|text| scope_of(root, &text).ok())
+}
+
+/// A brief's scope. A path outside the repository counts when it lies inside a linked git worktree
+/// of the repository or of one of its subrepositories; those are looked up only for such a path.
+pub fn scope_of(root: &Path, brief: &str) -> Result<Vec<String>> {
+    parse_scope(brief).or_else(|_| parse_scope_in(brief, root, &workspace_worktrees(root)))
+}
+
+/// The linked git worktrees of the repository at `root` and of its subrepositories.
+fn workspace_worktrees(root: &Path) -> Vec<PathBuf> {
+    let mut repos = vec![root.to_path_buf()];
+    repos.extend(discover_umbrella_subrepos(root).into_iter().map(|sub| sub.abs_path));
+    linked_worktrees(&repos)
 }
 
 /// Whether an executor of the session is still working.
@@ -100,10 +115,10 @@ mod tests {
         ];
         fs::write(dir.path().join("agent-x1.jsonl"), lines.join("\n")).unwrap();
         assert_eq!(
-            brief_scope(dir.path(), "x1"),
+            brief_scope(dir.path(), "x1", dir.path()),
             Some(vec!["src/b".to_owned(), "tests/b.rs".to_owned()])
         );
-        assert_eq!(brief_scope(dir.path(), "missing"), None);
+        assert_eq!(brief_scope(dir.path(), "missing", dir.path()), None);
     }
 
     #[test]

@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M9NNGMDT5QC1HT9DJYJQMGR4",
+  "task_id": "T-135",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/issues-29-31",
+  "summary": "Started task: Fix #31: orchestrator scopes accept paths inside git worktrees of the workspace repos",
+  "files_touched": [],
+  "timestamp": "2026-12-12T17:41:19.971590600Z"
+}

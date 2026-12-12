@@ -65,3 +65,23 @@ fn an_agy_executor_may_not_commit_or_write_outside_its_scope_from_the_shell() {
     assert!(denies(check_agy_executor(root, &stray, &scope)));
     assert!(check_agy_executor(root, &read, &scope).is_none());
 }
+
+#[test]
+fn an_executor_may_write_in_the_linked_worktree_its_brief_names() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let root = dir.path().join("repo");
+    let tree = dir.path().join("wt").join("feat");
+    let meta = root.join(".git").join("worktrees").join("feat");
+    std::fs::create_dir_all(&meta).expect("meta");
+    std::fs::create_dir_all(tree.join("src")).expect("tree");
+    std::fs::write(meta.join("gitdir"), tree.join(".git").to_string_lossy().as_bytes())
+        .expect("gitdir");
+    let scope = scope_of(&root, "Fix the parser.\nSCOPE: ../wt/feat/src").expect("scope");
+    let inside = agy_input(
+        "write_to_file",
+        json!({ "TargetFile": tree.join("src").join("a.py").to_string_lossy() }),
+    );
+    assert!(check_agy_executor(&root, &inside, &scope).is_none());
+    assert!(!scope_allows(&scope, &path_key(&tree.join("README.md"))));
+    assert!(scope_of(&root, "SCOPE: ../elsewhere/a.py").is_err());
+}

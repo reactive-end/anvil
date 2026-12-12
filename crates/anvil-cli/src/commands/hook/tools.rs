@@ -42,7 +42,7 @@ fn circuit_open_outcome(
                 }
                 let tool = input.tool_name.as_deref().unwrap_or("tool");
                 return Some(HookOutcome::deny(format!(
-                    "Circuit Breaker OPEN ({} identical failures) — blocked `{tool}`. Inspect with Read, `search`, the graph tools, or `git status|diff|log`; ask the user (AskUserQuestion), mark the task blocked (`task_update`), or report an Anvil defect (`issue_report`). Run `anvil circuit reset` after fixing.",
+                    "Circuit Breaker OPEN ({} identical failures) — blocked `{tool}`. Inspect with Read, `search`, the graph tools, or `git status|diff|log`; ask the user (AskUserQuestion), mark the task blocked (`task_update`), or report an Anvil defect (`issue_report`). `anvil circuit status` shows the failures; `anvil circuit reset` asks the user before it reopens work.",
                     st.consecutive_failures
                 )));
             }

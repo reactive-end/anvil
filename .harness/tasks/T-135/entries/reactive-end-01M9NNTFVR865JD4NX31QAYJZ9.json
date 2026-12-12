@@ -1,0 +1,17 @@
+{
+  "entry_id": "01M9NNTFVR865JD4NX31QAYJZ9",
+  "task_id": "T-135",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/issues-29-31",
+  "summary": "Fixed #31: orchestrator briefs may scope files or folders strictly inside a linked git worktree of the repository or a subrepository (absolute or `../` paths), read from .git/worktrees/*/gitdir; executor writes outside the repository are allowed only into those scoped worktree paths. Whole worktrees and other outside paths stay refused.",
+  "evidence": "cargo test -p anvil-core orchestrator_mode 13 pass; cargo test -p anvil-hooks 95 pass; orchestrator_usability/parallel_executors/runner e2e 7 pass; clippy -D warnings pass; anvil check --tier 0 pass",
+  "files_touched": [
+    "crates/anvil-core/src/orchestrator_mode.rs",
+    "crates/anvil-core/src/orchestrator_mode/worktrees.rs",
+    "crates/anvil-hooks/src/executors.rs",
+    "crates/anvil-hooks/src/roles.rs",
+    "crates/anvil-hooks/src/roles/tests.rs"
+  ],
+  "timestamp": "2026-12-12T17:46:42.978816400Z"
+}

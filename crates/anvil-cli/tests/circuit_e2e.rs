@@ -170,3 +170,53 @@ fn empty_stderr_with_distinct_stdout_does_not_false_trip_circuit_breaker() {
         pre_tool_decision(root, "edit_file", json!({ "TargetFile": "src/core.ts" }));
     assert_eq!(edit_dec, json!("none"));
 }
+
+/// What Claude Code sends when a shell call fails: the failure text in `error`, no `tool_response`.
+fn claude_failure(root: &Path, command: &str, error: &str) {
+    let payload = json!({
+        "hook_event_name": "PostToolUseFailure",
+        "session_id": "s",
+        "cwd": root.to_string_lossy(),
+        "tool_name": "PowerShell",
+        "tool_input": { "command": command },
+        "error": error,
+    });
+    assert_ok(
+        &run_anvil_stdin(
+            root,
+            &["hook", "PostToolUseFailure", "--adapter", "claude"],
+            &payload.to_string(),
+        ),
+        "post tool use failure",
+    );
+}
+
+#[test]
+fn different_claude_failures_do_not_trip_the_breaker_and_reset_runs_after_a_cd() {
+    let repo = setup_git_ts_repo();
+    let root = repo.path();
+    assert_ok(&run_anvil(root, &["init"]), "init");
+
+    for error in [
+        "Exit code 1\nUnable to establish loopback connection",
+        "Exit code 1\ne: Main.kt: Expecting ')'",
+        "Exit code 1\nERROR: R8: Type a.b is defined multiple times",
+    ] {
+        claude_failure(root, "./gradlew assembleDebug", error);
+    }
+    let (edit_dec, _) = pre_tool_decision(root, "Edit", json!({ "file_path": "src/core.ts" }));
+    assert_eq!(edit_dec, json!("none"), "three different failures are not identical");
+
+    for _ in 0..3 {
+        claude_failure(root, "./gradlew assembleDebug", "Exit code 1\nsame failure");
+    }
+    let (edit_dec, edit_reason) =
+        pre_tool_decision(root, "Edit", json!({ "file_path": "src/core.ts" }));
+    assert_eq!(edit_dec, json!("deny"));
+    assert!(edit_reason.contains("`anvil circuit reset` asks the user"), "{edit_reason}");
+
+    let cd_status = json!({ "command": "cd \"/c/repo\" && anvil circuit status 2>&1" });
+    assert_eq!(pre_tool_decision(root, "Bash", cd_status).0, json!("none"));
+    let cd_reset = json!({ "command": "Set-Location C:\\repo; anvil circuit reset" });
+    assert_eq!(pre_tool_decision(root, "PowerShell", cd_reset).0, json!("ask"));
+}

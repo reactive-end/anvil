@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 133,
-  "updated_at": "2026-12-08T14:55:38.560398800Z",
+  "task_count": 135,
+  "updated_at": "2026-12-12T17:46:42.978816400Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2471,6 +2471,44 @@
       "progress_file": ".harness/tasks/T-133/progress.md",
       "created_at": "2026-12-08T14:53:24.357467Z",
       "updated_at": "2026-12-08T14:55:38.560398800Z"
+    },
+    {
+      "task_id": "T-134",
+      "request": "Fix #29: circuit breaker fingerprints Claude failures by their text and lets reset/status through with cd or redirects",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/issues-29-31"
+      ],
+      "summary": "Fixed #29: a Claude Code PostToolUseFailure is fingerprinted by its `error` text, so three different failures no longer open the breaker; `anvil circuit status|reset` are recognized after cd/Set-Location and with discarded streams (status runs, reset asks the user); the deny message no longer tells the agent to reset after fixing.",
+      "evidence": "cargo test -p anvil-cli --test circuit_e2e 3 pass; cargo test -p anvil-hooks 94 pass; cargo clippy --workspace --all-targets -D warnings pass; anvil check --tier 0 pass",
+      "entry_count": 4,
+      "files_count": 5,
+      "progress_file": ".harness/tasks/T-134/progress.md",
+      "created_at": "2026-12-12T17:37:23.126042900Z",
+      "updated_at": "2026-12-12T17:41:09.046365500Z"
+    },
+    {
+      "task_id": "T-135",
+      "request": "Fix #31: orchestrator scopes accept paths inside git worktrees of the workspace repos",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/issues-29-31"
+      ],
+      "summary": "Fixed #31: orchestrator briefs may scope files or folders strictly inside a linked git worktree of the repository or a subrepository (absolute or `../` paths), read from .git/worktrees/*/gitdir; executor writes outside the repository are allowed only into those scoped worktree paths. Whole worktrees and other outside paths stay refused.",
+      "evidence": "cargo test -p anvil-core orchestrator_mode 13 pass; cargo test -p anvil-hooks 95 pass; orchestrator_usability/parallel_executors/runner e2e 7 pass; clippy -D warnings pass; anvil check --tier 0 pass",
+      "entry_count": 4,
+      "files_count": 5,
+      "progress_file": ".harness/tasks/T-135/progress.md",
+      "created_at": "2026-12-12T17:41:19.423636200Z",
+      "updated_at": "2026-12-12T17:46:42.978816400Z"
     }
   ]
 }

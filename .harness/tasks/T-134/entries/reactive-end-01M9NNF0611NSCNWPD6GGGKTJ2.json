@@ -1,0 +1,29 @@
+{
+  "entry_id": "01M9NNF0611NSCNWPD6GGGKTJ2",
+  "task_id": "T-134",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/issues-29-31",
+  "summary": "gates.rs fingerprints Claude failures by their `error` text; payload::circuit_subcommand parses the call with the shell lexer and accepts leading cd/Set-Location and discarded streams; the deny message says reset asks the user. Unit and e2e tests added; commands concept updated.",
+  "evidence": "cargo test -p anvil-cli --test circuit_e2e 3 pass; cargo test -p anvil-hooks 94 pass",
+  "files_touched": [
+    ".harness/docs/anvil-cli/commands/overview.md",
+    "crates/anvil-cli/src/commands/hook/gates.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs",
+    "crates/anvil-cli/tests/circuit_e2e.rs",
+    "crates/anvil-hooks/src/payload.rs"
+  ],
+  "done_steps": [
+    "error text in fingerprint",
+    "reset/status after cd and with 2>&1",
+    "deny message",
+    "tests",
+    "concept prose"
+  ],
+  "next_steps": [
+    "clippy",
+    "close T-134",
+    "start #31"
+  ],
+  "timestamp": "2026-12-12T17:40:26.478410900Z"
+}

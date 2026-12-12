@@ -4,13 +4,13 @@ title: commands
 description: "One module per `anvil` subcommand plus the hook entry points: thin wiring from parsed arguments to the domain crates."
 status: draft
 generated:
-  by: anvil/0.12.3
-  at: "2026-12-08T13:55:33.876Z"
+  by: anvil/0.13.1
+  at: "2026-12-12T17:46:50.317Z"
 sources:
   - id: commands
     resource: "../../../../crates/anvil-cli/src/commands/"
     title: crates/anvil-cli/src/commands/**
-    last_modified: "2026-12-08T09:55:28-04:00"
+    last_modified: "2026-12-12T13:41:09-04:00"
   - id: commands.rs
     resource: "../../../../crates/anvil-cli/src/commands.rs"
     title: crates/anvil-cli/src/commands.rs
@@ -18,7 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: 2e238fae41dc
+x-anvil-synced-commit: 6e13129064b0
 ---
 
 # Purpose
@@ -82,6 +82,7 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `method` `with_message` - `crates/anvil-cli/src/commands.rs:66`
 - `function` `dispatch` - `crates/anvil-cli/src/commands.rs:83`
 - `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:153`
+- `function` `print_switch` - `crates/anvil-cli/src/commands.rs:170`
 - `function` `execute` - `crates/anvil-cli/src/commands/agy.rs:20`
 - `typealias` `Snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:13`
 - `function` `snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:16`
@@ -94,15 +95,15 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `function` `available_families` - `crates/anvil-cli/src/commands/agy/models.rs:56`
 - `function` `print` - `crates/anvil-cli/src/commands/agy/models.rs:61`
 - `class` `RunArgs` - `crates/anvil-cli/src/commands/agy/run.rs:39`
-- `function` `execute` - `crates/anvil-cli/src/commands/agy/run.rs:75`
-- ... and 306 more exported symbols
+- ... and 307 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants
 
 - Commands stay thin: a new behaviour goes into its domain crate, and the command only wires it.
 - Slow work a hook asks for (the self-update, filing issue reports) is started detached, so the hook returns at once.
-- With the circuit breaker open, reading, searching, plain `git status|diff|log|show|blame`, asking the user, marking the task blocked, saving a memory, and `issue_report` still run; everything else is denied with that list.
+- With the circuit breaker open, reading, searching, plain `git status|diff|log|show|blame`, asking the user, marking the task blocked, saving a memory, and `issue_report` still run; `anvil circuit status` runs and `anvil circuit reset` asks the user, also after a `cd`/`Set-Location` and with discarded streams (`2>&1`); everything else is denied with that list.
+- A failed shell call is fingerprinted by its text (`stderr`, `output`, `stdout`, or the `error` of a Claude Code `PostToolUseFailure`), so only repeated identical failures open the breaker.
 - Linked memories are recalled once per session and agent, for files opened with Read or an edit tool, read through a shell reader (`cat`, `head`, `sed -n`, after any leading `cd`), or returned by `graph_read_symbol`, `graph_outline`, and `context_pack`.
 - A turn begins with `UserPromptSubmit`, or with an Antigravity `PreInvocation` whose user text differs from the last one; only then do the search cascade and the docs reminders reset.
 - The backend database `Stop` gate ignores files whose change only touches comments and blank lines; after a successful machine-wide install, `PostToolUse` reminds the agent to save it in global memory.

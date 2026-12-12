@@ -11,8 +11,10 @@ use crate::fs_util::{atomic_write, with_file_lock};
 use crate::ratchet::glob_matches;
 
 mod overlap;
+mod worktrees;
 
 pub use overlap::overlapping_entry;
+pub use worktrees::{linked_worktrees, path_key};
 
 const LOCK_TIMEOUT_MS: u64 = crate::fs_util::STATE_LOCK_TIMEOUT_MS;
 const SCOPE_TTL_MINUTES: i64 = 120;
@@ -114,6 +116,13 @@ pub fn recent_spawns(root: &Path, session: &str) -> Vec<(String, Vec<String>)> {
 ///
 /// Rejects whole-repository scopes: an executor that may touch anything has no scope at all.
 pub fn parse_scope(brief: &str) -> Result<Vec<String>> {
+    parse_scope_in(brief, Path::new("."), &[])
+}
+
+/// [`parse_scope`] that also accepts files and folders inside one of `worktrees` (linked git
+/// worktrees of the workspace's repositories), named absolutely or relative to `root` with `..`;
+/// those entries are kept as [`path_key`]s.
+pub fn parse_scope_in(brief: &str, root: &Path, worktrees: &[PathBuf]) -> Result<Vec<String>> {
     let mut paths = Vec::new();
     for line in brief.lines() {
         let bare = line.trim().trim_start_matches(['-', '*', '#', ' ']);
@@ -130,10 +139,19 @@ pub fn parse_scope(brief: &str) -> Result<Vec<String>> {
     if paths.is_empty() {
         bail!("missing `SCOPE: <path>, <path>` line");
     }
-    if let Some(wide) = paths.iter().find(|p| is_unbounded(p)) {
-        bail!("scope `{wide}` is not limited to specific files or directories of this repository");
-    }
-    Ok(paths)
+    paths
+        .into_iter()
+        .map(|path| {
+            if !is_unbounded(&path) {
+                return Ok(path);
+            }
+            worktrees::worktree_entry(&path, root, worktrees).with_context(|| {
+                format!(
+                    "scope `{path}` is not limited to specific files or directories of this repository or of one of its git worktrees"
+                )
+            })
+        })
+        .collect()
 }
 
 /// Adds delegated paths for `session`.
@@ -163,10 +181,14 @@ pub fn granted_scope(root: &Path, session: &str) -> Vec<String> {
         .collect()
 }
 
-/// Returns `true` when `rel_path` is one of, or inside, the delegated paths.
+/// Returns `true` when `rel_path` is one of, or inside, the delegated paths. A file in a git
+/// worktree outside the repository is given as its [`path_key`] and matches the worktree entries.
 pub fn scope_allows(scope: &[String], rel_path: &str) -> bool {
     let rel = normalize(rel_path);
     scope.iter().any(|entry| {
+        if worktrees::is_absolute_key(entry) {
+            return worktrees::starts_with_dir(&rel, entry);
+        }
         if entry.contains('*') {
             let same_level = entry.contains('/') || !rel.contains('/');
             return same_level && glob_matches(entry, &rel);
