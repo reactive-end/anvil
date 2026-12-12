@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::Path;
 
+use anvil_core::ratchet::lifecycle;
 use anvil_core::ratchet::{
     CandidateInput, CandidateOptions, evaluate_candidate, list_candidates, list_rules,
     log_candidate_with_options, promote_candidate_with_severity, test_candidate,
@@ -13,7 +14,7 @@ use anyhow::Result;
 use crate::cli::subcmds::RatchetSubcmd;
 use crate::commands::ExitCodeError;
 
-/// Executes `anvil ratchet <log|list|review|test|promote>`.
+/// Executes `anvil ratchet <log|list|review|test|promote|audit|retire|renew>`.
 pub fn execute(root: &Path, sub: RatchetSubcmd) -> Result<()> {
     match sub {
         RatchetSubcmd::Log {
@@ -26,6 +27,7 @@ pub fn execute(root: &Path, sub: RatchetSubcmd) -> Result<()> {
             high_impact,
             runtime_ms,
             example,
+            fix,
         } => {
             let sev = severity.as_deref().map(parse_severity).transpose()?;
             let saved = log_candidate_with_options(
@@ -40,7 +42,7 @@ pub fn execute(root: &Path, sub: RatchetSubcmd) -> Result<()> {
                     estimated_runtime_ms: runtime_ms,
                     example,
                 },
-                CandidateOptions { file_globs: glob, severity: sev, ..Default::default() },
+                CandidateOptions { file_globs: glob, severity: sev, fix, ..Default::default() },
             )?;
             println!(
                 "logged candidate id={} rule={} recurrence={}",
@@ -60,6 +62,63 @@ pub fn execute(root: &Path, sub: RatchetSubcmd) -> Result<()> {
                 promoted.severity.unwrap_or(Severity::Warning),
                 promoted.recurrence_at_promotion
             );
+        }
+        RatchetSubcmd::Audit { json } => cmd_audit(root, json)?,
+        RatchetSubcmd::Retire { id, reason } => cmd_retire(root, &id, &reason)?,
+        RatchetSubcmd::Renew { id, days } => cmd_renew(root, &id, days)?,
+    }
+    Ok(())
+}
+
+fn cmd_retire(root: &Path, id: &str, reason: &str) -> Result<()> {
+    let retired = lifecycle::retire_rule(root, id, reason)?;
+    println!(
+        "retired rule {} (`{}`): {}",
+        retired.rule.id, retired.rule.rule_name, retired.retired_reason
+    );
+    Ok(())
+}
+
+fn cmd_renew(root: &Path, id: &str, days: i64) -> Result<()> {
+    let rule = lifecycle::renew_rule(root, id, days)?;
+    let date = lifecycle::review_date(&rule).format("%Y-%m-%d");
+    println!("kept rule {} (`{}`); next review {date}", rule.id, rule.rule_name);
+    Ok(())
+}
+
+/// Prints the rules due for review and what to do with each.
+fn cmd_audit(root: &Path, json: bool) -> Result<()> {
+    let hits = anvil_core::stats::load_stats(root).map(|s| s.rule_hits).unwrap_or_default();
+    let audits = lifecycle::audit_rules(root, &hits, chrono::Utc::now())?;
+    if json {
+        println!("{}", serde_json::to_string(&audits)?);
+        return Ok(());
+    }
+    if audits.is_empty() {
+        println!("no promoted rules");
+        return Ok(());
+    }
+    for audit in &audits {
+        let action = match audit.proposal {
+            lifecycle::Proposal::Keep => "keep".to_owned(),
+            lifecycle::Proposal::Review => {
+                format!("review: still catching mistakes? `anvil ratchet renew {}`", audit.id)
+            }
+            lifecycle::Proposal::Retire => format!(
+                "retire? it never fired: `anvil ratchet retire {} --reason \"...\"`",
+                audit.id
+            ),
+        };
+        println!(
+            "{} ({}) hits={} review_after={} {}",
+            audit.rule_name,
+            audit.id,
+            audit.hits,
+            audit.review_after.format("%Y-%m-%d"),
+            action
+        );
+        if let Some(reason) = &audit.reason {
+            println!("  why: {reason}");
         }
     }
     Ok(())

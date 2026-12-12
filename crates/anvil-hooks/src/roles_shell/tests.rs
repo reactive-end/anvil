@@ -200,6 +200,9 @@ fn global_options_cannot_hide_a_reserved_anvil_subcommand() {
             "init",
             "sync",
             "circuit reset",
+            "ratchet promote x",
+            "ratchet retire x --reason gone",
+            "ratchet renew x",
         ] {
             let cmd = tpl.replace("{}", reserved);
             assert!(why_not_executor(&cmd).is_some(), "executor: {cmd}");

@@ -1,6 +1,7 @@
 //! Governed linter ratchet: candidate logging, triple-filter evaluation, and rule promotion.
 
 pub mod eval;
+pub mod lifecycle;
 mod matcher;
 pub mod types;
 
@@ -85,6 +86,7 @@ pub fn log_candidate_with_options(
         severity: options.severity,
         multiline: options.multiline,
         match_comments_and_strings: options.match_comments_and_strings,
+        fix: options.fix.filter(|f| !f.trim().is_empty()),
         recurrence: 1,
         high_impact: input.high_impact,
         deterministic: input.deterministic,
@@ -192,7 +194,10 @@ pub fn promote_candidate_with_severity(
         severity: severity_override.or(candidate.severity),
         multiline: candidate.multiline,
         match_comments_and_strings: candidate.match_comments_and_strings,
+        fix: candidate.fix,
         recurrence_at_promotion: candidate.recurrence,
+        reason: candidate.examples.first().cloned(),
+        review_after: Some(Utc::now() + chrono::Duration::days(lifecycle::REVIEW_AFTER_DAYS)),
         promoted_at: Utc::now(),
     };
 

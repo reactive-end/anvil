@@ -290,6 +290,9 @@ pub enum RatchetSubcmd {
         runtime_ms: u64,
         #[arg(long)]
         example: Option<String>,
+        /// How to fix code the rule flags; shown with every finding.
+        #[arg(long)]
+        fix: Option<String>,
     },
     /// List pending candidates and promoted rules.
     List,
@@ -307,6 +310,26 @@ pub enum RatchetSubcmd {
         id: String,
         #[arg(long)]
         severity: Option<String>,
+    },
+    /// List promoted rules due for review, with their hits, and propose retiring the ones that never fired.
+    Audit {
+        /// Print the audit as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Retire a promoted rule (moved to `.harness/rules/retired/` with the reason); a person's decision.
+    Retire {
+        id: String,
+        /// Why the rule is no longer needed.
+        #[arg(long)]
+        reason: String,
+    },
+    /// Keep a promoted rule after reviewing it and set its next review date.
+    Renew {
+        id: String,
+        /// Days until the next review.
+        #[arg(long, default_value_t = 180)]
+        days: i64,
     },
 }
 
