@@ -166,6 +166,7 @@ fn expired_legacy_chunk_records_never_resurrect_on_rebuild() {
         created_at: 1_000,
         updated_at: 1_000,
         expires_at: Some(2_000),
+        quotes: Vec::new(),
     };
     let line = format!("{}\n", serde_json::to_string(&legacy_expired).expect("json"));
     fs::write(legacy_chunks.join("alice-01JLEGACYEXPIRED0000000001.jsonl"), line)
@@ -263,7 +264,7 @@ fn reopen_skips_ddl_without_mutating_data_version() {
     let observer = MemoryStore::open(&db_path).expect("open observer");
     let user_version: i64 =
         observer.conn().query_row("PRAGMA user_version", [], |r| r.get(0)).expect("user_version");
-    assert_eq!(user_version, 3);
+    assert_eq!(user_version, 4);
 
     let data_version_before: i64 = observer
         .conn()
@@ -406,6 +407,7 @@ fn sync_cleans_deleted_chunk_orphans_expired_ttl_and_preserves_min_created_at() 
         created_at: first.created_at - 5_000,
         updated_at: first.updated_at + 1_000,
         expires_at: None,
+        quotes: Vec::new(),
     };
     let chunks_dir = tmp.path().join(".harness/memory/chunks");
     let extra_path = chunks_dir.join("bob-01J00000000000000000000001.jsonl");
@@ -453,7 +455,7 @@ fn forget_removes_a_record_from_sqlite_and_the_chunks() {
 }
 
 #[test]
-fn v2_sqlite_database_upgrades_cleanly_to_v3() {
+fn v2_sqlite_database_upgrades_cleanly_to_the_current_schema() {
     let tmp = TempDir::new().expect("tempdir");
     let db_path = tmp.path().join(".harness/.state/anvil.db");
     fs::create_dir_all(db_path.parent().unwrap()).unwrap();
@@ -465,8 +467,15 @@ fn v2_sqlite_database_upgrades_cleanly_to_v3() {
     ).expect("seed v2 schema");
     drop(conn);
 
-    let store = MemoryStore::open(&db_path).expect("upgrade to v3");
+    let store = MemoryStore::open(&db_path).expect("upgrade");
     let version: i64 = store.conn().query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, 3);
+    assert_eq!(version, 4);
     assert!(store.ingested_chunk_filenames().is_ok());
+    let quotes: String = store
+        .conn()
+        .query_row("SELECT COALESCE((SELECT quotes FROM observations LIMIT 1), '[]')", [], |r| {
+            r.get(0)
+        })
+        .expect("quotes column");
+    assert_eq!(quotes, "[]");
 }

@@ -8,7 +8,7 @@ use crate::model::{MemoryChunkRecord, MemoryKind, MemoryScope, Observation};
 
 pub(crate) const OBS_COLUMNS: &str = "id, topic_key, kind, title, what, why, location, learned,
     related_files, related_symbols, freshness, freshness_reason,
-    author, created_at, updated_at, expires_at";
+    author, created_at, updated_at, expires_at, quotes";
 
 pub(crate) fn find_topic_meta_in_tx(
     tx: &Transaction<'_>,
@@ -31,9 +31,10 @@ pub(crate) fn insert_observation_row(
         "INSERT INTO observations (
              id, topic_key, kind, title, what, why, location, learned,
              related_files, related_symbols, freshness, freshness_reason,
-             author, created_at, updated_at, expires_at, chunk_filename
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'fresh', NULL, ?11, ?12, ?13, ?14, ?15)",
+             author, created_at, updated_at, expires_at, chunk_filename, quotes
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'fresh', NULL, ?11, ?12, ?13, ?14, ?15, ?16)",
     )?;
+    let quotes_json = serde_json::to_string(&record.quotes)?;
     stmt.execute(params![
         record.id,
         record.topic_key,
@@ -50,6 +51,7 @@ pub(crate) fn insert_observation_row(
         record.updated_at,
         record.expires_at,
         chunk_filename,
+        quotes_json,
     ])?;
     Ok(())
 }
@@ -69,9 +71,10 @@ pub(crate) fn update_observation_row(
              learned = ?6, related_files = ?7, related_symbols = ?8,
              freshness = 'fresh', freshness_reason = NULL,
              author = ?9, created_at = ?10, updated_at = ?11, expires_at = ?12,
-             chunk_filename = COALESCE(?13, chunk_filename)
+             chunk_filename = COALESCE(?13, chunk_filename), quotes = ?15
          WHERE id = ?14",
     )?;
+    let quotes_json = serde_json::to_string(&record.quotes)?;
     stmt.execute(params![
         record.kind.as_str(),
         record.title,
@@ -87,6 +90,7 @@ pub(crate) fn update_observation_row(
         record.expires_at,
         chunk_filename,
         existing_id,
+        quotes_json,
     ])?;
     Ok(())
 }
@@ -186,5 +190,9 @@ pub(crate) fn row_to_observation(row: &Row<'_>) -> rusqlite::Result<Observation>
         updated_at: row.get(14)?,
         expires_at: row.get(15)?,
         scope: MemoryScope::Repo,
+        quotes: row
+            .get::<_, Option<String>>(16)?
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_default(),
     })
 }

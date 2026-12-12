@@ -1,0 +1,11 @@
+{
+  "anvil_version": "0.13.2",
+  "metrics": {
+    "claude_md": 6896,
+    "mcp_tools": 15301,
+    "prompt_first": 2,
+    "prompt_later": 2,
+    "session_compact": 533,
+    "session_start": 129
+  }
+}

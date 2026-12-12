@@ -3,7 +3,7 @@
 use anyhow::{Context, Result};
 use rusqlite::{Connection, TransactionBehavior};
 
-const CURRENT_SCHEMA_VERSION: i64 = 3;
+const CURRENT_SCHEMA_VERSION: i64 = 4;
 
 const PRAGMAS_SQL: &str = "
 PRAGMA busy_timeout = 5000;
@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS observations (
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
     expires_at INTEGER,
-    chunk_filename TEXT
+    chunk_filename TEXT,
+    quotes TEXT NOT NULL DEFAULT '[]'
 );
 
 CREATE INDEX IF NOT EXISTS idx_observations_kind_updated
@@ -118,6 +119,7 @@ pub fn init_schema(conn: &mut Connection) -> Result<()> {
     if current_version < CURRENT_SCHEMA_VERSION {
         tx.execute_batch(SCHEMA_SQL).context("failed to initialize anvil-memory SQLite schema")?;
         migrate_v3_columns(&tx)?;
+        add_column_if_missing(&tx, "observations", "quotes", "TEXT NOT NULL DEFAULT '[]'")?;
         tx.execute_batch(&format!("PRAGMA user_version = {CURRENT_SCHEMA_VERSION};"))
             .context("failed to update SQLite user_version")?;
     }

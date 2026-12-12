@@ -1,5 +1,10 @@
 # Bundle history
 
+## 2026-12-12
+
+* **Creation**: Created [integrity](integrity/overview.md).
+* **Update**: Refreshed [anvil-memory/store](store/overview.md).
+
 ## 2026-12-01
 
 * **Update**: Refreshed [anvil-memory/query](query/overview.md).

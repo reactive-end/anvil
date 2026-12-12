@@ -57,35 +57,43 @@ pub enum GraphSubcmd {
     },
 }
 
+/// Arguments of `anvil mem save`.
+#[derive(Debug, clap::Args)]
+pub struct MemSaveArgs {
+    #[arg(long)]
+    pub kind: String,
+    #[arg(long)]
+    pub title: String,
+    #[arg(long)]
+    pub what: String,
+    #[arg(long)]
+    pub why: String,
+    #[arg(long = "where", visible_alias = "location")]
+    pub location: String,
+    #[arg(long)]
+    pub learned: String,
+    #[arg(long)]
+    pub topic_key: Option<String>,
+    #[arg(long, value_delimiter = ',')]
+    pub files: Vec<String>,
+    #[arg(long, value_delimiter = ',')]
+    pub symbols: Vec<String>,
+    #[arg(long)]
+    pub ttl: Option<i64>,
+    /// A line of source the memory rests on, as `FILE::TEXT` (repeatable). The memory reads
+    /// as stale once the text is no longer in the file.
+    #[arg(long = "quote")]
+    pub quotes: Vec<String>,
+    /// Save to the user's global memory (`~/.anvil/memory`), seen from every repository:
+    /// facts about the machine or the person, such as an installed tool and where it lives.
+    #[arg(long)]
+    pub global: bool,
+}
+
 #[derive(Debug, Subcommand)]
 pub enum MemSubcmd {
     /// Save or upsert a persistent memory observation.
-    Save {
-        #[arg(long)]
-        kind: String,
-        #[arg(long)]
-        title: String,
-        #[arg(long)]
-        what: String,
-        #[arg(long)]
-        why: String,
-        #[arg(long = "where", visible_alias = "location")]
-        location: String,
-        #[arg(long)]
-        learned: String,
-        #[arg(long)]
-        topic_key: Option<String>,
-        #[arg(long, value_delimiter = ',')]
-        files: Vec<String>,
-        #[arg(long, value_delimiter = ',')]
-        symbols: Vec<String>,
-        #[arg(long)]
-        ttl: Option<i64>,
-        /// Save to the user's global memory (`~/.anvil/memory`), seen from every repository:
-        /// facts about the machine or the person, such as an installed tool and where it lives.
-        #[arg(long)]
-        global: bool,
-    },
+    Save(Box<MemSaveArgs>),
     /// Progressive-disclosure BM25 FTS5 search (repository and global memory).
     Search {
         query: String,
@@ -115,9 +123,13 @@ pub enum MemSubcmd {
     CheckStale,
     /// Remove expired `session` observations.
     Cleanup,
-    /// Delete an observation by ID or topic_key from SQLite and the committed chunk files.
+    /// Delete an observation by ID or topic_key from SQLite and the committed chunk files, leaving
+    /// a tombstone so other clones drop their copy instead of bringing it back.
     Forget {
         id_or_topic: String,
+        /// Why it is forgotten (wrong, outdated, leaked a secret); kept in the tombstone.
+        #[arg(long, default_value = "forgotten")]
+        reason: String,
         /// Forget it from the user's global memory instead of the repository's.
         #[arg(long)]
         global: bool,
@@ -290,6 +302,9 @@ pub enum RatchetSubcmd {
         runtime_ms: u64,
         #[arg(long)]
         example: Option<String>,
+        /// How to fix code the rule flags; shown with every finding.
+        #[arg(long)]
+        fix: Option<String>,
     },
     /// List pending candidates and promoted rules.
     List,
@@ -307,6 +322,26 @@ pub enum RatchetSubcmd {
         id: String,
         #[arg(long)]
         severity: Option<String>,
+    },
+    /// List promoted rules due for review, with their hits, and propose retiring the ones that never fired.
+    Audit {
+        /// Print the audit as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Retire a promoted rule (moved to `.harness/rules/retired/` with the reason); a person's decision.
+    Retire {
+        id: String,
+        /// Why the rule is no longer needed.
+        #[arg(long)]
+        reason: String,
+    },
+    /// Keep a promoted rule after reviewing it and set its next review date.
+    Renew {
+        id: String,
+        /// Days until the next review.
+        #[arg(long, default_value_t = 180)]
+        days: i64,
     },
 }
 

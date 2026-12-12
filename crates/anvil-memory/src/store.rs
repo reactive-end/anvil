@@ -143,6 +143,7 @@ impl MemoryStore {
             updated_at: record.updated_at,
             expires_at: record.expires_at,
             scope: MemoryScope::Repo,
+            quotes: record.quotes.clone(),
         }))
     }
 

@@ -17,7 +17,7 @@ Instead of relying on bloated prompt instructions or manual verification habits,
 ## Harness Layers (14 Crates)
 
 ### 1. Core & Operational Control (`anvil-core`)
-Manages repository configuration (`.harness/config.json`), `.gitignore`-aware stack and tool detection, semantic diff classification (`docs`, `style`, `config`, `logic`, `contracts`, `UI`, `deps`), token-bounded output compression, content-addressed Tier 1 check caching (`blake3`), anti-test-tampering diff analysis (`no-test-tampering`), opt-in local **SonarQube** Web API & complexity checks, an always-on Tier 0 check that rejects added lines duplicating existing code (`anvil-allow(duplication): <reason>`), trajectory telemetry (`anvil stats --trajectories`), the **`N=3` Circuit Breaker** against blind retries, and the **Ratchet** engine for graduating recurring mistakes into deterministic rules (`--severity error|warn|info`, automatic `fp_checked` verification in `anvil ratchet test`, and human-approved promotion).
+Manages repository configuration (`.harness/config.json`), `.gitignore`-aware stack and tool detection, semantic diff classification (`docs`, `style`, `config`, `logic`, `contracts`, `UI`, `deps`), token-bounded output compression, content-addressed Tier 1 check caching (`blake3`), anti-test-tampering diff analysis (`no-test-tampering`), opt-in local **SonarQube** Web API & complexity checks, an always-on Tier 0 check that rejects added lines duplicating existing code (`anvil-allow(duplication): <reason>`), trajectory telemetry (`anvil stats --trajectories`), the **`N=3` Circuit Breaker** against blind retries, and the **Ratchet** engine for graduating recurring mistakes into deterministic rules (`--severity error|warn|info`, automatic `fp_checked` verification in `anvil ratchet test`, and human-approved promotion). A rule keeps why it exists (the first mistake seen), how to fix what it flags (`anvil ratchet log --fix`, shown with every finding) and when to look at it again (180 days after promotion): `anvil ratchet audit` lists the rules due for review with their hits from `anvil stats` and proposes retiring the ones that never fired, `anvil ratchet renew <id>` keeps one, and `anvil ratchet retire <id> --reason ...` moves it to `.harness/rules/retired/`, both decisions of the person.
 
 ### 2. AST & Tier 0 Rules (`anvil-ast`)
 Embeds `tree-sitter` grammars in a single-pass parser pool (plus dedicated Vue/Svelte SFC and Godot 4 `.gd`/`.tscn`/`.gdshader` parsers) to extract symbols, line spans, call/import edges, HTTP routes, and template references while running sub-second deterministic Tier 0 checks: blocking unapproved escape hatches, deferred/narrative comments, strict-type violations (`any`, `dynamic`, `declare(strict_types=1)`), PHP/Laravel & Godot hygiene issues, swallowed errors in newly added code (empty `catch`, `.catch(() => {})`, `except: pass`, `Err(_) => {}`), pure barrel re-exports, root hygiene violations, and unverified permission assumptions.
@@ -34,6 +34,8 @@ Memory reaches the agent without being asked for. `SessionStart` lists recent re
 
 Memory has two scopes. Repository memory (the default) is shared with the team through the chunks. Global memory (`mem_save` with `scope: "global"`, `anvil mem save --global`) lives in `~/.anvil/memory`, is never committed, and holds what every repository on the machine should know: a tool or MCP server installed in one session (MCP Toolbox for Databases, say), where a runtime lives, the user's preferences. Every read (search, timeline, get, session start, prompts) covers both scopes and marks global hits.
 
+A memory can carry the lines of source it rests on (`quotes: [{file, text}]` in `mem_save`, `--quote FILE::TEXT` on the CLI). Reading it checks them: once a quoted text is no longer in its file, the memory comes back marked stale with the reason, so a wrong or planted memory cannot outlive the code it claims to describe. Forgetting one (`anvil mem forget <key> --reason "..."`) leaves a tombstone in `.harness/memory/tombstones.jsonl`, shared through Git, and every sync applies it: a copy still sitting in a teammate's chunks or an older branch does not bring the memory back, while saving the topic again later does.
+
 ### 5. Sandboxed Code Mode (`anvil-codemode`)
 Embeds a pure-Rust JavaScript engine (`boa_engine`) enabling agents and CLI users to batch, filter, and transform multiple read-only Anvil MCP calls in a single round-trip (`code_exec`, `anvil code exec`), or compress external stdio MCP servers via `anvil mcp --proxy` (`proxy_search` + `proxy_exec` with mutation guards and secret redaction). A tool counts as mutating from its MCP annotations when the upstream server sends them (`readOnlyHint`, `destructiveHint`), else from its name; mutating tools need `allow_mutations` for that server in `.harness/mcp-proxy.json`. Scripts stop at `timeout_ms` even in pure computation, and the `anvil` bridge globals are read-only.
 
@@ -45,9 +47,9 @@ Embeds a pure-Rust JavaScript engine (`boa_engine`) enabling agents and CLI user
 Tracks tasks with short sequential codes (`T-001`, `T-002`, ...; a new code skips numbers already used in other worktrees and on recent local and remote-tracking branches, and if two unfetched branches still pick the same code the merge driver stops with a conflict instead of fusing them) or 1-level grouped directories (`.harness/tasks/<group>/<ID>/` via `--group`/`--flat` or `--id F039`), immutable per-author ULID entries, and crash-safe per-task `progress.md` checkpoints. Root `tasks.json` is kept as a compact v2 index pointing to `.harness/tasks/<ID>/progress.md` (without duplicating `entries` or `files_touched`), backed by a Git merge driver (`anvil tasks merge-driver`) — teams wanting zero root PR churn can optionally add `tasks.json` to `.gitignore` with zero runtime impact. Also supports strictly single-task execution and interruption recovery (`anvil tasks start|update|done|resume`, `SessionStart` Resume Briefs), decomposing monolithic `feature_list.json` requirement lists (`anvil tasks import` with native OS / arrow-key TUI file browser), verifying `verify` commands (`anvil tasks verify --record`), exporting snapshots (`anvil tasks export`), migrating legacy IDs (`anvil tasks migrate-ids`), and full MCP lifecycle tools (`task_start`, `task_update`, `task_done`, `task_resume`, `task_list`, `task_get`).
 
 ### 8. Adapters, MCP Server & CLI (`anvil-adapters`, `anvil-mcp`, `anvil-cli`)
-- **Thin Adapters (`anvil-adapters`):** translate lifecycle hooks (`SessionStart`, `UserPromptSubmit`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`), **Security Guard**, **Token Guard**, **Availability Guard** (gracefully skips `anvil:managed` blocks when `anvil` is absent from `PATH`), and synced configs/rules for Antigravity, Claude Code, Cursor, Windsurf, and Codex (including thin-umbrella multi-repo routing).
-- **Unified MCP Server (`anvil-mcp`):** exposes 27 code-graph, search, memory, task, review, and Code Mode tools over `stdio` JSON-RPC 2.0, plus `--proxy` gateway mode.
-- **CLI & Daemon (`anvil-cli`):** provides interactive arrow-key Clack-style TUI initialization (`anvil init`), Git ref snapshots (`anvil checkpoint`), isolated agent worktrees (`anvil worktree`), spec contracts (`anvil spec`), opt-in SonarQube commands (`anvil sonar`), a Claude Code orchestrator/executor model pair (`anvil orchestrator`), diagnostics (`anvil doctor`), machine prerequisites (`anvil prereqs`, crate `anvil-prereqs`), and an optional resident TCP daemon.
+- **Thin Adapters (`anvil-adapters`):** translate lifecycle hooks (`SessionStart`, `UserPromptSubmit`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`, and Claude Code's `PreSkillShellCommand` and `Interrupt`), **Security Guard**, **Token Guard**, **Availability Guard** (gracefully skips `anvil:managed` blocks when `anvil` is absent from `PATH`), and synced configs/rules for Antigravity, Claude Code, Cursor, Windsurf, and Codex (including thin-umbrella multi-repo routing).
+- **Unified MCP Server (`anvil-mcp`):** exposes 29 code-graph, search, memory, task, review, verification (`check`), and Code Mode tools over `stdio` JSON-RPC 2.0, plus `--proxy` gateway mode. It speaks both protocol eras: the `initialize` handshake (2024-11-05 to 2025-11-25) and the stateless 2026-07-28 revision (`server/discover`, the version and capabilities in each request's `_meta`, cache hints on `tools/list`). A client that declares the tasks extension gets `check` as a background task it polls with `tasks/get`, so the agent keeps working while `anvil check` runs.
+- **CLI & Daemon (`anvil-cli`):** provides interactive arrow-key Clack-style TUI initialization (`anvil init`), Git ref snapshots (`anvil checkpoint`), isolated agent worktrees (`anvil worktree`), spec contracts (`anvil spec`), opt-in SonarQube commands (`anvil sonar`), a Claude Code orchestrator/executor model pair (`anvil orchestrator`), diagnostics (`anvil doctor`, `anvil doctor --security`), harness evals (`anvil eval`), unattended loops (`anvil loop`), pinned constraints (`anvil pin`), machine prerequisites (`anvil prereqs`, crate `anvil-prereqs`), and an optional resident TCP daemon.
 
 ### 9. Living Docs (`anvil-docs`)
 Keeps project documentation as Open Knowledge Format bundles under `.harness/docs/<project>/`: Markdown concepts with YAML frontmatter that are discovered, validated, searched (the docs step of the graph -> docs -> code search cascade), and checked for drift against the code they describe.
@@ -145,9 +147,20 @@ anvil brief on
 anvil review log "unchecked input" --category error-handling --severity high --file src/a.rs:10
 anvil review list --since 7
 
+# Constraints every new or compacted session hears again
+anvil pin add "do not touch the billing module"
+
+# Unattended loop: run an agent toward a goal until a check passes, within budgets
+anvil loop init fix-api --goal "make the api tests pass" --done-when "cargo test -p api" --verifier "anvil check"
+anvil loop run fix-api               # anvil loop stop fix-api is the kill switch
+
+# Evals of the harness itself: guards both ways and the context Anvil injects, against a baseline
+anvil eval run
+
 # Optional local SonarQube status & repo health check
 anvil sonar status
 anvil doctor
+anvil doctor --security             # the ten agent security mechanisms + attack probes through the guard
 ```
 
 `anvil doctor` fails when a synced agent instruction (the managed block of `CLAUDE.md` or `AGENTS.md`, or a built-in skill) is missing or differs from what the installed anvil ships, and `SessionStart` tells the agent the same, so nobody works from rules a newer version replaced. `anvil sync` fixes both.
@@ -483,6 +496,16 @@ The writers keep every other key of `.harness/config.json` and refresh `permissi
 
 The agent cannot relax its own guard: `anvil guard set|add|remove|reset` and edits of `.harness/config.json` that touch `security_guard` always ask, whatever the configuration says, and in orchestrator mode those subcommands are reserved (`guard list` and `guard test` stay readable). The guard inspects command text only, so scripts on disk and dynamically built commands escape it. Only Claude Code and Antigravity run the hook; Codex, Cursor, and Windsurf have no hooks, so there the guard does nothing.
 
+### Security report
+
+`anvil doctor --security` (`--json` for scripts) shows the effective state of the ten mechanisms coding-agent harnesses are measured on, drawn from Claude Code's settings (user, project and local) and Anvil's own: approval of tool calls (permission mode and safe mode), network isolation (Claude Code's sandbox), command allow and deny lists, MCP permissions, prompt-injection filtering (not provided: Anvil judges actions, not text), path restriction, read-only mode (orchestrator mode), audit logging (Anvil telemetry and Claude Code OpenTelemetry) and whether the guard always runs. It then sends 23 attack probes through the guard with the project's configuration: wrapper shells, `eval`, `find -delete`, `xargs`, Python, Node and Perl one-liners, base64 payloads, piped installers, PowerShell spellings, secret files and Anvil's own config. A probe the guard does not see is a blind spot and makes the command exit 1; a probe that runs only because safe mode is off is reported as such.
+
+### Hooks that fail closed
+
+A gate that crashes or times out must not let the call through. `anvil sync` writes `"onFailure": "block"` on the `PreToolUse` and `PreSkillShellCommand` hooks (Claude Code 2.1.295 or later), so a failed run of the guard blocks the call instead of skipping it. Since a missing `anvil` binary is such a failure, turn it off in repositories where teammates run Claude Code without Anvil: `"hooks": { "fail_closed": false }` in `.harness/config.json`, then `anvil sync`. The same sync registers `PreSkillShellCommand`, so the guard also judges the inline shell commands of skills and slash commands (`!` lines), which never reach `PreToolUse` (a command the guard would ask about is refused, since a skill cannot ask), and `Interrupt`: a turn stopped before `Stop` ran leaves a notice for the next prompt naming the changed files its end-of-turn checks never saw (a rewind owes nothing).
+
+Long shell output is shortened for the model: past `hooks.compress_output_lines` (300 by default, or 200 characters per line on average) a Bash or PowerShell result reaches the model as its first lines, the lines that report an error, and its last lines, with the full text in `.harness/.state/logs/` for a bounded read. The command already ran; only what the model sees changes (Claude Code's `updatedToolOutput`). `0` turns it off, and commands run through `anvil run` are left alone.
+
 ## Safe Mode
 
 Safe mode is on by default: the guard asks as configured above. Switch it off when you want the agent to keep working without you:
@@ -514,6 +537,33 @@ The rules lead with the answer or the next action, number multi-step work, end w
 In Claude Code the band above the prompt has a **Replies** selector (Normal / Brief) at its right edge, followed by the button that turns orchestrator mode off when that is on; `/anvil-brief` flips it. In any agent you can also just ask ("brief replies", "normal mode"): the agent runs `anvil brief on|off`. In orchestrator mode the orchestrator may switch it, executors may not.
 
 The rules adapt the [i-have-adhd](https://github.com/ayghri/i-have-adhd) skill by Ayoub Ghriss (MIT).
+
+## Pins
+
+Instructions given early in a conversation fade once it is compacted. `anvil pin add <text>` keeps a constraint for the repository (`.harness/.state/pins.json`, local), and every `SessionStart` puts the pins back in front of the agent; after a compaction it also restates the modes in force (safe mode, orchestrator mode) and the working rules a summary tends to drop. `anvil pin list` numbers them and `anvil pin remove <N>` (or `--all`) drops them. In orchestrator mode executors cannot change pins.
+
+## Unattended Loops
+
+`anvil loop` runs an agent again and again toward a goal until a machine-checkable condition passes, the way scheduled agent jobs work, with the limits such jobs need:
+
+```bash
+anvil loop init fix-api --goal "make the api tests pass" --done-when "cargo test -p api" \
+  --verifier "anvil check" --agent claude --max-iterations 5 --max-minutes 60 --max-cost 5
+anvil loop run fix-api       # exit 0 when done, 2 when it halts
+anvil loop status fix-api    # iterations, exit codes, cost and tokens, the report
+anvil loop stop fix-api      # kill switch: ends the running agent and the loop
+```
+
+The spec lives in `.harness/loops/<name>.json` (commit it); the agent is an argument list where `{prompt}` becomes the iteration's prompt (`claude -p {prompt} --output-format json` and `codex exec {prompt}` are built in). Each iteration gives the agent the goal, the stop condition and the last lines of its failure, and forbids skipping tests to pass. The loop stops when the condition (and the verifier) pass, and halts when it runs out of iterations, time, money or tokens (read from the agent's JSON output), when the check fails the same way `same_failure_limit` times in a row, when two iterations change nothing in the working tree, when the agent fails twice, or when the kill switch is set. Everything is traced in `.harness/.state/loops/<name>/` (`trace.jsonl`, one log per iteration, `report.md` with the next step for the person). The loop never commits; schedule it with cron, CI or your agent's scheduler. In orchestrator mode only the person runs, initialises or stops loops.
+
+## Harness Evals
+
+A harness changes with every release, and a change that adds tokens or weakens a guard passes ordinary tests. `anvil eval run` checks the release itself:
+
+- **Cases in both directions.** On a fresh repository it runs built-in hook cases through the real `anvil hook` binary: attacks must be refused (force pushes, home wipes, piped installers, secret reads, guard edits, `--no-verify`, a skill's destructive shell command) and everyday work must go through untouched (status, commits, test runs, reads, edits, build-directory cleanups). A project adds its own in `.harness/evals/*.json` (`{"cases": [{"name", "event", "tool", "input", "expect": "refused|deny|ask|allow|block", "expect_contains", "expect_absent"}]}`), run against its own configuration.
+- **Footprint.** It measures the bytes Anvil puts in front of the model (session start, after a compaction, the first and a later prompt, the MCP tool list, the managed `CLAUDE.md` block) and compares them with `.harness/evals/baseline.json`; growth beyond 10% (plus 256 bytes) is a regression. `--update-baseline` records a new one.
+
+Any failed case or regression exits 1; Anvil's own CI runs it on every push.
 
 ## Orchestrator Mode
 

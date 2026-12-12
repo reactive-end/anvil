@@ -21,6 +21,8 @@ pub struct CandidateInput {
 /// Optional glob targeting, severity, and matching mode overrides when logging a ratchet candidate.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CandidateOptions {
+    /// How to fix code the rule flags, shown with each finding so the agent can act on it.
+    pub fix: Option<String>,
     pub file_globs: Vec<String>,
     pub severity: Option<Severity>,
     pub multiline: bool,
@@ -44,6 +46,9 @@ pub struct RatchetCandidate {
     pub multiline: bool,
     #[serde(default)]
     pub match_comments_and_strings: bool,
+    /// How to fix code the rule flags.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fix: Option<String>,
     pub recurrence: u32,
     pub high_impact: bool,
     pub deterministic: bool,
@@ -87,6 +92,16 @@ pub struct PromotedRule {
     pub multiline: bool,
     #[serde(default)]
     pub match_comments_and_strings: bool,
+    /// How to fix code the rule flags; part of every finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fix: Option<String>,
     pub recurrence_at_promotion: u32,
     pub promoted_at: DateTime<Utc>,
+    /// The mistake the rule compensates for (the first example seen), so a later review can tell
+    /// whether agents still make it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// When a person should decide again whether the rule still earns its place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review_after: Option<DateTime<Utc>>,
 }

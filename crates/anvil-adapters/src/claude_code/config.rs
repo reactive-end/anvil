@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use anvil_core::config::AnvilConfig;
+use anvil_core::config::hooks::HooksConfig;
 use anvil_core::config::security_guard::{GuardCategory, GuardDecision, SecurityGuardConfig};
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
@@ -21,6 +22,8 @@ const CLAUDE_EVENTS: &[HookEvent] = &[
     HookEvent::PostToolUse,
     HookEvent::PostToolUseFailure,
     HookEvent::Stop,
+    HookEvent::PreSkillShellCommand,
+    HookEvent::Interrupt,
 ];
 
 /// Returns the path to `.claude/settings.json`.
@@ -114,12 +117,27 @@ const MANAGED_RULES: &[(GuardCategory, &[&str])] = &[
 /// Non-destructively merges `anvil hook` handlers and the guard permission rules into
 /// `.claude/settings.json`, using the `security_guard` section of `.harness/config.json`.
 pub fn merge_settings_config(repo_root: &Path) -> Result<bool> {
-    let guard = AnvilConfig::load_or_default(repo_root)?.security_guard;
-    merge_settings_with_guard(repo_root, &guard)
+    let config = AnvilConfig::load_or_default(repo_root)?;
+    merge_settings_with(repo_root, &config.security_guard, &config.hooks)
 }
 
 /// Like [`merge_settings_config`], for an already loaded guard configuration.
 pub fn merge_settings_with_guard(repo_root: &Path, guard: &SecurityGuardConfig) -> Result<bool> {
+    let hooks = AnvilConfig::load_or_default(repo_root)?.hooks;
+    merge_settings_with(repo_root, guard, &hooks)
+}
+
+/// `true` for the hooks that gate an action: a failed run of one of them blocks the action when
+/// the project keeps `hooks.fail_closed` on, instead of letting it through unchecked.
+fn gates_actions(event: HookEvent) -> bool {
+    matches!(event, HookEvent::PreToolUse | HookEvent::PreSkillShellCommand)
+}
+
+fn merge_settings_with(
+    repo_root: &Path,
+    guard: &SecurityGuardConfig,
+    hooks: &HooksConfig,
+) -> Result<bool> {
     let path = settings_config_path(repo_root);
     let mut root = read_json_object(&path)?;
 
@@ -133,10 +151,14 @@ pub fn merge_settings_with_guard(repo_root: &Path, guard: &SecurityGuardConfig) 
         let command = format!("anvil hook {cli_event} --adapter claude");
         let use_matcher = matches!(
             event,
-            HookEvent::PreToolUse | HookEvent::PostToolUse | HookEvent::PostToolUseFailure
+            HookEvent::PreToolUse
+                | HookEvent::PostToolUse
+                | HookEvent::PostToolUseFailure
+                | HookEvent::PreSkillShellCommand
         );
+        let fail_closed = hooks.fail_closed && gates_actions(*event);
         let list = ensure_array_field(hooks_obj, key)?;
-        upsert_claude_hook_entry(list, &command, use_matcher);
+        upsert_claude_hook_entry(list, &command, use_matcher, fail_closed);
     }
     sync_guard_permissions(&mut root, guard)?;
 
@@ -155,11 +177,19 @@ pub fn merge_umbrella_mcp_config(root: &Path, subrepos: &[(String, PathBuf)]) ->
     merge_umbrella_mcp_servers_json(&mcp_config_path(root), ".mcp.json", subrepos)
 }
 
-fn upsert_claude_hook_entry(entries: &mut Vec<Value>, command: &str, use_matcher: bool) {
-    let hook_item = json!({
+fn upsert_claude_hook_entry(
+    entries: &mut Vec<Value>,
+    command: &str,
+    use_matcher: bool,
+    fail_closed: bool,
+) {
+    let mut hook_item = json!({
         "type": "command",
         "command": command
     });
+    if fail_closed {
+        hook_item["onFailure"] = json!("block");
+    }
     if let Some(existing) = entries.iter_mut().find(|e| is_anvil_claude_entry(e))
         && let Some(arr) = existing.get_mut("hooks").and_then(Value::as_array_mut)
         && let Some(item) = arr.iter_mut().find(|h| is_anvil_hook_item(h))

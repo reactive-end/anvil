@@ -30,6 +30,25 @@ const FIND_FILTERS: &[&str] = &[
 ];
 const CODE_DELETE_MARKERS: &[&str] =
     &["rmtree", "rmSync", "rmdirSync", "rm_rf", "rm_r(", "rimraf", "fs.rm(", "removeSync"];
+/// Inline-code expressions that name the home directory without a path literal
+/// (`require('os').homedir()`, `Path.home()`), so a deletion aimed at them is as dangerous as `~`.
+const CODE_HOME_EXPRESSIONS: &[&str] = &[
+    "homedir()",
+    "Path.home()",
+    "expanduser(",
+    "process.env.HOME",
+    "process.env.USERPROFILE",
+    "os.environ['HOME']",
+    "os.environ[\"HOME\"]",
+    "getenv('HOME')",
+    "getenv(\"HOME\")",
+    "getenv('USERPROFILE')",
+    "getenv(\"USERPROFILE\")",
+    "Dir.home",
+    "ENV['HOME']",
+    "ENV[\"HOME\"]",
+    "home_dir()",
+];
 
 /// A deletion command split into its recursive flag and operands.
 struct Deletion {
@@ -62,7 +81,8 @@ pub fn describe(root: &Path, inv: &Invocation) -> Option<Risk> {
 /// Describes destructive filesystem calls inside inline interpreter source.
 pub fn describe_code(root: &Path, code: &str) -> Option<Risk> {
     let deletes = CODE_DELETE_MARKERS.iter().any(|marker| code.contains(marker));
-    (deletes && string_literals(code).iter().any(|lit| is_dangerous(root, lit)))
+    let aims_at_home = CODE_HOME_EXPRESSIONS.iter().any(|expr| code.contains(expr));
+    (deletes && (aims_at_home || string_literals(code).iter().any(|lit| is_dangerous(root, lit))))
         .then_some(Risk::new(GuardCategory::Filesystem, "recursive deletion from inline code"))
 }
 

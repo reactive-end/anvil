@@ -4,21 +4,21 @@ title: cli
 description: "The `clap` definition of the `anvil` command line: top-level commands and the nested subcommands grouped by area."
 status: draft
 generated:
-  by: anvil/0.12.3
-  at: "2026-12-08T13:55:33.625Z"
+  by: anvil/0.13.2
+  at: "2026-12-12T23:05:59.876Z"
 sources:
   - id: cli
     resource: "../../../../crates/anvil-cli/src/cli/"
     title: crates/anvil-cli/src/cli/**
-    last_modified: "2026-12-08T09:55:28-04:00"
+    last_modified: "2026-12-12T19:02:30-04:00"
   - id: cli.rs
     resource: "../../../../crates/anvil-cli/src/cli.rs"
     title: crates/anvil-cli/src/cli.rs
-    last_modified: "2026-12-08T09:55:28-04:00"
+    last_modified: "2026-12-12T19:02:30-04:00"
 x-anvil-paths:
   - crates/anvil-cli/src/cli/**
   - crates/anvil-cli/src/cli.rs
-x-anvil-synced-commit: 2e238fae41dc
+x-anvil-synced-commit: 19f42e6553a9
 ---
 
 # Purpose
@@ -32,20 +32,22 @@ Keeps every command, flag, and help text in one place, apart from the code that 
 - `subcmds/quality.rs`: the security guard, QA, context packs, the daemon, orchestrator mode, reviews.
 - `subcmds/knowledge.rs`: the code graph, memory, tasks, the ratchet, the circuit breaker.
 - Not responsible for behaviour: [commands](../commands/overview.md) executes each variant.
+- `subcmds/quality.rs` also holds `eval`, `loop` and `pin`; `doctor` gained `--security` and `--json`; `mem save` takes its arguments boxed (`MemSaveArgs`) with repeatable `--quote FILE::TEXT`.
 
 # Public interface
 
 <!-- anvil:outline:start -->
 - `module` `subcmds` - `crates/anvil-cli/src/cli.rs:3`
-- `class` `Cli` - `crates/anvil-cli/src/cli.rs:38`
-- `class` `SearchArgs` - `crates/anvil-cli/src/cli.rs:53`
-- `class` `GrepArgs` - `crates/anvil-cli/src/cli.rs:72`
-- `class` `Command` - `crates/anvil-cli/src/cli.rs:122`
+- `class` `Cli` - `crates/anvil-cli/src/cli.rs:39`
+- `class` `SearchArgs` - `crates/anvil-cli/src/cli.rs:54`
+- `class` `GrepArgs` - `crates/anvil-cli/src/cli.rs:73`
+- `class` `Command` - `crates/anvil-cli/src/cli.rs:123`
 - `class` `GraphSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:6`
-- `class` `MemSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:61`
-- `class` `TasksSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:128`
-- `class` `RatchetSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:272`
-- `class` `CircuitSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:314`
+- `class` `MemSaveArgs` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:62`
+- `class` `MemSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:94`
+- `class` `TasksSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:140`
+- `class` `RatchetSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:284`
+- `class` `CircuitSubcmd` - `crates/anvil-cli/src/cli/subcmds/knowledge.rs:349`
 - `class` `PluginSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:6`
 - `class` `SonarSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:20`
 - `class` `CheckpointSubcmd` - `crates/anvil-cli/src/cli/subcmds/project.rs:49`
@@ -66,8 +68,11 @@ Keeps every command, flag, and help text in one place, apart from the code that 
 - `class` `DaemonSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:133`
 - `class` `SafeModeSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:150`
 - `class` `BriefSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:164`
-- `class` `OrchestratorSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:178`
-- `class` `ReviewSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:223`
+- `class` `EvalSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:178`
+- `class` `LoopSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:191`
+- `class` `PinSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:226`
+- `class` `OrchestratorSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:245`
+- `class` `ReviewSubcmd` - `crates/anvil-cli/src/cli/subcmds/quality.rs:290`
 <!-- anvil:outline:end -->
 
 # Invariants

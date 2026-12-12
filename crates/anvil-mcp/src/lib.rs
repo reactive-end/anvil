@@ -1,10 +1,13 @@
 //! Unified stdio MCP server exposing `search`, `graph_*`, `grep`, `mem_*`, `task_*`, and `review_*` tools.
 
+pub mod protocol;
 pub mod proxy;
 pub mod router;
 mod schemas;
 pub mod search_cascade;
 pub mod task_memory;
+pub mod tasks;
+pub mod tools_check;
 pub mod tools_codemode;
 pub mod tools_graph;
 pub mod tools_issue;
@@ -44,6 +47,8 @@ pub struct McpServer {
     global_memory: Option<MemoryEngine>,
     chunks_synced_once: bool,
     initialized: bool,
+    /// Tool calls running in the background (tasks extension).
+    tasks: tasks::TaskRegistry,
 }
 
 impl McpServer {
@@ -62,6 +67,7 @@ impl McpServer {
             global_memory: None,
             chunks_synced_once: false,
             initialized: false,
+            tasks: tasks::TaskRegistry::default(),
         })
     }
 
@@ -78,6 +84,11 @@ impl McpServer {
     /// Returns whether the client completed MCP initialization.
     pub fn is_initialized(&self) -> bool {
         self.initialized
+    }
+
+    /// Tool calls running in the background.
+    pub fn tasks_mut(&mut self) -> &mut tasks::TaskRegistry {
+        &mut self.tasks
     }
 
     /// Marks the MCP session as initialized.

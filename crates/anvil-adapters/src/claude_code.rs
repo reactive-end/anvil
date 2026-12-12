@@ -12,7 +12,9 @@ use anyhow::{Context, Result};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use crate::contract::{AdapterKind, HookEvent, HookOutcome, NormalizedHookInput, PermissionAction};
+use crate::contract::{
+    AdapterKind, HookDetails, HookEvent, HookOutcome, NormalizedHookInput, PermissionAction,
+};
 use crate::inbox;
 
 #[derive(Debug, Default, Deserialize)]
@@ -41,6 +43,17 @@ struct RawClaudeInput {
     user_prompt: Option<String>,
     /// Why the tool call failed (`PostToolUseFailure`).
     error: Option<Value>,
+    /// Model of the session: a name, or an object with an `id`.
+    model: Option<Value>,
+    /// `{ "context_window_size": <tokens> }` on tool, permission and `Stop` input.
+    context_window: Option<Value>,
+    /// Skill or command whose inline shell command `PreSkillShellCommand` checks.
+    command_name: Option<String>,
+    command_source: Option<String>,
+    /// Who stopped an interrupted turn (`Interrupt`); `SessionStart` uses it for how it began.
+    source: Option<String>,
+    /// Why the turn stopped (`Interrupt`).
+    reason: Option<String>,
 }
 
 /// Parses Claude Code hook stdin JSON into a normalized hook input.
@@ -63,6 +76,21 @@ pub fn parse_input(raw_json: &str, event_hint: Option<HookEvent>) -> Result<Norm
         .or_else(|| raw.prompt.clone().filter(|s| !s.trim().is_empty()));
 
     let tool_output = tool_outcome(event, raw.tool_name.as_deref(), raw.tool_response, raw.error);
+    let interrupted = event == HookEvent::Interrupt;
+    let session_source = raw.source.clone().filter(|_| event == HookEvent::SessionStart);
+    let details = HookDetails {
+        model: raw.model.as_ref().and_then(model_name),
+        context_window_size: raw
+            .context_window
+            .as_ref()
+            .and_then(|w| w.get("context_window_size"))
+            .and_then(Value::as_u64),
+        skill: raw.command_name,
+        skill_source: raw.command_source,
+        interrupt_source: raw.source.filter(|_| interrupted),
+        interrupt_reason: raw.reason.filter(|_| interrupted),
+        session_source,
+    };
     Ok(NormalizedHookInput {
         adapter: AdapterKind::ClaudeCode,
         event,
@@ -77,7 +105,21 @@ pub fn parse_input(raw_json: &str, event_hint: Option<HookEvent>) -> Result<Norm
         tool_output,
         prompt: raw.prompt,
         user_prompt,
+        details,
     })
+}
+
+/// The model's name from a plain string or an object with an `id` (or `display_name`).
+fn model_name(model: &Value) -> Option<String> {
+    let name = match model {
+        Value::String(name) => Some(name.as_str()),
+        Value::Object(map) => {
+            map.get("id").or_else(|| map.get("display_name")).and_then(Value::as_str)
+        }
+        _ => None,
+    }?;
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 /// The tool output with the exit code Claude Code leaves out: its shell tools report no exit code,
@@ -119,8 +161,23 @@ pub fn render_output(repo_root: &Path, event: HookEvent, outcome: &HookOutcome) 
         HookEvent::PostToolUse | HookEvent::PostToolUseFailure => {
             let mut combined = inbox::drain_inbox(repo_root)?;
             combined.extend(outcome.messages.iter().cloned());
-            Ok(render_additional_context(event.as_pascal_case(), &combined))
+            let mut rendered = render_additional_context(event.as_pascal_case(), &combined);
+            if event == HookEvent::PostToolUse
+                && let Some(output) = &outcome.updated_tool_output
+            {
+                let specific = rendered
+                    .as_object_mut()
+                    .map(|obj| obj.entry("hookSpecificOutput").or_insert_with(|| json!({})));
+                if let Some(Value::Object(specific)) = specific {
+                    specific.insert("hookEventName".to_owned(), json!("PostToolUse"));
+                    specific.insert("updatedToolOutput".to_owned(), output.clone());
+                }
+            }
+            Ok(rendered)
         }
+        HookEvent::PreSkillShellCommand => Ok(render_skill_shell(outcome)),
+        // Claude Code ignores what an `Interrupt` hook prints.
+        HookEvent::Interrupt => Ok(json!({})),
         HookEvent::SessionStart => Ok(render_additional_context("SessionStart", &outcome.messages)),
         HookEvent::UserPromptSubmit => {
             // What the last turn left for the agent (a docs refresh it owes) comes first.
@@ -159,6 +216,23 @@ fn render_pre_tool_use(outcome: &HookOutcome) -> Value {
         specific.insert("updatedInput".to_owned(), updated.clone());
     }
     json!({ "hookSpecificOutput": Value::Object(specific) })
+}
+
+/// Renders `PreSkillShellCommand`: the hook can only refuse. `ask`, `defer` and rewritten input
+/// would refuse the command too, so a guard that asks refuses with its reason and a rewrite (such
+/// as wrapping a build in `anvil run`) is dropped.
+fn render_skill_shell(outcome: &HookOutcome) -> Value {
+    if !matches!(outcome.action, PermissionAction::Deny | PermissionAction::Ask) {
+        return json!({});
+    }
+    let reason = outcome.reason.clone().unwrap_or_else(|| "refused by Anvil".to_owned());
+    json!({
+        "hookSpecificOutput": {
+            "hookEventName": "PreSkillShellCommand",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason
+        }
+    })
 }
 
 fn render_additional_context(

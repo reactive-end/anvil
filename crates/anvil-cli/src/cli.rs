@@ -10,10 +10,10 @@ use clap::{Args, Parser, Subcommand};
 use crate::ui::PLAIN_ANVIL_BANNER;
 use subcmds::{
     AgySubcmd, ArchitectureSubcmd, BriefSubcmd, CheckpointSubcmd, CircuitSubcmd, CodeSubcmd,
-    ContextSubcmd, DaemonSubcmd, DbSubcmd, DocsSubcmd, GraphSubcmd, GuardSubcmd, IssueSubcmd,
-    MemSubcmd, OrchestratorSubcmd, PluginSubcmd, PrereqsSubcmd, PromptSubcmd, QaSubcmd,
-    RatchetSubcmd, ReviewSubcmd, SafeModeSubcmd, SonarSubcmd, SpecSubcmd, TasksSubcmd, UpdateArgs,
-    WorktreeSubcmd,
+    ContextSubcmd, DaemonSubcmd, DbSubcmd, DocsSubcmd, EvalSubcmd, GraphSubcmd, GuardSubcmd,
+    IssueSubcmd, LoopSubcmd, MemSubcmd, OrchestratorSubcmd, PinSubcmd, PluginSubcmd, PrereqsSubcmd,
+    PromptSubcmd, QaSubcmd, RatchetSubcmd, ReviewSubcmd, SafeModeSubcmd, SonarSubcmd, SpecSubcmd,
+    TasksSubcmd, UpdateArgs, WorktreeSubcmd,
 };
 
 fn clap_styles() -> Styles {
@@ -153,6 +153,12 @@ pub enum Command {
         /// Run the full `anvil prereqs check` inside doctor (required failures fail doctor).
         #[arg(long)]
         prereqs: bool,
+        /// Report the ten agent security mechanisms and run attack probes through the guard.
+        #[arg(long)]
+        security: bool,
+        /// With `--security`: print the report as JSON.
+        #[arg(long, requires = "security")]
+        json: bool,
     },
     /// Execute an Antigravity or Claude Code lifecycle hook (`install-git` installs pre-commit hook).
     Hook {
@@ -317,6 +323,21 @@ pub enum Command {
     Brief {
         #[command(subcommand)]
         sub: BriefSubcmd,
+    },
+    /// Evals of the harness itself: guards in both directions and the context it injects, against a baseline.
+    Eval {
+        #[command(subcommand)]
+        sub: EvalSubcmd,
+    },
+    /// Unattended agent loops: run an agent toward a goal until a check passes, within budgets.
+    Loop {
+        #[command(subcommand)]
+        sub: LoopSubcmd,
+    },
+    /// Constraints the person pins for this repository; every new or compacted session hears them again.
+    Pin {
+        #[command(subcommand)]
+        sub: PinSubcmd,
     },
     /// Record and list review findings that surfaced after `anvil check` was green.
     Review {

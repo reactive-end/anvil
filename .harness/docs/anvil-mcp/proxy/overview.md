@@ -4,8 +4,8 @@ title: proxy
 description: "Code Mode proxy gateway: wraps external stdio MCP servers behind `proxy_search` and `proxy_exec`, so agents reach many tools without loading every schema."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:26.066Z"
+  by: anvil/0.13.2
+  at: "2026-12-12T23:06:02.566Z"
 sources:
   - id: proxy
     resource: "../../../../crates/anvil-mcp/src/proxy/"
@@ -14,11 +14,11 @@ sources:
   - id: proxy.rs
     resource: "../../../../crates/anvil-mcp/src/proxy.rs"
     title: crates/anvil-mcp/src/proxy.rs
-    last_modified: "2026-11-29T11:18:41-04:00"
+    last_modified: "2026-12-12T18:37:50-04:00"
 x-anvil-paths:
   - crates/anvil-mcp/src/proxy/**
   - crates/anvil-mcp/src/proxy.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 19f42e6553a9
 ---
 
 # Purpose
@@ -30,18 +30,19 @@ Each MCP server adds tool schemas to the agent's context; the proxy exposes two 
 - `proxy.rs`: the gateway and its two tools.
 - `upstream`: spawns the upstream servers, sends JSON-RPC requests with a timeout, and shuts them down.
 - `classify`: decides whether an upstream tool mutates anything.
+- Answers both protocol eras like the Anvil server: `initialize` with a negotiated legacy version, `server/discover` and `_meta`-versioned requests with `resultType`, `serverInfo` and cache hints on `tools/list` (see [protocol](../protocol/overview.md)); it offers no tasks.
 
 # Public interface
 
 <!-- anvil:outline:start -->
-- `class` `ProxyConfig` - `crates/anvil-mcp/src/proxy.rs:33`
-- `class` `ProxyServerSpec` - `crates/anvil-mcp/src/proxy.rs:40`
-- `class` `ProxyGateway` - `crates/anvil-mcp/src/proxy.rs:60`
-- `method` `new` - `crates/anvil-mcp/src/proxy.rs:70`
-- `method` `run_stdio` - `crates/anvil-mcp/src/proxy.rs:90`
-- `method` `handle_message` - `crates/anvil-mcp/src/proxy.rs:95`
-- `function` `format_ts_signature` - `crates/anvil-mcp/src/proxy.rs:375`
-- `function` `redact_json_secrets` - `crates/anvil-mcp/src/proxy.rs:394`
+- `class` `ProxyConfig` - `crates/anvil-mcp/src/proxy.rs:34`
+- `class` `ProxyServerSpec` - `crates/anvil-mcp/src/proxy.rs:41`
+- `class` `ProxyGateway` - `crates/anvil-mcp/src/proxy.rs:61`
+- `method` `new` - `crates/anvil-mcp/src/proxy.rs:71`
+- `method` `run_stdio` - `crates/anvil-mcp/src/proxy.rs:91`
+- `method` `handle_message` - `crates/anvil-mcp/src/proxy.rs:96`
+- `function` `format_ts_signature` - `crates/anvil-mcp/src/proxy.rs:399`
+- `function` `redact_json_secrets` - `crates/anvil-mcp/src/proxy.rs:418`
 - `constant` `STRICT_MUTATING_TOKENS` - `crates/anvil-mcp/src/proxy/classify.rs:7`
 - `constant` `MUTATION_TOKENS` - `crates/anvil-mcp/src/proxy/classify.rs:54`
 - `constant` `PURE_READ_VERBS` - `crates/anvil-mcp/src/proxy/classify.rs:60`

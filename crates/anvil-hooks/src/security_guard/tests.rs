@@ -213,6 +213,7 @@ fn call(tool: &str, tool_input: serde_json::Value) -> NormalizedHookInput {
         tool_output: None,
         prompt: None,
         user_prompt: None,
+        details: Default::default(),
     }
 }
 

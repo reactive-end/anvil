@@ -4,13 +4,13 @@ title: roles
 description: "Role enforcement in orchestrator mode: the orchestrator inspects and judges, executors write only inside the scope of their brief."
 status: draft
 generated:
-  by: anvil/0.13.1
-  at: "2026-12-12T17:46:50.949Z"
+  by: anvil/0.13.2
+  at: "2026-12-12T23:06:01.498Z"
 sources:
   - id: roles
     resource: "../../../../crates/anvil-hooks/src/roles/"
     title: crates/anvil-hooks/src/roles/**
-    last_modified: "2026-12-12T13:46:43-04:00"
+    last_modified: "2026-12-12T18:31:51-04:00"
   - id: roles.rs
     resource: "../../../../crates/anvil-hooks/src/roles.rs"
     title: crates/anvil-hooks/src/roles.rs
@@ -18,7 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/roles/**
   - crates/anvil-hooks/src/roles.rs
-x-anvil-synced-commit: 6e13129064b0
+x-anvil-synced-commit: 19f42e6553a9
 ---
 
 # Purpose

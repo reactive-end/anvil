@@ -121,6 +121,7 @@ fn test(root: &Path, command: &str, tool: Option<&str>) -> Result<()> {
         tool_output: None,
         prompt: None,
         user_prompt: None,
+        details: Default::default(),
     };
     let verdict = security_guard::evaluate(root, &guard, &input);
     println!("decision: {}", verdict.decision.as_str());

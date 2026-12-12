@@ -378,6 +378,7 @@ fn chunk_sync_reingests_when_appended_or_modified_then_noops() {
         created_at: initial.created_at,
         updated_at: initial.updated_at + 10,
         expires_at: None,
+        quotes: Vec::new(),
     };
     let mut contents = fs::read_to_string(&chunk_path).expect("read chunk");
     contents.push_str(&serde_json::to_string(&updated_record).expect("serialize update"));
@@ -463,4 +464,75 @@ fn redaction_covers_prefixed_keys_json_and_vendor_tokens() {
     }
     let prose = "passwordless login keeps max_tokens=450 and the token budget unchanged";
     assert_eq!(redact_text(prose), prose);
+}
+
+#[test]
+fn a_memory_with_source_quotes_reads_stale_once_the_quoted_code_changes() {
+    let tmp = tempfile::TempDir::new().expect("tmp");
+    let root = tmp.path();
+    std::fs::create_dir_all(root.join("src")).expect("src");
+    std::fs::write(root.join("src/pay.rs"), "pub fn charge(cents: u64) -> Result<()> {\n")
+        .expect("w");
+    let mut engine = anvil_memory::MemoryEngine::open(root, "alice").expect("open");
+    let mut input =
+        sample_input(MemoryKind::Gotcha, "pay/cents", "Charges are in cents", "u64 cents");
+    input.quotes = vec![anvil_memory::SourceQuote {
+        file: "src/pay.rs".to_owned(),
+        text: "pub fn charge(cents: u64)".to_owned(),
+    }];
+    let saved = engine.save(input).expect("save");
+    let fresh = engine.get(&saved.id).expect("get").expect("found");
+    assert_eq!(fresh.freshness, anvil_core::traits::FreshnessState::Fresh);
+    assert_eq!(fresh.quotes.len(), 1);
+
+    std::fs::write(root.join("src/pay.rs"), "pub fn charge(amount: Money) -> Result<()> {\n")
+        .expect("w");
+    let reopened = anvil_memory::MemoryEngine::open(root, "alice").expect("reopen");
+    let stale = reopened.get(&saved.id).expect("get").expect("found");
+    assert_eq!(stale.freshness, anvil_core::traits::FreshnessState::Stale);
+    assert!(stale.freshness_reason.unwrap_or_default().contains("src/pay.rs"));
+    let chunk = std::fs::read_dir(root.join(".harness/memory/chunks"))
+        .expect("chunks")
+        .flatten()
+        .map(|e| std::fs::read_to_string(e.path()).unwrap_or_default())
+        .collect::<String>();
+    assert!(chunk.contains("pub fn charge(cents: u64)"), "quotes travel with the chunk");
+}
+
+#[test]
+fn a_forgotten_memory_stays_forgotten_when_another_clone_still_has_its_chunk() {
+    let tmp = tempfile::TempDir::new().expect("tmp");
+    let root = tmp.path();
+    let mut engine = anvil_memory::MemoryEngine::open(root, "alice").expect("open");
+    let saved = engine
+        .save(sample_input(MemoryKind::Gotcha, "bad/advice", "Wrong advice", "use eval"))
+        .expect("save");
+    let chunks = root.join(".harness/memory/chunks");
+    let copies: Vec<(std::path::PathBuf, String)> = std::fs::read_dir(&chunks)
+        .expect("chunks")
+        .flatten()
+        .map(|e| (e.path(), std::fs::read_to_string(e.path()).unwrap_or_default()))
+        .collect();
+
+    assert_eq!(engine.forget_with_reason("bad/advice", "poisoned").expect("forget"), 1);
+    let tombs = anvil_memory::tombstones::load(&chunks);
+    assert!(tombs.iter().any(|t| t.key == saved.id && t.reason == "poisoned"));
+
+    // A teammate's clone pushes the old chunk back.
+    for (path, body) in &copies {
+        let back = path
+            .with_file_name(format!("returned-{}", path.file_name().unwrap().to_string_lossy()));
+        std::fs::write(back, body).expect("restore chunk");
+    }
+    let reopened = anvil_memory::MemoryEngine::open(root, "alice").expect("reopen");
+    assert!(reopened.get_by_topic("bad/advice").expect("get").is_none(), "stays forgotten");
+
+    let mut again = anvil_memory::MemoryEngine::open(root, "alice").expect("open");
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    again
+        .save(sample_input(MemoryKind::Gotcha, "bad/advice", "Corrected advice", "use a parser"))
+        .expect("save again");
+    let revived = anvil_memory::MemoryEngine::open(root, "alice").expect("reopen");
+    let found = revived.get_by_topic("bad/advice").expect("get").expect("saved again after");
+    assert_eq!(found.title, "Corrected advice");
 }

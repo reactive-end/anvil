@@ -1,20 +1,37 @@
-//! JSON Schema definitions for all 28 unified `search`, `graph_*`, `context_pack`, `grep`, `code_exec`, `mem_*`, `task_*`, `review_*`, and `issue_report` MCP tools.
+//! JSON Schema definitions for all 29 unified `search`, `graph_*`, `context_pack`, `grep`, `code_exec`, `check`, `mem_*`, `task_*`, `review_*`, and `issue_report` MCP tools.
 
 use serde_json::{Value, json};
 
-/// Returns JSON Schema definitions for all 28 unified `search`, `graph_*`, `context_pack`, `grep`, `code_exec`, `mem_*`, `task_*`, `review_*`, and `issue_report` tools.
+/// Returns JSON Schema definitions for all 29 unified `search`, `graph_*`, `context_pack`, `grep`, `code_exec`, `check`, `mem_*`, `task_*`, `review_*`, and `issue_report` tools.
 pub fn tool_definitions() -> Vec<Value> {
     let mut tools = graph_core_schemas();
     tools.extend(graph_inspect_schemas());
     tools.push(search_schema());
     tools.push(grep_schema());
     tools.push(code_exec_schema());
+    tools.push(check_schema());
     tools.extend(memory_tool_schemas());
     tools.extend(task_tool_schemas());
     tools.push(review_log_schema());
     tools.extend(review_gate_schemas());
     tools.push(issue_report_schema());
     tools
+}
+
+fn check_schema() -> Value {
+    tool_schema(
+        "check",
+        "Run Anvil's tiered verification of the current changes (`anvil check`): Tier 0 AST rules, Tier 1 impact + typecheck + targeted tests, Tier 2 dependencies and visual QA. Returns PASS or the failures (long output shortened, full log path given). Clients that support MCP tasks get it as a background task to poll, so you can keep working while it runs.",
+        json!({
+            "type": "object",
+            "properties": {
+                "tier": { "type": "integer", "minimum": 0, "maximum": 2, "description": "Force a tier; by default the diff decides." },
+                "scope": { "type": "string", "description": "Check only changes inside these files or directories (an executor's `SCOPE:`)." },
+                "no_tests": { "type": "boolean", "description": "Skip Tier 1 targeted tests." },
+                "staged": { "type": "boolean", "description": "Verify only staged files." }
+            }
+        }),
+    )
 }
 
 fn issue_report_schema() -> Value {
@@ -311,6 +328,15 @@ fn mem_save_schema() -> Value {
                 "related_files": { "type": "array", "items": { "type": "string" } },
                 "related_symbols": { "type": "array", "items": { "type": "string" } },
                 "ttl_seconds": { "type": "integer" },
+                "quotes": {
+                    "type": "array",
+                    "description": "Exact lines of source the memory rests on ({file, text}); the memory is reported stale once a quoted text is no longer in its file. Quote what you saw, not a paraphrase.",
+                    "items": {
+                        "type": "object",
+                        "properties": { "file": { "type": "string" }, "text": { "type": "string" } },
+                        "required": ["file", "text"]
+                    }
+                },
                 "scope": { "type": "string", "enum": ["repo", "global"], "default": "repo" }
             },
             "required": ["kind", "title", "what", "why", "where", "learned"]

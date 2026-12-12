@@ -1,0 +1,20 @@
+{
+  "entry_id": "01M9P7R6WFQDP1KM56XKHFT1TY",
+  "task_id": "T-142",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/harness-trends-2026",
+  "summary": "anvil loop init|run|stop|status|list: unattended agent loops with a shell stop condition, optional verifier, iteration/time/cost/token budgets, stuck and no-progress detection, agent-failure detection, STOP kill switch (kills the agent tree), trace.jsonl, iteration logs and report.md; halts exit 2.",
+  "evidence": "loop_e2e 3 passed (done, stuck, kill switch); anvil-core loops unit tests 2 passed; workspace clippy clean",
+  "files_touched": [
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/cli/subcmds/quality.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/loops.rs",
+    "crates/anvil-cli/src/commands/loops/runner.rs",
+    "crates/anvil-cli/tests/loop_e2e.rs",
+    "crates/anvil-core/src/loops.rs",
+    "crates/anvil-hooks/src/roles_shell.rs"
+  ],
+  "timestamp": "2026-12-12T23:00:02.610823900Z"
+}

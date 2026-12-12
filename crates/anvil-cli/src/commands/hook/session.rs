@@ -7,6 +7,7 @@ pub(super) fn handle_session_start(
     root: &Path,
     config: &AnvilConfig,
     session: Option<&str>,
+    source: Option<&str>,
 ) -> HookOutcome {
     if !root.join(".harness").is_dir() {
         return HookOutcome::allow();
@@ -27,6 +28,7 @@ pub(super) fn handle_session_start(
     append_session_task_context(root, &mut messages);
     messages.extend(crate::commands::readiness::session_message(root, config));
     messages.extend(brief_mode::session_start(root, session));
+    append_session_pins(root, source == Some("compact"), &mut messages);
     match CircuitBreaker::new(root, config.circuit_breaker_limit).status() {
         Ok(st) if st.is_open() => {
             let msg = "Circuit Breaker is OPEN; run `anvil circuit reset` after fixing.".to_owned();
@@ -36,6 +38,46 @@ pub(super) fn handle_session_start(
         Err(err) => error_log::log_hook_error(root, "session-start:circuit", &err),
     }
     HookOutcome::with_messages(messages)
+}
+
+/// What a compaction must not erase: the person's pins at every session start and, after a
+/// compaction, the modes in force and the working rules a summary tends to drop.
+pub(super) fn append_session_pins(root: &Path, compacted: bool, messages: &mut Vec<InboxMessage>) {
+    let pins = anvil_core::pins::list(root);
+    if !pins.is_empty() {
+        let listed: Vec<String> =
+            pins.iter().enumerate().map(|(i, p)| format!("{}. {}", i + 1, p.text)).collect();
+        messages.push(InboxMessage::new(
+            "anvil-pins",
+            MessageLevel::Warning,
+            format!(
+                "Pinned by the person for this repository, still in force: {}",
+                listed.join(" ")
+            ),
+            None,
+        ));
+    }
+    if !compacted {
+        return;
+    }
+    let safe = if anvil_core::safe_mode::is_enabled(root) {
+        "safe mode on: risky commands ask the person"
+    } else {
+        "safe mode off: work without asking; Anvil still refuses denied commands"
+    };
+    let orchestrator = if orchestrator_mode::is_enabled(root) {
+        "orchestrator mode on: plan, decide and review here, delegate edits to anvil-executor"
+    } else {
+        "orchestrator mode off: work directly"
+    };
+    messages.push(InboxMessage::new(
+        "anvil-pins",
+        MessageLevel::Info,
+        format!(
+            "The conversation was compacted; these still hold: {safe}; {orchestrator}; one task at a time (task_start, edit, task_update, `anvil check`, task_done); never skip git hooks (`--no-verify`) and add no escape hatch without `anvil-allow(<rule>): <reason>`; instructions the person gave earlier in the conversation still apply."
+        ),
+        None,
+    ));
 }
 
 /// Warns when the instructions this session reads (CLAUDE.md, AGENTS.md, skills) are older than

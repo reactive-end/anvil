@@ -171,7 +171,9 @@ pub(super) fn handle_post_tool_use(
     }
     update_circuit_from_output(root, config, input, &mut messages);
     messages.extend(machine_install_note(input));
-    HookOutcome::with_messages(messages)
+    let mut outcome = HookOutcome::with_messages(messages);
+    outcome.updated_tool_output = shortened_shell_output(root, config, input);
+    outcome
 }
 
 /// Most files one call recalls memories for, so a wide outline does not flood the context.

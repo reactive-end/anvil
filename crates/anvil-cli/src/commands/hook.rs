@@ -56,10 +56,14 @@ use payload::{
     should_bypass_stop, should_wrap_with_anvil_run,
 };
 
+mod interrupt;
+mod output;
 mod session;
 mod stop;
 mod tools;
 
+use interrupt::*;
+use output::*;
 use session::*;
 use stop::*;
 use tools::*;
@@ -189,9 +193,12 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
     }
     let mut user_tip = None;
     let mut outcome = match event {
-        HookEvent::SessionStart => {
-            handle_session_start(&effective_root, &config, input.session_id.as_deref())
-        }
+        HookEvent::SessionStart => handle_session_start(
+            &effective_root,
+            &config,
+            input.session_id.as_deref(),
+            input.details.session_source.as_deref(),
+        ),
         HookEvent::UserPromptSubmit | HookEvent::PreInvocation => {
             if effective_root.join(".harness").is_dir() {
                 let (outcome, tip) =
@@ -212,6 +219,8 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
             let bypass = should_bypass_stop(raw_stdin);
             handle_stop(&effective_root, &config, &input, bypass, adapter)
         }
+        HookEvent::PreSkillShellCommand => check_skill_shell(&effective_root, &config, &input),
+        HookEvent::Interrupt => record_interrupt(&effective_root, &input),
     };
 
     outcome.messages.extend(config_warning);
@@ -222,17 +231,32 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
     let rendered = with_user_tip(rendered, event, adapter, user_tip.as_deref());
     println!("{}", serde_json::to_string(&rendered)?);
 
-    if effective_root.join(".harness").is_dir() {
-        let elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-        let _ = record_event(&effective_root, StatsEvent::HookCall { elapsed_ms });
-        if outcome.block_stop {
-            let _ = record_event(&effective_root, StatsEvent::StopBlocked);
-        }
-        if outcome.action == PermissionAction::Ask {
-            let _ = record_event(&effective_root, StatsEvent::SecurityPrompt);
-        }
-    }
+    record_hook_stats(&effective_root, &input, &outcome, started);
     Ok(())
+}
+
+/// Telemetry of one hook run: its latency, a blocked stop or a finished turn, a security prompt.
+fn record_hook_stats(
+    root: &Path,
+    input: &NormalizedHookInput,
+    outcome: &HookOutcome,
+    started: Instant,
+) {
+    if !root.join(".harness").is_dir() {
+        return;
+    }
+    let elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    let _ = record_event(root, StatsEvent::HookCall { elapsed_ms });
+    if outcome.block_stop {
+        let _ = record_event(root, StatsEvent::StopBlocked);
+    } else if input.event == HookEvent::Stop
+        && let Some(model) = input.details.model.clone()
+    {
+        let _ = record_event(root, StatsEvent::TurnEnded { model });
+    }
+    if outcome.action == PermissionAction::Ask {
+        let _ = record_event(root, StatsEvent::SecurityPrompt);
+    }
 }
 
 /// Where the text of the prompt that began the current turn is kept, to tell an Antigravity
@@ -276,6 +300,7 @@ fn handle_prompt(
     let mut outcome = task_auto::handle_prompt_hook(root, input);
     if event == HookEvent::UserPromptSubmit && adapter == AdapterKind::ClaudeCode {
         outcome.messages.extend(roles::mode_reminder(root));
+        outcome.messages.extend(interrupted_turn_notice(root, input));
     }
     // Both adapters: an Antigravity prompt is the PreInvocation that carries the user's text.
     let from_user = (event == HookEvent::UserPromptSubmit || input.user_prompt.is_some())

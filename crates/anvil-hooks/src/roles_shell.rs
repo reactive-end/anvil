@@ -172,10 +172,12 @@ fn is_reserved_anvil(sub: &str, rest: &[String]) -> bool {
     matches!(sub, "orchestrator" | "safe-mode" | "init" | "sync" | "hook")
         || (sub == "plugin" && rest.first().is_none_or(|a| a != "status"))
         || (sub == "brief" && rest.first().is_none_or(|a| a != "status"))
+        || (sub == "pin" && rest.first().is_none_or(|a| a != "list"))
+        || (sub == "loop" && rest.first().is_none_or(|a| a != "status" && a != "list"))
         || (sub == "guard" && rest.first().is_some_and(|a| GUARD_WRITERS.contains(&a.as_str())))
         || (sub == "docs" && is_docs_verify(rest))
         || (sub == "circuit" && mentions(&["reset"]))
-        || (sub == "ratchet" && mentions(&["promote"]))
+        || (sub == "ratchet" && mentions(&["promote", "retire", "renew"]))
         || (sub == "tasks" && mentions(&["start", "done", "skip", "record"]))
         || (sub == "review" && mentions(&["approve"]))
 }
@@ -296,8 +298,11 @@ fn is_read_only_anvil(args: &[String]) -> bool {
         }
         "orchestrator" | "circuit" | "plugin" => rest.first().is_some_and(|a| a == "status"),
         // The orchestrator is the one replying to the person: it switches brief replies when asked.
-        "brief" => true,
-        "ratchet" => rest.first().is_some_and(|a| a != "promote"),
+        "brief" | "pin" => true,
+        "loop" => rest.first().is_some_and(|a| a == "status" || a == "list"),
+        "ratchet" => {
+            rest.first().is_some_and(|a| !matches!(a.as_str(), "promote" | "retire" | "renew"))
+        }
         "checkpoint" | "worktree" => rest.first().is_some_and(|a| a == "list"),
         "guard" => rest.first().is_some_and(|a| a == "list" || a == "test"),
         "docs" => rest.first().is_some_and(|a| DOCS_READERS.contains(&a.as_str())),

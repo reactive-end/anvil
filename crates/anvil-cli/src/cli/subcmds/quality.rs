@@ -175,6 +175,73 @@ pub enum BriefSubcmd {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum EvalSubcmd {
+    /// Run the built-in and project cases and measure the injected context against the baseline.
+    Run {
+        /// Save this run's footprint as the new baseline (`.harness/evals/baseline.json`).
+        #[arg(long)]
+        update_baseline: bool,
+        /// Print the report as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum LoopSubcmd {
+    /// Write `.harness/loops/<NAME>.json`: the goal, the agent, the stop condition and budgets.
+    Init {
+        name: String,
+        /// What the agent works toward, in plain words.
+        #[arg(long)]
+        goal: String,
+        /// Shell command that exits 0 once the goal is met (for example `cargo test -p api`).
+        #[arg(long)]
+        done_when: String,
+        /// Agent to run: `claude` or `codex` (edit the spec for another command line).
+        #[arg(long, default_value = "claude")]
+        agent: String,
+        /// Independent check that must also pass (for example `anvil check`).
+        #[arg(long)]
+        verifier: Option<String>,
+        #[arg(long, default_value_t = 5)]
+        max_iterations: u32,
+        #[arg(long, default_value_t = 60)]
+        max_minutes: u64,
+        /// Spend limit in USD (read from the agent's JSON output).
+        #[arg(long)]
+        max_cost: Option<f64>,
+    },
+    /// Run the loop until its stop condition passes or a limit is reached (a halt exits 2).
+    Run { name: String },
+    /// Kill switch: stop the running loop and its agent at the next check.
+    Stop { name: String },
+    /// Show the iterations and report of the loop's last run.
+    Status { name: String },
+    /// List the loops defined in this repository.
+    List,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum PinSubcmd {
+    /// Pin a constraint for this repository (for example "do not touch the billing module").
+    Add {
+        /// The constraint, in the person's words.
+        #[arg(required = true, num_args = 1..)]
+        text: Vec<String>,
+    },
+    /// List the pins, numbered.
+    List,
+    /// Remove pin `N`, or every pin with `--all`.
+    Remove {
+        #[arg(required_unless_present = "all")]
+        n: Option<usize>,
+        #[arg(long)]
+        all: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
 pub enum OrchestratorSubcmd {
     /// Choose both models and efforts (interactive without flags) and generate the agents.
     Setup {

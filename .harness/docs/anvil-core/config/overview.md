@@ -4,21 +4,21 @@ title: config
 description: "Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard."
 status: draft
 generated:
-  by: anvil/0.12.3
-  at: "2026-12-08T13:55:34.113Z"
+  by: anvil/0.13.2
+  at: "2026-12-12T23:06:00.687Z"
 sources:
   - id: config
     resource: "../../../../crates/anvil-core/src/config/"
     title: crates/anvil-core/src/config/**
-    last_modified: "2026-12-08T09:55:28-04:00"
+    last_modified: "2026-12-12T18:31:51-04:00"
   - id: config.rs
     resource: "../../../../crates/anvil-core/src/config.rs"
     title: crates/anvil-core/src/config.rs
-    last_modified: "2026-12-08T09:55:28-04:00"
+    last_modified: "2026-12-12T18:31:51-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/config/**
   - crates/anvil-core/src/config.rs
-x-anvil-synced-commit: 2e238fae41dc
+x-anvil-synced-commit: 19f42e6553a9
 ---
 
 # Purpose
@@ -30,6 +30,7 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `config.rs`: `AnvilConfig`, loading, saving, and the derived values that are never serialized (detected root entries).
 - One file per section: `db`, `qa`, `docs`, `search`, `prereqs`, `architecture`, `orchestrator`, `security_guard`, `prompt_assist`, `self_update`, `issues`, `replies`, `rules`, `presets`, `guidance`, `kinds`, `detect`, and the serde `defaults`.
 - Not responsible for the user's global settings: `user_config` keeps those in `~/.anvil/config.json` (prompt assist, self-update, issue filing, brief replies, and the default `docs.language` a repository without its own falls back to).
+- `hooks`: `fail_closed` (gating hooks block when they fail; on by default, off for teammates without Anvil) and `compress_output_lines` (shell output past it reaches the model shortened; `0` turns it off).
 
 # Public interface
 
@@ -37,31 +38,32 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `module` `architecture` - `crates/anvil-core/src/config.rs:3`
 - `module` `db` - `crates/anvil-core/src/config.rs:4`
 - `module` `docs` - `crates/anvil-core/src/config.rs:5`
-- `module` `issues` - `crates/anvil-core/src/config.rs:6`
-- `module` `orchestrator` - `crates/anvil-core/src/config.rs:7`
-- `module` `prereqs` - `crates/anvil-core/src/config.rs:8`
-- `module` `prompt_assist` - `crates/anvil-core/src/config.rs:9`
-- `module` `qa` - `crates/anvil-core/src/config.rs:10`
-- `module` `replies` - `crates/anvil-core/src/config.rs:11`
-- `module` `search` - `crates/anvil-core/src/config.rs:12`
-- `module` `security_guard` - `crates/anvil-core/src/config.rs:13`
-- `module` `self_update` - `crates/anvil-core/src/config.rs:14`
-- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:40`
-- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:53`
-- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:82`
-- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:90`
-- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:102`
-- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:113`
-- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:122`
-- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:132`
-- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:162`
-- `class` `DetectedRootEntries` - `crates/anvil-core/src/config.rs:196`
-- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:208`
-- `method` `duplication_window` - `crates/anvil-core/src/config.rs:318`
-- `method` `path` - `crates/anvil-core/src/config.rs:323`
-- `method` `load` - `crates/anvil-core/src/config.rs:328`
-- `method` `load_or_default` - `crates/anvil-core/src/config.rs:350`
-- `method` `save` - `crates/anvil-core/src/config.rs:359`
+- `module` `hooks` - `crates/anvil-core/src/config.rs:6`
+- `module` `issues` - `crates/anvil-core/src/config.rs:7`
+- `module` `orchestrator` - `crates/anvil-core/src/config.rs:8`
+- `module` `prereqs` - `crates/anvil-core/src/config.rs:9`
+- `module` `prompt_assist` - `crates/anvil-core/src/config.rs:10`
+- `module` `qa` - `crates/anvil-core/src/config.rs:11`
+- `module` `replies` - `crates/anvil-core/src/config.rs:12`
+- `module` `search` - `crates/anvil-core/src/config.rs:13`
+- `module` `security_guard` - `crates/anvil-core/src/config.rs:14`
+- `module` `self_update` - `crates/anvil-core/src/config.rs:15`
+- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:41`
+- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:54`
+- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:83`
+- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:91`
+- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:103`
+- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:114`
+- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:123`
+- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:133`
+- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:163`
+- `class` `DetectedRootEntries` - `crates/anvil-core/src/config.rs:197`
+- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:209`
+- `method` `duplication_window` - `crates/anvil-core/src/config.rs:323`
+- `method` `path` - `crates/anvil-core/src/config.rs:328`
+- `method` `load` - `crates/anvil-core/src/config.rs:333`
+- `method` `load_or_default` - `crates/anvil-core/src/config.rs:355`
+- `method` `save` - `crates/anvil-core/src/config.rs:364`
 - `module` `detect` - `crates/anvil-core/src/config/architecture.rs:11`
 - `module` `guidance` - `crates/anvil-core/src/config/architecture.rs:12`
 - `module` `presets` - `crates/anvil-core/src/config/architecture.rs:13`
@@ -93,8 +95,7 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `function` `expand` - `crates/anvil-core/src/config/architecture/presets.rs:52`
 - `constant` `RULE_PREFIX` - `crates/anvil-core/src/config/architecture/rules.rs:6`
 - `class` `ArchRule` - `crates/anvil-core/src/config/architecture/rules.rs:10`
-- `class` `ArchRuleKind` - `crates/anvil-core/src/config/architecture/rules.rs:19`
-- ... and 129 more exported symbols
+- ... and 134 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

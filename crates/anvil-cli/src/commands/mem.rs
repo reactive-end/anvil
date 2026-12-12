@@ -10,12 +10,12 @@ use anvil_memory::{
 use anvil_tasks::{resolve_author, resolve_author_fast};
 use anyhow::{Context, Result};
 
-use crate::cli::subcmds::MemSubcmd;
+use crate::cli::subcmds::{MemSaveArgs, MemSubcmd};
 
 /// Executes `anvil mem <subcommand>`.
 pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
     let author = match &sub {
-        MemSubcmd::Save { .. } => resolve_author(root),
+        MemSubcmd::Save(_) => resolve_author(root),
         _ => resolve_author_fast(root),
     }
     .unwrap_or_else(|_| "cli".to_owned());
@@ -23,11 +23,11 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
     let mut mem = MemoryEngine::open_without_sync(root, author)?;
 
     match sub {
-        save_sub @ MemSubcmd::Save { global: true, .. } => {
+        MemSubcmd::Save(args) if args.global => {
             let mut global = global.context("global memory not open")?;
-            cmd_save(root, &mut global, save_sub)?;
+            cmd_save(root, &mut global, *args)?;
         }
-        save_sub @ MemSubcmd::Save { .. } => cmd_save(root, &mut mem, save_sub)?,
+        MemSubcmd::Save(args) => cmd_save(root, &mut mem, *args)?,
         MemSubcmd::Search { query, kind, limit } => {
             let _ = mem.sync();
             cmd_search(&mem, global.as_ref(), &query, kind.as_deref(), limit)?;
@@ -54,16 +54,8 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
                 stats.records_skipped
             );
         }
-        MemSubcmd::Forget { id_or_topic, global: true } => {
-            let removed = global.context("global memory not open")?.forget(&id_or_topic)?;
-            println!("forgot {removed} global record(s) for `{id_or_topic}`");
-        }
-        MemSubcmd::Forget { id_or_topic, global: false } => {
-            let removed = mem.forget(&id_or_topic)?;
-            println!(
-                "forgot {removed} record(s) for `{id_or_topic}`; commit the chunk changes, and \
-                 rewrite git history if the record held a secret"
-            );
+        MemSubcmd::Forget { id_or_topic, reason, global: is_global } => {
+            cmd_forget(&mut mem, global, &id_or_topic, &reason, is_global)?;
         }
         MemSubcmd::CheckStale => {
             let _ = mem.sync();
@@ -80,7 +72,11 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
 /// The global memory a subcommand needs: created to write to it, only if it exists to read it.
 fn open_global_for(sub: &MemSubcmd, author: &str) -> Result<Option<MemoryEngine>> {
     match sub {
-        MemSubcmd::Save { global: true, .. } | MemSubcmd::Forget { global: true, .. } => {
+        MemSubcmd::Save(args) if args.global => {
+            let engine = MemoryEngine::open_global(author)?;
+            Ok(Some(engine.context("no home directory for global memory")?))
+        }
+        MemSubcmd::Forget { global: true, .. } => {
             let engine = MemoryEngine::open_global(author)?;
             Ok(Some(engine.context("no home directory for global memory")?))
         }
@@ -92,8 +88,8 @@ fn open_global_for(sub: &MemSubcmd, author: &str) -> Result<Option<MemoryEngine>
     }
 }
 
-fn cmd_save(root: &Path, mem: &mut MemoryEngine, sub: MemSubcmd) -> Result<()> {
-    let MemSubcmd::Save {
+fn cmd_save(root: &Path, mem: &mut MemoryEngine, args: MemSaveArgs) -> Result<()> {
+    let MemSaveArgs {
         kind,
         title,
         what,
@@ -104,11 +100,9 @@ fn cmd_save(root: &Path, mem: &mut MemoryEngine, sub: MemSubcmd) -> Result<()> {
         files,
         symbols,
         ttl,
+        quotes,
         global: _,
-    } = sub
-    else {
-        return Ok(());
-    };
+    } = args;
     let resolved_symbols = if symbols.is_empty() && !files.is_empty() {
         infer_symbols_from_graph(root, &files)
     } else {
@@ -125,6 +119,7 @@ fn cmd_save(root: &Path, mem: &mut MemoryEngine, sub: MemSubcmd) -> Result<()> {
         related_files: files,
         related_symbols: resolved_symbols,
         ttl_seconds: ttl,
+        quotes: parse_quotes(&quotes)?,
     })?;
     println!(
         "saved memory id={} topic_key={} kind={} scope={:?} symbols={}",
@@ -263,6 +258,41 @@ fn cmd_check_stale(root: &Path, mem: &mut MemoryEngine) -> Result<()> {
             u.previous,
             u.current,
             u.reason.as_deref().unwrap_or("ok")
+        );
+    }
+    Ok(())
+}
+
+/// Parses `--quote FILE::TEXT` values.
+fn parse_quotes(raw: &[String]) -> Result<Vec<anvil_memory::SourceQuote>> {
+    raw.iter()
+        .map(|q| {
+            let (file, text) = q
+                .split_once("::")
+                .ok_or_else(|| anyhow::anyhow!("--quote `{q}` must be FILE::TEXT"))?;
+            Ok(anvil_memory::SourceQuote { file: file.trim().to_owned(), text: text.to_owned() })
+        })
+        .collect()
+}
+
+/// Forgets a record from the repository's memory or, with `is_global`, the user's global one,
+/// leaving a tombstone.
+fn cmd_forget(
+    mem: &mut MemoryEngine,
+    global: Option<MemoryEngine>,
+    id_or_topic: &str,
+    reason: &str,
+    is_global: bool,
+) -> Result<()> {
+    if is_global {
+        let removed =
+            global.context("global memory not open")?.forget_with_reason(id_or_topic, reason)?;
+        println!("forgot {removed} global record(s) for `{id_or_topic}`");
+    } else {
+        let removed = mem.forget_with_reason(id_or_topic, reason)?;
+        println!(
+            "forgot {removed} record(s) for `{id_or_topic}` and left a tombstone; commit the chunk \
+             and tombstone changes, and rewrite git history if the record held a secret"
         );
     }
     Ok(())

@@ -15,6 +15,7 @@ pub mod deps;
 pub mod diff;
 pub mod docs;
 pub mod doctor;
+pub mod eval;
 pub mod graph;
 pub mod grep;
 pub mod guard;
@@ -22,9 +23,11 @@ pub mod hook;
 pub mod impact;
 pub mod init;
 pub mod issue;
+pub mod loops;
 pub mod mcp;
 pub mod mem;
 pub mod orchestrator;
+pub mod pin;
 pub mod plugin;
 pub mod prereqs;
 pub mod prompt;
@@ -94,7 +97,8 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             },
         ),
         Command::Sync { adapter } => sync::execute(&root, &adapter),
-        Command::Doctor { prereqs } => doctor::execute(&root, prereqs),
+        Command::Doctor { security: true, json, .. } => doctor::security::execute(&root, json),
+        Command::Doctor { prereqs, .. } => doctor::execute(&root, prereqs),
         Command::Hook { event, adapter } => hook::execute(&root, &event, &adapter),
         Command::Run { cmd } => run::execute(&root, &cmd),
         command @ Command::Check { .. } => run_check(&root, command),
@@ -122,6 +126,9 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Orchestrator { sub } => orchestrator::execute(&root, sub),
         Command::SafeMode { sub } => safe_mode::execute(&root, sub),
         Command::Brief { sub } => brief::execute(&root, sub),
+        Command::Pin { sub } => pin::execute(&root, sub),
+        Command::Loop { sub } => loops::execute(&root, sub),
+        Command::Eval { sub } => eval::execute(&root, sub),
         Command::Plugin { sub } => plugin::execute(sub),
         Command::Review { sub } => review::execute(&root, sub),
         Command::Sonar { sub } => sonar::execute(&root, sub),

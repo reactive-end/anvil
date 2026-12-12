@@ -4,21 +4,21 @@ title: claude_code
 description: "Claude Code adapter: hook JSON translation, non-destructive `.claude/settings.json` and `.mcp.json` merging, the orchestrator/executor agent files, and the embedded `anvil-mode` mod."
 status: draft
 generated:
-  by: anvil/0.12.2
-  at: "2026-12-01T22:13:33.152Z"
+  by: anvil/0.13.2
+  at: "2026-12-12T23:05:59.612Z"
 sources:
   - id: claude_code
     resource: "../../../../crates/anvil-adapters/src/claude_code/"
     title: crates/anvil-adapters/src/claude_code/**
-    last_modified: "2026-12-01T16:51:17-04:00"
+    last_modified: "2026-12-12T18:31:51-04:00"
   - id: claude_code.rs
     resource: "../../../../crates/anvil-adapters/src/claude_code.rs"
     title: crates/anvil-adapters/src/claude_code.rs
-    last_modified: "2026-12-01T16:51:17-04:00"
+    last_modified: "2026-12-12T18:55:10-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/claude_code/**
   - crates/anvil-adapters/src/claude_code.rs
-x-anvil-synced-commit: 5f28a7628126
+x-anvil-synced-commit: 19f42e6553a9
 ---
 
 # Purpose
@@ -32,6 +32,8 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 - `agents`: the orchestrator and executor agent definitions, one file each because a model picker row holds a single model and effort.
 - `plugin`: the `anvil-mode` mod embedded in the binary and the Anvil-owned folder it is served from.
 - `mcp_servers`: the MCP servers Claude Code would start in a repository, read from its config files (servers the desktop app adds itself are accepted by name).
+- Reads the fields only some events carry into `HookDetails`: the session's model and context window, the skill behind a `PreSkillShellCommand`, who stopped an `Interrupt` and why, and how a `SessionStart` began (`startup`, `resume`, `clear`, `compact`).
+- Renders `PreSkillShellCommand` (it can only refuse: a guard that asks refuses with its reason, a rewrite is dropped because any `updatedInput` would refuse the command), `Interrupt` (`{}`, Claude Code ignores its output) and `updatedToolOutput` on `PostToolUse` when the hook shortened a shell result.
 
 # Public interface
 
@@ -41,21 +43,21 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 - `module` `mcp_servers` - `crates/anvil-adapters/src/claude_code.rs:5`
 - `module` `permissions` - `crates/anvil-adapters/src/claude_code.rs:6`
 - `module` `plugin` - `crates/anvil-adapters/src/claude_code.rs:7`
-- `function` `parse_input` - `crates/anvil-adapters/src/claude_code.rs:47`
-- `function` `render_output` - `crates/anvil-adapters/src/claude_code.rs:116`
+- `function` `parse_input` - `crates/anvil-adapters/src/claude_code.rs:60`
+- `function` `render_output` - `crates/anvil-adapters/src/claude_code.rs:158`
 - `constant` `ORCHESTRATOR_AGENT` - `crates/anvil-adapters/src/claude_code/agents.rs:18`
 - `constant` `EXECUTOR_AGENT` - `crates/anvil-adapters/src/claude_code/agents.rs:21`
 - `function` `sync_agents` - `crates/anvil-adapters/src/claude_code/agents.rs:28`
 - `function` `local_settings_path` - `crates/anvil-adapters/src/claude_code/agents.rs:50`
 - `function` `is_default_agent` - `crates/anvil-adapters/src/claude_code/agents.rs:55`
 - `function` `set_default_agent` - `crates/anvil-adapters/src/claude_code/agents.rs:64`
-- `function` `settings_config_path` - `crates/anvil-adapters/src/claude_code/config.rs:27`
-- `function` `mcp_config_path` - `crates/anvil-adapters/src/claude_code/config.rs:32`
-- `function` `merge_settings_config` - `crates/anvil-adapters/src/claude_code/config.rs:116`
-- `function` `merge_settings_with_guard` - `crates/anvil-adapters/src/claude_code/config.rs:122`
-- `function` `merge_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:149`
-- `function` `merge_umbrella_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:154`
-- `function` `guard_permission_rules` - `crates/anvil-adapters/src/claude_code/config.rs:190`
+- `function` `settings_config_path` - `crates/anvil-adapters/src/claude_code/config.rs:30`
+- `function` `mcp_config_path` - `crates/anvil-adapters/src/claude_code/config.rs:35`
+- `function` `merge_settings_config` - `crates/anvil-adapters/src/claude_code/config.rs:119`
+- `function` `merge_settings_with_guard` - `crates/anvil-adapters/src/claude_code/config.rs:125`
+- `function` `merge_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:171`
+- `function` `merge_umbrella_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:176`
+- `function` `guard_permission_rules` - `crates/anvil-adapters/src/claude_code/config.rs:220`
 - `class` `McpServer` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:13`
 - `method` `tool_pattern` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:22`
 - `function` `tool_pattern` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:28`
@@ -81,6 +83,7 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 - Claude Code's shell tools report no exit code: `PostToolUse` means the call succeeded (exit 0) and `PostToolUseFailure`, registered and handled like `PostToolUse`, that it failed (exit 1); an interrupted command gets none. The circuit breaker and the resume brief read that code.
 - Wrapping a command with `anvil run --` never changes Claude Code's permission outcome: `permissions` reads the `Bash(...)` rules of the user's and the project's settings (deny > ask > allow; `prefix:*`, `*`, exact) and the wrap happens only when both commands get the same decision and the original is neither ask nor deny.
 - `UserPromptSubmit` drains the inbox before its own messages, so the advisories the last `Stop` queued for the agent (docs to refresh, visual QA) reach it with the next prompt.
+- With `hooks.fail_closed` (the default) `config` writes `"onFailure": "block"` on the gating hooks, `PreToolUse` and `PreSkillShellCommand`, so a guard that crashes, times out or cannot start blocks the call; the other events stay open. Every sync rewrites Anvil's hook items, so switching the setting and running `anvil sync` adds or drops the key.
 
 # Dependencies
 

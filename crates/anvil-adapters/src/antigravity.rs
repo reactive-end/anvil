@@ -78,6 +78,7 @@ pub fn parse_input(raw_json: &str, event_hint: Option<HookEvent>) -> Result<Norm
         tool_output,
         prompt: raw.prompt,
         user_prompt,
+        details: Default::default(),
     })
 }
 
@@ -110,6 +111,8 @@ pub fn render_output(repo_root: &Path, event: HookEvent, outcome: &HookOutcome) 
             Ok(render_inject_steps(&combined))
         }
         HookEvent::Stop => render_stop(repo_root, outcome),
+        // Claude Code events; Antigravity never sends them.
+        HookEvent::PreSkillShellCommand | HookEvent::Interrupt => Ok(json!({})),
     }
 }
 

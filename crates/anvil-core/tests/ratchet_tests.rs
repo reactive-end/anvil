@@ -272,3 +272,46 @@ fn test_candidate_evaluates_multiline_patterns_and_lang_aware_comments() -> Resu
     assert_eq!(css_report.match_count, 1);
     Ok(())
 }
+
+#[test]
+fn promoted_rules_keep_why_they_exist_how_to_fix_and_when_to_review() -> Result<()> {
+    use anvil_core::ratchet::lifecycle::{Proposal, audit_rules, renew_rule, retire_rule};
+
+    let tmp = TempDir::new()?;
+    let root = tmp.path();
+    let opts = CandidateOptions {
+        fix: Some("use the project logger (`logger.info`)".to_owned()),
+        ..Default::default()
+    };
+    log_candidate_with_options(root, sample_input("no-console-log"), opts.clone())?;
+    let cand = log_candidate_with_options(root, sample_input("no-console-log"), opts)?;
+    evaluate_candidate(root, &cand.id, Some(&["logger.info('ok')"]))?;
+    let rule = promote_candidate(root, &cand.id)?;
+    assert_eq!(rule.reason.as_deref(), Some("src/api.ts:12"), "the first mistake seen");
+    let review_after = rule.review_after.expect("review date");
+    assert!(review_after > rule.promoted_at + chrono::Duration::days(170));
+
+    let findings =
+        evaluate_promoted_rules(std::slice::from_ref(&rule), "src/a.ts", "console.log(1);\n");
+    let suggestion = findings[0].suggestion.as_deref().unwrap_or("");
+    assert!(suggestion.starts_with("Fix: use the project logger"), "{suggestion}");
+
+    let mut hits = rustc_hash::FxHashMap::default();
+    let now = chrono::Utc::now();
+    assert_eq!(audit_rules(root, &hits, now)?[0].proposal, Proposal::Keep);
+    let later = review_after + chrono::Duration::days(1);
+    assert_eq!(audit_rules(root, &hits, later)?[0].proposal, Proposal::Retire, "never fired");
+    hits.insert("no-console-log".to_owned(), 4);
+    let audit = audit_rules(root, &hits, later)?;
+    assert_eq!((audit[0].proposal, audit[0].hits), (Proposal::Review, 4));
+
+    let renewed = renew_rule(root, &rule.id, 30)?;
+    assert!(renewed.review_after.expect("date") < review_after);
+
+    assert!(retire_rule(root, &rule.id, "  ").is_err(), "a reason is required");
+    let retired = retire_rule(root, &rule.id, "the logger lint covers it now")?;
+    assert_eq!(retired.rule.rule_name, "no-console-log");
+    assert!(list_rules(root)?.is_empty(), "no longer enforced");
+    assert!(root.join(format!(".harness/rules/retired/{}.json", rule.id)).is_file(), "on record");
+    Ok(())
+}

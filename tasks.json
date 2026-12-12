@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 135,
-  "updated_at": "2026-12-12T17:46:42.978816400Z",
+  "task_count": 144,
+  "updated_at": "2026-12-12T23:10:16.712365600Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2509,6 +2509,177 @@
       "progress_file": ".harness/tasks/T-135/progress.md",
       "created_at": "2026-12-12T17:41:19.423636200Z",
       "updated_at": "2026-12-12T17:46:42.978816400Z"
+    },
+    {
+      "task_id": "T-136",
+      "request": "Claude Code hooks: fail closed, PreSkillShellCommand, Interrupt, model telemetry",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "Gating hooks fail closed (hooks.fail_closed, onFailure block), PreSkillShellCommand runs the security guard on skill inline shell, Interrupt records stats and warns the next prompt about unchecked changes, Stop records turns per model. OKF prose refresh deferred to the docs task of this PR.",
+      "evidence": "cargo test -p anvil-cli --test claude_events_e2e: 4 passed; cargo test -p anvil-adapters -p anvil-core: pass; anvil check --tier 0: PASS",
+      "entry_count": 4,
+      "files_count": 15,
+      "progress_file": ".harness/tasks/T-136/progress.md",
+      "created_at": "2026-12-12T22:24:08.932452300Z",
+      "updated_at": "2026-12-12T22:29:57.076130600Z"
+    },
+    {
+      "task_id": "T-137",
+      "request": "PostToolUse shortens long shell output with updatedToolOutput",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "PostToolUse returns updatedToolOutput for Bash/PowerShell output over hooks.compress_output_lines: head, error lines and tail, with the full text in .harness/.state/logs/ (compressor::shorten). Commands already in anvil run are skipped; savings go to stats.",
+      "evidence": "cargo test -p anvil-core shorten: 3 passed; claude_events_e2e long_shell_output test passed; clippy -D warnings clean",
+      "entry_count": 3,
+      "files_count": 11,
+      "progress_file": ".harness/tasks/T-137/progress.md",
+      "created_at": "2026-12-12T22:29:57.332291500Z",
+      "updated_at": "2026-12-12T22:37:42.462116700Z"
+    },
+    {
+      "task_id": "T-138",
+      "request": "MCP 2026-07-28: stateless dual-era server, cacheable tools/list, tasks extension with a check tool",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "anvil-mcp and the proxy are dual-era (legacy initialize with negotiated known versions; stateless 2026-07-28 with server/discover, resultType, serverInfo, ttlMs/cacheScope, -32022/-32602). New `check` MCP tool runs as a background task for clients declaring io.modelcontextprotocol/tasks (child anvil process, tasks/get, tasks/cancel, logs pruned to 20), synchronously otherwise.",
+      "evidence": "cargo test -p anvil-mcp: all pass (new stateless protocol test); cargo test -p anvil-cli --test mcp_tasks_e2e: 2 passed; clippy -D warnings clean. Real Claude Code check pending in the verification phase.",
+      "entry_count": 3,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-138/progress.md",
+      "created_at": "2026-12-12T22:37:42.741361200Z",
+      "updated_at": "2026-12-12T22:37:49.854481700Z"
+    },
+    {
+      "task_id": "T-139",
+      "request": "anvil doctor --security: ten mechanisms and attack probes; close the Node homedir deletion blind spot",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "anvil doctor --security reports the ten mechanisms and runs 23 attack probes through the guard (exit 1 on a missed one). Found and closed a blind spot: inline Node/Python deletions aimed at home-directory expressions (homedir(), Path.home(), expanduser...) without a path literal.",
+      "evidence": "cargo test -p anvil-hooks: pass incl. probes test; claude_events_e2e: 6 passed; clippy clean; doctor --security on the Anvil repo: no probe missed",
+      "entry_count": 3,
+      "files_count": 7,
+      "progress_file": ".harness/tasks/T-139/progress.md",
+      "created_at": "2026-12-12T22:42:01.425580400Z",
+      "updated_at": "2026-12-12T22:42:17.056364100Z"
+    },
+    {
+      "task_id": "T-140",
+      "request": "Ratchet rules carry a reason, a fix and a review date; audit, renew and retire them",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "Promoted rules keep reason, fix and review_after; ratchet audit proposes keep/review/retire from dates and rule hits; renew and retire (with reason, kept in .harness/rules/retired/) are reserved for the person; findings show the rule's fix as the suggestion.",
+      "evidence": "ratchet_tests 8 passed (new lifecycle test); roles_shell 16 passed; clippy -D warnings clean; `anvil ratchet audit` runs",
+      "entry_count": 3,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-140/progress.md",
+      "created_at": "2026-12-12T22:45:31.257091200Z",
+      "updated_at": "2026-12-12T22:46:44.809240800Z"
+    },
+    {
+      "task_id": "T-141",
+      "request": "Memory resists poisoning and compaction: source quotes, tombstones, pins re-injected after compaction",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "Source quotes on memories (schema v4, chunk field, redacted) make a read report stale once quoted text leaves its file; forget leaves tombstones applied at every sync; `anvil pin` constraints are re-injected at every SessionStart and, after a compaction, the modes and working rules are restated. MemSubcmd::Save boxed for clippy.",
+      "evidence": "anvil-memory tests pass (quote staleness, tombstone resurrection, schema upgrade to v4); claude_events_e2e 7 passed (pins after compaction); global_memory_e2e and cli_lifecycle_e2e pass; workspace clippy clean",
+      "entry_count": 3,
+      "files_count": 14,
+      "progress_file": ".harness/tasks/T-141/progress.md",
+      "created_at": "2026-12-12T22:55:08.420963600Z",
+      "updated_at": "2026-12-12T22:55:25.330724600Z"
+    },
+    {
+      "task_id": "T-142",
+      "request": "anvil loop: unattended agent loops with stop condition, budgets, kill switch and trace",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "anvil loop init|run|stop|status|list: unattended agent loops with a shell stop condition, optional verifier, iteration/time/cost/token budgets, stuck and no-progress detection, agent-failure detection, STOP kill switch (kills the agent tree), trace.jsonl, iteration logs and report.md; halts exit 2.",
+      "evidence": "loop_e2e 3 passed (done, stuck, kill switch); anvil-core loops unit tests 2 passed; workspace clippy clean",
+      "entry_count": 3,
+      "files_count": 8,
+      "progress_file": ".harness/tasks/T-142/progress.md",
+      "created_at": "2026-12-12T22:59:53.042059900Z",
+      "updated_at": "2026-12-12T23:00:02.610823900Z"
+    },
+    {
+      "task_id": "T-143",
+      "request": "anvil eval: harness evals per release (guards both ways, injected-context footprint vs baseline) in CI",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "anvil eval run [--update-baseline] [--json]: 14 built-in cases (guards refuse attacks and stay quiet on everyday work, skill shell check) on a fresh scratch repo, project cases from .harness/evals/*.json, and footprint metrics (session start, compact, prompts, MCP tools, CLAUDE.md) against .harness/evals/baseline.json (10% + 256 B tolerance). Anvil's own baseline committed; CI runs it after the tests.",
+      "evidence": "eval_e2e 2 passed; `anvil eval run` on the Anvil repo: 14/14 cases ok, no regression; workspace clippy clean",
+      "entry_count": 3,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-143/progress.md",
+      "created_at": "2026-12-12T23:00:02.820589Z",
+      "updated_at": "2026-12-12T23:02:29.351747100Z"
+    },
+    {
+      "task_id": "T-144",
+      "request": "Docs for the harness-trends PR: README, agent templates, OKF concepts",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "README sections (fail-closed hooks, output shortening, security report, pins, loops, harness evals, memory quotes/tombstones, ratchet lifecycle, MCP eras); managed CLAUDE.md/AGENTS.md blocks mention pin, doctor --security, eval and loop; 14 OKF concepts updated and refreshed plus 4 new ones (anvil-mcp/protocol, anvil-core/loops, anvil-core/pins, anvil-memory/integrity); eval baseline refreshed.",
+      "evidence": "anvil docs check: 15 bundles valid and fresh; anvil doctor: all critical checks passed (adapters up to date); anvil eval run: 14/14, no regression; cargo fmt --check and clippy -D warnings clean; full workspace tests 1239 passed, 0 failed",
+      "entry_count": 3,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-144/progress.md",
+      "created_at": "2026-12-12T23:02:47.974773100Z",
+      "updated_at": "2026-12-12T23:10:16.712365600Z"
     }
   ]
 }

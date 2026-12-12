@@ -1,0 +1,6 @@
+{
+  "task_id": "T-141",
+  "created_by": "reactive-end",
+  "request": "Memory resists poisoning and compaction: source quotes, tombstones, pins re-injected after compaction",
+  "created_at": "2026-12-12T22:55:08.420963600Z"
+}

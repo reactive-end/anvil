@@ -36,6 +36,12 @@ pub enum HookEvent {
     PostToolUseFailure,
     PreInvocation,
     Stop,
+    /// Claude Code's check of a skill's or command's inline shell command (`!` lines) before it
+    /// runs as the skill loads; these commands never reach `PreToolUse`.
+    PreSkillShellCommand,
+    /// Claude Code's notice that a turn was interrupted (a person, another session or the system
+    /// stopped it); `Stop` does not run for that turn.
+    Interrupt,
 }
 
 impl HookEvent {
@@ -55,6 +61,8 @@ impl HookEvent {
             "posttoolusefailure" => Ok(Self::PostToolUseFailure),
             "preinvocation" => Ok(Self::PreInvocation),
             "stop" => Ok(Self::Stop),
+            "preskillshellcommand" => Ok(Self::PreSkillShellCommand),
+            "interrupt" => Ok(Self::Interrupt),
             _ => bail!("unsupported hook event: {raw}"),
         }
     }
@@ -69,6 +77,8 @@ impl HookEvent {
             Self::PostToolUseFailure => "PostToolUseFailure",
             Self::PreInvocation => "PreInvocation",
             Self::Stop => "Stop",
+            Self::PreSkillShellCommand => "PreSkillShellCommand",
+            Self::Interrupt => "Interrupt",
         }
     }
 }
@@ -95,6 +105,35 @@ pub struct NormalizedHookInput {
     pub tool_output: Option<Value>,
     pub prompt: Option<String>,
     pub user_prompt: Option<String>,
+    /// Event-specific fields only some events carry.
+    #[serde(default)]
+    pub details: HookDetails,
+}
+
+/// Fields of the hook input that only some events or adapters send.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HookDetails {
+    /// Model of the session (Claude Code tool, permission, `Stop` and `SessionStart` input).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// Context window of that model, in tokens.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_window_size: Option<u64>,
+    /// Skill or command whose inline shell command `PreSkillShellCommand` checks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skill: Option<String>,
+    /// Where that skill comes from (`projectSettings`, `plugin`, `builtin`...).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skill_source: Option<String>,
+    /// Who stopped an interrupted turn: `user`, `session` or `system`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interrupt_source: Option<String>,
+    /// Why it stopped: `stop`, `permission_denied`, `rewind` or `other`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interrupt_reason: Option<String>,
+    /// How a session started: `startup`, `resume`, `clear` or `compact`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_source: Option<String>,
 }
 
 /// Severity level for messages queued in `.harness/.state/inbox.json` or injected into context.
@@ -146,6 +185,9 @@ pub struct HookOutcome {
     pub block_stop: bool,
     pub reason: Option<String>,
     pub updated_input: Option<Value>,
+    /// What the model sees in place of a tool's output (`PostToolUse`); the tool already ran.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_tool_output: Option<Value>,
     pub messages: Vec<InboxMessage>,
 }
 
@@ -163,6 +205,7 @@ impl HookOutcome {
             block_stop: false,
             reason: None,
             updated_input: None,
+            updated_tool_output: None,
             messages: Vec::new(),
         }
     }

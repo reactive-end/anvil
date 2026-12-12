@@ -55,6 +55,7 @@ struct CompiledRule {
     severity: Severity,
     multiline: bool,
     match_comments_and_strings: bool,
+    fix: Option<String>,
     regex: Regex,
 }
 
@@ -94,6 +95,7 @@ pub fn compile_promoted_rules(rules: &[PromotedRule]) -> CompiledPromotedRules {
             severity: rule.severity.unwrap_or(Severity::Warning),
             multiline: rule.multiline || pat.starts_with("(?s)") || pat.contains("\\n"),
             match_comments_and_strings: rule.match_comments_and_strings,
+            fix: rule.fix.clone(),
             regex,
         });
     }
@@ -183,7 +185,13 @@ fn build_diagnostic(rule: &CompiledRule, norm_path: &str, line: u32, column: u32
         column,
         end_line: None,
         message: rule.description.clone(),
-        suggestion: Some(format!("Remove or suppress with `anvil-allow({}): <reason>`", rule.id)),
+        suggestion: Some(match &rule.fix {
+            Some(fix) => format!(
+                "Fix: {fix} (only if the code is right as it is: `anvil-allow({}): <reason>`)",
+                rule.id
+            ),
+            None => format!("Remove or suppress with `anvil-allow({}): <reason>`", rule.id),
+        }),
     }
 }
 
