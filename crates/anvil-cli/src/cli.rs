@@ -153,6 +153,12 @@ pub enum Command {
         /// Run the full `anvil prereqs check` inside doctor (required failures fail doctor).
         #[arg(long)]
         prereqs: bool,
+        /// Report the ten agent security mechanisms and run attack probes through the guard.
+        #[arg(long)]
+        security: bool,
+        /// With `--security`: print the report as JSON.
+        #[arg(long, requires = "security")]
+        json: bool,
     },
     /// Execute an Antigravity or Claude Code lifecycle hook (`install-git` installs pre-commit hook).
     Hook {

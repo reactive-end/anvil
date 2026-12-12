@@ -283,6 +283,7 @@ fn is_godot_generated_file(rel: &str) -> bool {
 }
 
 mod inputs;
+pub mod probes;
 
 #[cfg(test)]
 mod bypass_tests;

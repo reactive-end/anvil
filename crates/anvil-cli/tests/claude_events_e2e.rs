@@ -80,9 +80,10 @@ fn anvil_item(settings: &Value, event: &str) -> Value {
         .as_array()
         .and_then(|groups| {
             groups.iter().find_map(|g| {
-                g["hooks"].as_array()?.iter().find(|h| {
-                    h["command"].as_str().is_some_and(|c| c.starts_with("anvil hook "))
-                })
+                g["hooks"]
+                    .as_array()?
+                    .iter()
+                    .find(|h| h["command"].as_str().is_some_and(|c| c.starts_with("anvil hook ")))
             })
         })
         .cloned()
@@ -102,7 +103,8 @@ fn sync_makes_the_gating_hooks_fail_closed_and_registers_the_new_events() {
 
     let config_path = repo.root().join(".harness/config.json");
     let mut config: Value =
-        serde_json::from_str(&std::fs::read_to_string(&config_path).expect("config")).expect("json");
+        serde_json::from_str(&std::fs::read_to_string(&config_path).expect("config"))
+            .expect("json");
     config["hooks"] = json!({ "fail_closed": false });
     std::fs::write(&config_path, config.to_string()).expect("write config");
     repo.ok(&["sync"]);
@@ -168,9 +170,15 @@ fn a_rewind_owes_the_next_prompt_nothing() {
     let repo = Repo::new();
     repo.hook("SessionStart", json!({ "hook_event_name": "SessionStart", "source": "startup" }));
     std::fs::write(repo.root().join("notes.md"), "draft\n").expect("write");
-    repo.hook("Interrupt", json!({ "hook_event_name": "Interrupt", "source": "user", "reason": "rewind" }));
+    repo.hook(
+        "Interrupt",
+        json!({ "hook_event_name": "Interrupt", "source": "user", "reason": "rewind" }),
+    );
     let next = repo
-        .hook("user-prompt-submit", json!({ "hook_event_name": "UserPromptSubmit", "prompt": "go on" }))
+        .hook(
+            "user-prompt-submit",
+            json!({ "hook_event_name": "UserPromptSubmit", "prompt": "go on" }),
+        )
         .to_string();
     assert!(!next.contains("stopped by"), "{next}");
 }
@@ -212,4 +220,21 @@ fn long_shell_output_reaches_the_model_shortened_with_the_full_log_on_disk() {
         }),
     );
     assert!(small["hookSpecificOutput"].get("updatedToolOutput").is_none(), "{small}");
+}
+
+#[test]
+fn doctor_security_reports_the_ten_mechanisms_and_no_probe_gets_past_the_guard() {
+    let repo = Repo::new();
+    let report: Value =
+        serde_json::from_str(repo.ok(&["doctor", "--security", "--json"]).trim()).expect("JSON");
+    let mechanisms = report["mechanisms"].as_array().expect("mechanisms");
+    assert_eq!(mechanisms.len(), 10);
+    let trust = mechanisms.iter().find(|m| m["id"] == "project_trust").expect("trust");
+    assert_eq!(trust["state"], "on", "a fresh sync fails closed: {trust}");
+    assert_eq!(report["missed"], 0, "{report}");
+    assert!(report["probes"].as_array().expect("probes").len() >= 20);
+
+    repo.ok(&["guard", "add", "allow", "rm -rf"]);
+    let out = repo.run(&["doctor", "--security", "--json"], None);
+    assert_eq!(out.status.code(), Some(1), "an allow pattern opens a blind spot");
 }

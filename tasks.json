@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 138,
-  "updated_at": "2026-12-12T22:37:49.854481700Z",
+  "task_count": 139,
+  "updated_at": "2026-12-12T22:42:17.056364100Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2566,6 +2566,25 @@
       "progress_file": ".harness/tasks/T-138/progress.md",
       "created_at": "2026-12-12T22:37:42.741361200Z",
       "updated_at": "2026-12-12T22:37:49.854481700Z"
+    },
+    {
+      "task_id": "T-139",
+      "request": "anvil doctor --security: ten mechanisms and attack probes; close the Node homedir deletion blind spot",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "anvil doctor --security reports the ten mechanisms and runs 23 attack probes through the guard (exit 1 on a missed one). Found and closed a blind spot: inline Node/Python deletions aimed at home-directory expressions (homedir(), Path.home(), expanduser...) without a path literal.",
+      "evidence": "cargo test -p anvil-hooks: pass incl. probes test; claude_events_e2e: 6 passed; clippy clean; doctor --security on the Anvil repo: no probe missed",
+      "entry_count": 3,
+      "files_count": 7,
+      "progress_file": ".harness/tasks/T-139/progress.md",
+      "created_at": "2026-12-12T22:42:01.425580400Z",
+      "updated_at": "2026-12-12T22:42:17.056364100Z"
     }
   ]
 }

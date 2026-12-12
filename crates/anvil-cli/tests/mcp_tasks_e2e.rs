@@ -81,7 +81,8 @@ fn repo() -> TempDir {
 fn check_runs_as_a_task_the_client_polls_until_it_completes() {
     let repo = repo();
     let mut server = Server::start(repo.path());
-    let created = server.call(1, "tools/call", json!({ "name": "check", "arguments": { "tier": 0 } }), true);
+    let created =
+        server.call(1, "tools/call", json!({ "name": "check", "arguments": { "tier": 0 } }), true);
     let task = &created["result"];
     assert_eq!(task["resultType"], "task", "{created}");
     assert_eq!(task["status"], "working");
@@ -115,11 +116,13 @@ fn check_runs_as_a_task_the_client_polls_until_it_completes() {
 fn without_the_tasks_extension_check_answers_with_the_finished_result() {
     let repo = repo();
     let mut server = Server::start(repo.path());
-    let resp = server.call(1, "tools/call", json!({ "name": "check", "arguments": { "tier": 0 } }), false);
+    let resp =
+        server.call(1, "tools/call", json!({ "name": "check", "arguments": { "tier": 0 } }), false);
     let result = &resp["result"];
     assert_eq!(result["resultType"], "complete", "{resp}");
     assert!(result["content"][0]["text"].as_str().unwrap_or("").contains("anvil check"));
 
-    let bad = server.call(2, "tools/call", json!({ "name": "check", "arguments": { "tier": 7 } }), false);
+    let bad =
+        server.call(2, "tools/call", json!({ "name": "check", "arguments": { "tier": 7 } }), false);
     assert_eq!(bad["result"]["isError"], true, "{bad}");
 }

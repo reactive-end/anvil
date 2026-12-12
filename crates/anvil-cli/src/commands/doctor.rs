@@ -2,6 +2,7 @@
 
 mod db;
 mod prereqs;
+pub mod security;
 mod stack_tools;
 
 use std::fs;

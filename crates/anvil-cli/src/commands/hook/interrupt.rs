@@ -33,7 +33,8 @@ pub(super) fn record_interrupt(root: &Path, input: &NormalizedHookInput) -> Hook
     if reason != "rewind" {
         let state = Interrupted { session: input.session_id.clone(), source, reason };
         if let Ok(json) = serde_json::to_string(&state) {
-            let _ = anvil_core::fs_util::atomic_write(&root.join(INTERRUPTED_FILE), json.as_bytes());
+            let _ =
+                anvil_core::fs_util::atomic_write(&root.join(INTERRUPTED_FILE), json.as_bytes());
         }
     }
     HookOutcome::allow()
