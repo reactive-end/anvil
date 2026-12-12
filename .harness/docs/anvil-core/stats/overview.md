@@ -4,8 +4,8 @@ title: stats
 description: "Telemetry for `anvil stats`: lock-free JSONL appends compacted into `.harness/.state/stats.json`, including the escape rate of review findings after a green check."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:21.051Z"
+  by: anvil/0.13.2
+  at: "2026-12-12T23:06:01.228Z"
 sources:
   - id: stats
     resource: "../../../../crates/anvil-core/src/stats/"
@@ -14,11 +14,11 @@ sources:
   - id: stats.rs
     resource: "../../../../crates/anvil-core/src/stats.rs"
     title: crates/anvil-core/src/stats.rs
-    last_modified: "2026-11-30T02:19:14-04:00"
+    last_modified: "2026-12-12T18:31:51-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/stats/**
   - crates/anvil-core/src/stats.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 19f42e6553a9
 ---
 
 # Purpose
@@ -29,17 +29,18 @@ Token savings, check timings, and review escapes show whether the harness helps;
 
 - Appends events to a JSONL file and compacts them periodically.
 - `quality`: escape rate, the review findings recorded after `anvil check` was green, per category.
+- Counts interrupted turns by `source/reason`, finished turns by model (the `Stop` input's `model`) and the skill shell commands the guard refused; `anvil stats` prints them on a `turns:` line.
 
 # Public interface
 
 <!-- anvil:outline:start -->
 - `class` `AnvilStats` - `crates/anvil-core/src/stats.rs:28`
-- `class` `StatsEvent` - `crates/anvil-core/src/stats.rs:51`
-- `function` `percentile_ms` - `crates/anvil-core/src/stats.rs:101`
-- `function` `estimate_tokens` - `crates/anvil-core/src/stats.rs:114`
-- `function` `record_event` - `crates/anvil-core/src/stats.rs:119`
-- `function` `load_stats` - `crates/anvil-core/src/stats.rs:142`
-- `function` `reset_stats` - `crates/anvil-core/src/stats.rs:155`
+- `class` `StatsEvent` - `crates/anvil-core/src/stats.rs:57`
+- `function` `percentile_ms` - `crates/anvil-core/src/stats.rs:118`
+- `function` `estimate_tokens` - `crates/anvil-core/src/stats.rs:131`
+- `function` `record_event` - `crates/anvil-core/src/stats.rs:136`
+- `function` `load_stats` - `crates/anvil-core/src/stats.rs:159`
+- `function` `reset_stats` - `crates/anvil-core/src/stats.rs:172`
 - `constant` `RATCHET_HINT_THRESHOLD` - `crates/anvil-core/src/stats/quality.rs:15`
 - `constant` `SEVERITIES` - `crates/anvil-core/src/stats/quality.rs:17`
 - `constant` `SOURCES` - `crates/anvil-core/src/stats/quality.rs:19`

@@ -4,13 +4,13 @@ title: shell
 description: "Shell command inspection shared by the hook guards: a quote-aware lexer, wrapper expansion, and the rules for destructive, cloud, infrastructure, container, SQL, and secret-file operations."
 status: draft
 generated:
-  by: anvil/0.12.3
-  at: "2026-12-08T13:55:34.677Z"
+  by: anvil/0.13.2
+  at: "2026-12-12T23:06:02.294Z"
 sources:
   - id: shell
     resource: "../../../../crates/anvil-hooks/src/shell/"
     title: crates/anvil-hooks/src/shell/**
-    last_modified: "2026-12-01T18:13:01-04:00"
+    last_modified: "2026-12-12T18:42:17-04:00"
   - id: shell.rs
     resource: "../../../../crates/anvil-hooks/src/shell.rs"
     title: crates/anvil-hooks/src/shell.rs
@@ -18,7 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/shell/**
   - crates/anvil-hooks/src/shell.rs
-x-anvil-synced-commit: 2e238fae41dc
+x-anvil-synced-commit: 19f42e6553a9
 ---
 
 # Purpose
@@ -32,6 +32,7 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - `destructive`, `targets`, `worktree`: recursive deletions and whether they would destroy tracked or unsaved work.
 - `cloud`, `cloud/infra`, `containers`, `sql`: destructive AWS, Google Cloud, Azure, Terraform, Pulumi, Kubernetes, container, and SQL operations.
 - `secrets`: secret and credential files touched by file tools or commands.
+- `destructive` also treats inline code that deletes recursively at a home-directory expression (`homedir()`, `Path.home()`, `expanduser(`, `process.env.HOME`...) as dangerous, without needing a path literal.
 
 # Public interface
 
@@ -58,11 +59,11 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - `function` `describe_terraform` - `crates/anvil-hooks/src/shell/cloud/infra.rs:107`
 - `function` `describe_pulumi` - `crates/anvil-hooks/src/shell/cloud/infra.rs:122`
 - `function` `describe_sls` - `crates/anvil-hooks/src/shell/cloud/infra.rs:130`
-- `function` `describe` - `crates/anvil-hooks/src/shell/destructive.rs:41`
-- `function` `describe_code` - `crates/anvil-hooks/src/shell/destructive.rs:63`
-- `function` `describe_query` - `crates/anvil-hooks/src/shell/destructive.rs:70`
-- `function` `bypasses_git_hooks` - `crates/anvil-hooks/src/shell/destructive.rs:75`
-- `function` `split_git_subcommand` - `crates/anvil-hooks/src/shell/destructive.rs:107`
+- `function` `describe` - `crates/anvil-hooks/src/shell/destructive.rs:60`
+- `function` `describe_code` - `crates/anvil-hooks/src/shell/destructive.rs:82`
+- `function` `describe_query` - `crates/anvil-hooks/src/shell/destructive.rs:90`
+- `function` `bypasses_git_hooks` - `crates/anvil-hooks/src/shell/destructive.rs:95`
+- `function` `split_git_subcommand` - `crates/anvil-hooks/src/shell/destructive.rs:127`
 - `function` `describe_invocation` - `crates/anvil-hooks/src/shell/destructive/sql.rs:34`
 - `function` `describe_text` - `crates/anvil-hooks/src/shell/destructive/sql.rs:49`
 - `function` `with_dirs` - `crates/anvil-hooks/src/shell/dirs.rs:12`

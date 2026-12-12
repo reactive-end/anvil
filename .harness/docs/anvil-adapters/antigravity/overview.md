@@ -4,8 +4,8 @@ title: antigravity
 description: "Antigravity adapter: translates its hook JSON to Anvil's contract and generates `.agents/hooks.json` and `.agents/mcp_config.json` without overwriting user entries."
 status: draft
 generated:
-  by: anvil/0.12.2
-  at: "2026-12-01T22:13:32.912Z"
+  by: anvil/0.13.2
+  at: "2026-12-12T23:05:59.262Z"
 sources:
   - id: antigravity
     resource: "../../../../crates/anvil-adapters/src/antigravity/"
@@ -14,11 +14,11 @@ sources:
   - id: antigravity.rs
     resource: "../../../../crates/anvil-adapters/src/antigravity.rs"
     title: crates/anvil-adapters/src/antigravity.rs
-    last_modified: "2026-12-01T16:51:17-04:00"
+    last_modified: "2026-12-12T18:31:51-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/antigravity/**
   - crates/anvil-adapters/src/antigravity.rs
-x-anvil-synced-commit: 5f28a7628126
+x-anvil-synced-commit: 19f42e6553a9
 ---
 
 # Purpose
@@ -36,7 +36,7 @@ Antigravity calls hooks with its own JSON shapes and reads its own config files;
 <!-- anvil:outline:start -->
 - `module` `config` - `crates/anvil-adapters/src/antigravity.rs:3`
 - `function` `parse_input` - `crates/anvil-adapters/src/antigravity.rs:47`
-- `function` `render_output` - `crates/anvil-adapters/src/antigravity.rs:97`
+- `function` `render_output` - `crates/anvil-adapters/src/antigravity.rs:98`
 - `function` `hooks_config_path` - `crates/anvil-adapters/src/antigravity/config.rs:21`
 - `function` `mcp_config_path` - `crates/anvil-adapters/src/antigravity/config.rs:26`
 - `function` `merge_hooks_config` - `crates/anvil-adapters/src/antigravity/config.rs:31`

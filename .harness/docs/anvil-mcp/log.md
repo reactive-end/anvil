@@ -1,5 +1,10 @@
 # Bundle history
 
+## 2026-12-12
+
+* **Creation**: Created [protocol](protocol/overview.md).
+* **Update**: Refreshed [anvil-mcp/proxy](proxy/overview.md).
+
 ## 2026-12-01
 
 * **Update**: Refreshed [anvil-mcp/proxy](proxy/overview.md).

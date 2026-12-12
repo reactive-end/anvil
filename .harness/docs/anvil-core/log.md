@@ -3,6 +3,12 @@
 ## 2026-12-12
 
 * **Update**: Refreshed [anvil-core/orchestrator_mode](orchestrator_mode/overview.md).
+* **Creation**: Created [loops](loops/overview.md).
+* **Creation**: Created [pins](pins/overview.md).
+* **Update**: Refreshed [anvil-core/compressor](compressor/overview.md).
+* **Update**: Refreshed [anvil-core/config](config/overview.md).
+* **Update**: Refreshed [anvil-core/ratchet](ratchet/overview.md).
+* **Update**: Refreshed [anvil-core/stats](stats/overview.md).
 
 ## 2026-12-08
 

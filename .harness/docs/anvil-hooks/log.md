@@ -3,6 +3,9 @@
 ## 2026-12-12
 
 * **Update**: Refreshed [anvil-hooks/roles](roles/overview.md).
+* **Update**: Refreshed [anvil-hooks/roles_shell](roles_shell/overview.md).
+* **Update**: Refreshed [anvil-hooks/security_guard](security_guard/overview.md).
+* **Update**: Refreshed [anvil-hooks/shell](shell/overview.md).
 
 ## 2026-12-08
 

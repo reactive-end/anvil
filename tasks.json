@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 143,
-  "updated_at": "2026-12-12T23:02:29.351747100Z",
+  "task_count": 144,
+  "updated_at": "2026-12-12T23:02:51.370794400Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2661,6 +2661,24 @@
       "progress_file": ".harness/tasks/T-143/progress.md",
       "created_at": "2026-12-12T23:00:02.820589Z",
       "updated_at": "2026-12-12T23:02:29.351747100Z"
+    },
+    {
+      "task_id": "T-144",
+      "request": "Docs for the harness-trends PR: README, agent templates, OKF concepts",
+      "status": "in_progress",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "Document fail-closed hooks, output shortening, new events, MCP 2026-07-28 + check task, doctor --security, ratchet audit/renew/retire/--fix, memory quotes/tombstones, anvil pin, anvil loop, anvil eval in README and the managed CLAUDE.md/AGENTS.md blocks; update and refresh every stale OKF concept; refresh eval baseline after template changes.",
+      "entry_count": 2,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-144/progress.md",
+      "created_at": "2026-12-12T23:02:47.974773100Z",
+      "updated_at": "2026-12-12T23:02:51.370794400Z"
     }
   ]
 }

@@ -4,21 +4,21 @@ title: compressor
 description: "Token-bounded compression of build, test, and lint output for `anvil run`: one line on success, a capped failure summary otherwise, raw log archived."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:17.295Z"
+  by: anvil/0.13.2
+  at: "2026-12-12T23:06:00.424Z"
 sources:
   - id: compressor
     resource: "../../../../crates/anvil-core/src/compressor/"
     title: crates/anvil-core/src/compressor/**
-    last_modified: "2026-11-26T09:03:34-04:00"
+    last_modified: "2026-12-12T18:31:51-04:00"
   - id: compressor.rs
     resource: "../../../../crates/anvil-core/src/compressor.rs"
     title: crates/anvil-core/src/compressor.rs
-    last_modified: "2026-11-26T09:03:34-04:00"
+    last_modified: "2026-12-12T18:31:51-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/compressor/**
   - crates/anvil-core/src/compressor.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 19f42e6553a9
 ---
 
 # Purpose
@@ -29,6 +29,7 @@ Raw tool output floods an agent's context; each parser keeps what a failure need
 
 - `compressor.rs`: command detection, compression, and raw log archival.
 - Parsers per tool family: Cargo/rustc/clippy, TypeScript (`tsc`, `ngc`, `vue-tsc`), Vitest/Jest, ESLint/Biome, Pytest/Ruff, PHP (PHPStan, Psalm, PHPUnit, Pest, Pint), Dart/Flutter, Gradle/Kotlin, Godot, SonarQube, and a generic fallback.
+- `shorten`: cuts any long text to its first lines, the lines that report an error, and its last lines, with a marker naming the full log in `.harness/.state/logs/`; used by the `PostToolUse` hook for long shell output and by the MCP `check` tool.
 
 # Public interface
 
@@ -41,17 +42,18 @@ Raw tool output floods an agent's context; each parser keeps what a failure need
 - `module` `gradle_kotlin` - `crates/anvil-core/src/compressor.rs:8`
 - `module` `php` - `crates/anvil-core/src/compressor.rs:9`
 - `module` `pytest_ruff` - `crates/anvil-core/src/compressor.rs:10`
-- `module` `sonar` - `crates/anvil-core/src/compressor.rs:11`
-- `module` `tsc` - `crates/anvil-core/src/compressor.rs:12`
-- `module` `vitest_jest` - `crates/anvil-core/src/compressor.rs:13`
-- `constant` `DEFAULT_MAX_LINES` - `crates/anvil-core/src/compressor.rs:27`
-- `constant` `DEFAULT_MAX_TOKENS` - `crates/anvil-core/src/compressor.rs:28`
-- `function` `compress_output` - `crates/anvil-core/src/compressor.rs:32`
-- `function` `strip_ansi` - `crates/anvil-core/src/compressor.rs:83`
-- `function` `select_parser` - `crates/anvil-core/src/compressor.rs:94`
-- `function` `pass_output` - `crates/anvil-core/src/compressor.rs:115`
-- `function` `fail_output` - `crates/anvil-core/src/compressor.rs:128`
-- `function` `cap_lines` - `crates/anvil-core/src/compressor.rs:148`
+- `module` `shorten` - `crates/anvil-core/src/compressor.rs:11`
+- `module` `sonar` - `crates/anvil-core/src/compressor.rs:12`
+- `module` `tsc` - `crates/anvil-core/src/compressor.rs:13`
+- `module` `vitest_jest` - `crates/anvil-core/src/compressor.rs:14`
+- `constant` `DEFAULT_MAX_LINES` - `crates/anvil-core/src/compressor.rs:28`
+- `constant` `DEFAULT_MAX_TOKENS` - `crates/anvil-core/src/compressor.rs:29`
+- `function` `compress_output` - `crates/anvil-core/src/compressor.rs:33`
+- `function` `strip_ansi` - `crates/anvil-core/src/compressor.rs:84`
+- `function` `select_parser` - `crates/anvil-core/src/compressor.rs:95`
+- `function` `pass_output` - `crates/anvil-core/src/compressor.rs:116`
+- `function` `fail_output` - `crates/anvil-core/src/compressor.rs:129`
+- `function` `cap_lines` - `crates/anvil-core/src/compressor.rs:149`
 - `class` `CargoParser` - `crates/anvil-core/src/compressor/cargo.rs:10`
 - `class` `DartFlutterParser` - `crates/anvil-core/src/compressor/dart_flutter.rs:10`
 - `class` `EslintBiomeParser` - `crates/anvil-core/src/compressor/eslint_biome.rs:10`
@@ -60,6 +62,8 @@ Raw tool output floods an agent's context; each parser keeps what a failure need
 - `class` `GradleKotlinParser` - `crates/anvil-core/src/compressor/gradle_kotlin.rs:10`
 - `class` `PhpParser` - `crates/anvil-core/src/compressor/php.rs:10`
 - `class` `PytestRuffParser` - `crates/anvil-core/src/compressor/pytest_ruff.rs:10`
+- `class` `ShortenedOutput` - `crates/anvil-core/src/compressor/shorten.rs:17`
+- `function` `shorten_long_output` - `crates/anvil-core/src/compressor/shorten.rs:26`
 - `class` `SonarParser` - `crates/anvil-core/src/compressor/sonar.rs:6`
 - `class` `TscParser` - `crates/anvil-core/src/compressor/tsc.rs:10`
 - `class` `VitestJestParser` - `crates/anvil-core/src/compressor/vitest_jest.rs:6`
@@ -69,6 +73,7 @@ Raw tool output floods an agent's context; each parser keeps what a failure need
 
 - A pass is a single line; a failure keeps at most the configured number of lines, and the raw log path is always reported.
 - A command killed by its timeout is reported as a timeout, not as a plain failure.
+- `shorten` writes the full text to the log before it cuts anything, so nothing is lost; output within the limits is returned untouched.
 
 # Dependencies
 

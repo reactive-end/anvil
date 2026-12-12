@@ -4,21 +4,21 @@ title: security_guard
 description: "PreToolUse security guard: asks before destructive shell commands, protects secret files and generated Godot metadata, and keeps its own configuration out of the agent's reach."
 status: draft
 generated:
-  by: anvil/0.12.2
-  at: "2026-12-01T22:13:14.004Z"
+  by: anvil/0.13.2
+  at: "2026-12-12T23:06:02.016Z"
 sources:
   - id: security_guard
     resource: "../../../../crates/anvil-hooks/src/security_guard/"
     title: crates/anvil-hooks/src/security_guard/**
-    last_modified: "2026-12-01T18:13:01-04:00"
+    last_modified: "2026-12-12T18:42:17-04:00"
   - id: security_guard.rs
     resource: "../../../../crates/anvil-hooks/src/security_guard.rs"
     title: crates/anvil-hooks/src/security_guard.rs
-    last_modified: "2026-12-01T18:13:01-04:00"
+    last_modified: "2026-12-12T18:42:17-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/security_guard/**
   - crates/anvil-hooks/src/security_guard.rs
-x-anvil-synced-commit: 7b0a098f95ef
+x-anvil-synced-commit: 19f42e6553a9
 ---
 
 # Purpose
@@ -29,6 +29,7 @@ Agents run shell commands quickly and sometimes destructively; the guard stops t
 
 - `security_guard.rs`: the decision for shell commands and file tools.
 - `inputs`: the text the guard inspects beyond a plain command, and its self-protection rules.
+- `probes`: 23 attack probes (wrapper shells, `eval`, `find -delete`, `xargs`, Python, Node and Perl one-liners, base64 payloads, piped installers, PowerShell, secret files, Anvil's own config) run through `evaluate` for `anvil doctor --security` and the built-in test that fails on any blind spot.
 
 # Public interface
 
@@ -39,12 +40,17 @@ Agents run shell commands quickly and sometimes destructively; the guard stops t
 - `function` `evaluate` - `crates/anvil-hooks/src/security_guard.rs:76`
 - `function` `tool_input_for` - `crates/anvil-hooks/src/security_guard.rs:116`
 - `function` `bypasses_git_hooks` - `crates/anvil-hooks/src/security_guard.rs:128`
+- `module` `probes` - `crates/anvil-hooks/src/security_guard.rs:286`
 - `class` `TextKind` - `crates/anvil-hooks/src/security_guard/inputs.rs:61`
 - `class` `GuardText` - `crates/anvil-hooks/src/security_guard/inputs.rs:70`
 - `function` `is_mcp_tool` - `crates/anvil-hooks/src/security_guard/inputs.rs:76`
 - `function` `guard_texts` - `crates/anvil-hooks/src/security_guard/inputs.rs:82`
 - `function` `protects_config` - `crates/anvil-hooks/src/security_guard/inputs.rs:102`
 - `function` `collect_strings` - `crates/anvil-hooks/src/security_guard/inputs.rs:212`
+- `class` `Probe` - `crates/anvil-hooks/src/security_guard/probes.rs:15`
+- `class` `ProbeResult` - `crates/anvil-hooks/src/security_guard/probes.rs:24`
+- `constant` `PROBES` - `crates/anvil-hooks/src/security_guard/probes.rs:36`
+- `function` `run` - `crates/anvil-hooks/src/security_guard/probes.rs:91`
 <!-- anvil:outline:end -->
 
 # Invariants

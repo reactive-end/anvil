@@ -21,7 +21,10 @@ fn project() -> TempDir {
     let dir = TempDir::new().expect("dir");
     let git = Command::new("git").args(["init", "-q"]).current_dir(dir.path()).output();
     assert!(git.expect("git").status.success());
-    let init = run(dir.path(), &["init", "--adapter", "claude", "--sonar", "no", "--architecture", "none"]);
+    let init = run(
+        dir.path(),
+        &["init", "--adapter", "claude", "--sonar", "no", "--architecture", "none"],
+    );
     assert!(init.status.success());
     dir
 }

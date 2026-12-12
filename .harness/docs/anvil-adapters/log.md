@@ -1,5 +1,10 @@
 # Bundle history
 
+## 2026-12-12
+
+* **Update**: Refreshed [anvil-adapters/antigravity](antigravity/overview.md).
+* **Update**: Refreshed [anvil-adapters/claude_code](claude_code/overview.md).
+
 ## 2026-12-01
 
 * **Update**: Refreshed [anvil-adapters/antigravity](antigravity/overview.md).

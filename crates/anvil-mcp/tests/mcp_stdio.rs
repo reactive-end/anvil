@@ -731,7 +731,8 @@ fn mcp_answers_the_stateless_2026_07_28_protocol_without_initialize() {
     let repo = setup_sample_repo();
     let mut server = McpServer::new(repo.path()).unwrap();
     let mut wrong_version = modern(4, "tools/list", json!({}));
-    wrong_version["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"] = json!("2099-01-01");
+    wrong_version["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"] =
+        json!("2099-01-01");
     let mut no_caps = modern(5, "tools/list", json!({}));
     no_caps["params"]["_meta"]
         .as_object_mut()
@@ -742,7 +743,11 @@ fn mcp_answers_the_stateless_2026_07_28_protocol_without_initialize() {
         &[
             modern(1, "server/discover", json!({})),
             modern(2, "tools/list", json!({})),
-            modern(3, "tools/call", json!({ "name": "graph_query", "arguments": { "term": "add" } })),
+            modern(
+                3,
+                "tools/call",
+                json!({ "name": "graph_query", "arguments": { "term": "add" } }),
+            ),
             wrong_version,
             no_caps,
             json!({ "jsonrpc": "2.0", "id": 6, "method": "tools/list" }),
