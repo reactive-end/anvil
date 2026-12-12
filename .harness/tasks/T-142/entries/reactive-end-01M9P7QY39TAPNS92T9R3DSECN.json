@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M9P7QY39TAPNS92T9R3DSECN",
+  "task_id": "T-142",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/harness-trends-2026",
+  "summary": "Started task: anvil loop: unattended agent loops with stop condition, budgets, kill switch and trace",
+  "files_touched": [],
+  "timestamp": "2026-12-12T22:59:53.614672300Z"
+}

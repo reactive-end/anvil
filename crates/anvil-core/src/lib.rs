@@ -13,6 +13,7 @@ pub mod fs_util;
 pub mod git;
 pub mod issue_report;
 pub mod locale;
+pub mod loops;
 pub mod orchestrator_mode;
 pub mod pins;
 pub mod proc_util;

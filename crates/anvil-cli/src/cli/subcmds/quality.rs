@@ -175,6 +175,41 @@ pub enum BriefSubcmd {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum LoopSubcmd {
+    /// Write `.harness/loops/<NAME>.json`: the goal, the agent, the stop condition and budgets.
+    Init {
+        name: String,
+        /// What the agent works toward, in plain words.
+        #[arg(long)]
+        goal: String,
+        /// Shell command that exits 0 once the goal is met (for example `cargo test -p api`).
+        #[arg(long)]
+        done_when: String,
+        /// Agent to run: `claude` or `codex` (edit the spec for another command line).
+        #[arg(long, default_value = "claude")]
+        agent: String,
+        /// Independent check that must also pass (for example `anvil check`).
+        #[arg(long)]
+        verifier: Option<String>,
+        #[arg(long, default_value_t = 5)]
+        max_iterations: u32,
+        #[arg(long, default_value_t = 60)]
+        max_minutes: u64,
+        /// Spend limit in USD (read from the agent's JSON output).
+        #[arg(long)]
+        max_cost: Option<f64>,
+    },
+    /// Run the loop until its stop condition passes or a limit is reached (a halt exits 2).
+    Run { name: String },
+    /// Kill switch: stop the running loop and its agent at the next check.
+    Stop { name: String },
+    /// Show the iterations and report of the loop's last run.
+    Status { name: String },
+    /// List the loops defined in this repository.
+    List,
+}
+
+#[derive(Debug, Subcommand)]
 pub enum PinSubcmd {
     /// Pin a constraint for this repository (for example "do not touch the billing module").
     Add {

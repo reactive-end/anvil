@@ -27,7 +27,7 @@ use crate::ui::file_picker;
 use crate::ui::prompt::{self, PromptOutcome, SelectOption};
 
 mod import;
-mod verify;
+pub(crate) mod verify;
 
 use import::*;
 use verify::*;

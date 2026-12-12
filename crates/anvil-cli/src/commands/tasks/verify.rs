@@ -54,7 +54,7 @@ pub(super) fn print_verify_result(
     }
 }
 
-pub(super) fn run_verify_shell(
+pub(crate) fn run_verify_shell(
     root: &Path,
     raw_cmd: &str,
     timeout: Duration,
