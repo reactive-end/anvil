@@ -94,12 +94,36 @@ fn print_effectiveness(st: &AnvilStats) {
     ui::print_kv(
         "interventions:",
         &format!(
-            "stop_blocks={} security_prompts={} rule_hits={}",
+            "stop_blocks={} security_prompts={} rule_hits={} skill_shell_refusals={}",
             st.stop_blocks,
             st.security_prompts,
-            st.rule_hits.values().sum::<u64>()
+            st.rule_hits.values().sum::<u64>(),
+            st.skill_shell_refusals
         ),
     );
+    let turns = st.turns_by_model.values().sum::<u64>();
+    let interrupts = st.interrupts.values().sum::<u64>();
+    if turns + interrupts > 0 {
+        ui::print_kv(
+            "turns:",
+            &format!(
+                "finished={turns} interrupted={interrupts}{}{}",
+                counted(" by_model=", &st.turns_by_model),
+                counted(" interrupts=", &st.interrupts)
+            ),
+        );
+    }
+}
+
+/// ` label=a:3,b:1` for a non-empty counter map, most frequent first; empty otherwise.
+fn counted(label: &str, counts: &rustc_hash::FxHashMap<String, u64>) -> String {
+    if counts.is_empty() {
+        return String::new();
+    }
+    let mut entries: Vec<(&String, &u64)> = counts.iter().collect();
+    entries.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
+    let joined: Vec<String> = entries.iter().map(|(k, v)| format!("{k}:{v}")).collect();
+    format!("{label}{}", joined.join(","))
 }
 
 fn print_top_rule_hits(st: &AnvilStats) {

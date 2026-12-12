@@ -18,6 +18,7 @@ fn agy_input(tool: &str, args: Value) -> NormalizedHookInput {
         tool_output: None,
         prompt: None,
         user_prompt: None,
+        details: Default::default(),
     }
 }
 

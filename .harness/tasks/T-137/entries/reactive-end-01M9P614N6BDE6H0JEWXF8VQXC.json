@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9P614N6BDE6H0JEWXF8VQXC",
+  "task_id": "T-137",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/harness-trends-2026",
+  "summary": "Shell output (Bash/PowerShell) longer than hooks.compress_output_lines (default 300 lines or 200 chars/line) reaches the model as head + tail + the path of the full log under .harness/.state/logs/; commands already wrapped in anvil run are left alone.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-cli --test claude_events_e2e",
+  "timestamp": "2026-12-12T22:29:58.092232Z"
+}

@@ -8,6 +8,7 @@ pub mod godot;
 pub mod gradle_kotlin;
 pub mod php;
 pub mod pytest_ruff;
+pub mod shorten;
 pub mod sonar;
 pub mod tsc;
 pub mod vitest_jest;

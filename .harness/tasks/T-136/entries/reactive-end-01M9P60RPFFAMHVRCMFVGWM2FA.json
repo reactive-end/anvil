@@ -1,0 +1,26 @@
+{
+  "entry_id": "01M9P60RPFFAMHVRCMFVGWM2FA",
+  "task_id": "T-136",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/harness-trends-2026",
+  "summary": "Implemented: hooks config (fail_closed, compress_output_lines), onFailure block on PreToolUse/PreSkillShellCommand in sync, new HookEvent variants + HookDetails (model, context window, skill, interrupt), PreSkillShellCommand guard (interrupt.rs check_skill_shell), Interrupt record + next-prompt notice, stats interrupts/turns_by_model/skill_shell_refusals. e2e claude_events_e2e 4/4 pass; adapters+core tests pass.",
+  "files_touched": [
+    "crates/anvil-adapters/src/antigravity.rs",
+    "crates/anvil-adapters/src/claude_code.rs",
+    "crates/anvil-adapters/src/claude_code/config.rs",
+    "crates/anvil-adapters/src/contract.rs",
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/interrupt.rs",
+    "crates/anvil-cli/src/commands/stats.rs",
+    "crates/anvil-cli/tests/claude_events_e2e.rs",
+    "crates/anvil-core/src/config.rs",
+    "crates/anvil-core/src/config/hooks.rs",
+    "crates/anvil-core/src/stats.rs"
+  ],
+  "next_steps": [
+    "T-137 updatedToolOutput compression in PostToolUse",
+    "docs/OKF refresh at the end"
+  ],
+  "timestamp": "2026-12-12T22:29:45.846466500Z"
+}

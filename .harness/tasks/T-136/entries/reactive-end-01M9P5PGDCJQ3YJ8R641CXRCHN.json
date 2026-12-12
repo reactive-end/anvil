@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9P5PGDCJQ3YJ8R641CXRCHN",
+  "task_id": "T-136",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/harness-trends-2026",
+  "summary": "Part of the harness-trends PR (branch feat/harness-trends-2026). Add `hooks` config (fail_closed default true) and write onFailure: block on the gating hooks; add PreSkillShellCommand (security guard on skill inline shell) and Interrupt (clear per-turn state) events; record the model from hook input in stats.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-adapters -p anvil-cli --no-fail-fast",
+  "timestamp": "2026-12-12T22:24:09.686865900Z"
+}

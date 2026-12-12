@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 135,
-  "updated_at": "2026-12-12T17:46:42.978816400Z",
+  "task_count": 137,
+  "updated_at": "2026-12-12T22:29:58.092232Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2509,6 +2509,43 @@
       "progress_file": ".harness/tasks/T-135/progress.md",
       "created_at": "2026-12-12T17:41:19.423636200Z",
       "updated_at": "2026-12-12T17:46:42.978816400Z"
+    },
+    {
+      "task_id": "T-136",
+      "request": "Claude Code hooks: fail closed, PreSkillShellCommand, Interrupt, model telemetry",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "Gating hooks fail closed (hooks.fail_closed, onFailure block), PreSkillShellCommand runs the security guard on skill inline shell, Interrupt records stats and warns the next prompt about unchecked changes, Stop records turns per model. OKF prose refresh deferred to the docs task of this PR.",
+      "evidence": "cargo test -p anvil-cli --test claude_events_e2e: 4 passed; cargo test -p anvil-adapters -p anvil-core: pass; anvil check --tier 0: PASS",
+      "entry_count": 4,
+      "files_count": 15,
+      "progress_file": ".harness/tasks/T-136/progress.md",
+      "created_at": "2026-12-12T22:24:08.932452300Z",
+      "updated_at": "2026-12-12T22:29:57.076130600Z"
+    },
+    {
+      "task_id": "T-137",
+      "request": "PostToolUse shortens long shell output with updatedToolOutput",
+      "status": "in_progress",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "Shell output (Bash/PowerShell) longer than hooks.compress_output_lines (default 300 lines or 200 chars/line) reaches the model as head + tail + the path of the full log under .harness/.state/logs/; commands already wrapped in anvil run are left alone.",
+      "entry_count": 2,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-137/progress.md",
+      "created_at": "2026-12-12T22:29:57.332291500Z",
+      "updated_at": "2026-12-12T22:29:58.092232Z"
     }
   ]
 }

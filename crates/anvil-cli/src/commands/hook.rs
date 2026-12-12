@@ -56,10 +56,14 @@ use payload::{
     should_bypass_stop, should_wrap_with_anvil_run,
 };
 
+mod interrupt;
+mod output;
 mod session;
 mod stop;
 mod tools;
 
+use interrupt::*;
+use output::*;
 use session::*;
 use stop::*;
 use tools::*;
@@ -212,6 +216,8 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
             let bypass = should_bypass_stop(raw_stdin);
             handle_stop(&effective_root, &config, &input, bypass, adapter)
         }
+        HookEvent::PreSkillShellCommand => check_skill_shell(&effective_root, &config, &input),
+        HookEvent::Interrupt => record_interrupt(&effective_root, &input),
     };
 
     outcome.messages.extend(config_warning);
@@ -227,6 +233,10 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
         let _ = record_event(&effective_root, StatsEvent::HookCall { elapsed_ms });
         if outcome.block_stop {
             let _ = record_event(&effective_root, StatsEvent::StopBlocked);
+        } else if event == HookEvent::Stop
+            && let Some(model) = input.details.model.clone()
+        {
+            let _ = record_event(&effective_root, StatsEvent::TurnEnded { model });
         }
         if outcome.action == PermissionAction::Ask {
             let _ = record_event(&effective_root, StatsEvent::SecurityPrompt);
@@ -276,6 +286,7 @@ fn handle_prompt(
     let mut outcome = task_auto::handle_prompt_hook(root, input);
     if event == HookEvent::UserPromptSubmit && adapter == AdapterKind::ClaudeCode {
         outcome.messages.extend(roles::mode_reminder(root));
+        outcome.messages.extend(interrupted_turn_notice(root, input));
     }
     // Both adapters: an Antigravity prompt is the PreInvocation that carries the user's text.
     let from_user = (event == HookEvent::UserPromptSubmit || input.user_prompt.is_some())

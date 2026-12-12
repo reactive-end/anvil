@@ -44,6 +44,12 @@ pub struct AnvilStats {
     pub hook_latencies_ms: Vec<u64>,
     pub rule_hits: FxHashMap<String, u64>,
     pub quality: QualityStats,
+    /// Interrupted turns by `source/reason` (`user/stop`, `system/permission_denied`...).
+    pub interrupts: FxHashMap<String, u64>,
+    /// Finished turns by the model that ran them.
+    pub turns_by_model: FxHashMap<String, u64>,
+    /// Inline skill shell commands the security guard refused.
+    pub skill_shell_refusals: u64,
 }
 
 /// Telemetry events recorded by `anvil` subsystems.
@@ -95,6 +101,17 @@ pub enum StatsEvent {
         #[serde(default)]
         after_green: bool,
     },
+    /// A turn ended before `Stop` ran.
+    Interrupted {
+        source: String,
+        reason: String,
+    },
+    /// A turn ended normally (`Stop`), run by this model.
+    TurnEnded {
+        model: String,
+    },
+    /// The security guard refused a skill's inline shell command.
+    SkillShellRefused,
 }
 
 /// Computes an integer percentile (`p` in `0.0..=100.0`) from latency samples.
@@ -291,6 +308,17 @@ fn apply_event(stats: &mut AnvilStats, event: StatsEvent) {
         }
         quality_event @ (StatsEvent::CheckOutcome { .. } | StatsEvent::ReviewFinding { .. }) => {
             stats.quality.apply(&quality_event);
+        }
+        StatsEvent::Interrupted { source, reason } => {
+            let counter = stats.interrupts.entry(format!("{source}/{reason}")).or_insert(0);
+            *counter = counter.saturating_add(1);
+        }
+        StatsEvent::TurnEnded { model } => {
+            let counter = stats.turns_by_model.entry(model).or_insert(0);
+            *counter = counter.saturating_add(1);
+        }
+        StatsEvent::SkillShellRefused => {
+            stats.skill_shell_refusals = stats.skill_shell_refusals.saturating_add(1);
         }
     }
 }

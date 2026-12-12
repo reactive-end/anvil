@@ -3,6 +3,7 @@
 pub mod architecture;
 pub mod db;
 pub mod docs;
+pub mod hooks;
 pub mod issues;
 pub mod orchestrator;
 pub mod prereqs;
@@ -257,6 +258,9 @@ pub struct AnvilConfig {
     /// Engine behind `anvil grep` and the MCP `grep` tool.
     #[serde(default)]
     pub search: SearchConfig,
+    /// What the agent hooks do when they fail and with long shell output.
+    #[serde(default, skip_serializing_if = "hooks::HooksConfig::is_default")]
+    pub hooks: hooks::HooksConfig,
     /// Living documentation (OKF bundles under `.harness/docs/`).
     #[serde(default)]
     pub docs: DocsConfig,
@@ -303,6 +307,7 @@ impl Default for AnvilConfig {
             token_guard: TokenGuardConfig::default(),
             security_guard: SecurityGuardConfig::default(),
             search: SearchConfig::default(),
+            hooks: hooks::HooksConfig::default(),
             docs: DocsConfig::default(),
             prerequisites: PrerequisitesConfig::default(),
             orchestrator: None,
