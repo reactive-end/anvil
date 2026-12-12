@@ -352,17 +352,35 @@ pub fn is_anvil_run_command(cmd: &str) -> bool {
     tokens.get(idx).map(String::as_str) == Some("run")
 }
 
+/// Working-directory changes a shell call may make before `anvil circuit <sub>`.
+const CD_COMMANDS: &[&str] = &["cd", "chdir", "pushd", "set-location", "sl", "push-location"];
+
+/// The `<sub>` of a call that is one `anvil circuit <sub>`, after any directory changes, with no
+/// output kept but discarded streams (`2>&1`, `> /dev/null`): the shells' usual ways to run it.
 fn circuit_subcommand(cmd: &str) -> Option<String> {
-    let trimmed = cmd.trim();
-    if trimmed.is_empty() || contains_shell_metacharacters(trimmed) {
+    let script = crate::shell::lex::parse(cmd);
+    if !script.nested.is_empty() {
         return None;
     }
-    let tokens = split_shell_tokens(trimmed);
-    let idx = skip_anvil_global_flags(&tokens)?;
-    if tokens.get(idx).map(String::as_str) == Some("circuit") && tokens.len() == idx + 2 {
-        return tokens.get(idx + 1).cloned();
+    let mut found = None;
+    for seg in &script.segments {
+        let Some(program) = seg.args.first().map(|arg| normalize_bin_name(arg)) else {
+            continue;
+        };
+        if found.is_none() && CD_COMMANDS.contains(&program.as_str()) {
+            continue;
+        }
+        let kept_output = seg.outputs.iter().any(|out| !crate::roles::writes::is_discard(out));
+        if found.is_some() || program != "anvil" || seg.piped_in || kept_output {
+            return None;
+        }
+        let idx = skip_anvil_global_flags(&seg.args)?;
+        if seg.args.get(idx).map(String::as_str) != Some("circuit") || seg.args.len() != idx + 2 {
+            return None;
+        }
+        found = seg.args.get(idx + 1).cloned();
     }
-    None
+    found
 }
 
 fn skip_anvil_global_flags(tokens: &[String]) -> Option<usize> {
@@ -506,5 +524,30 @@ mod circuit_tests {
         assert!(!is_inspection_command("git diff && rm -rf src"));
         assert!(!is_inspection_command("git diff > out.txt"));
         assert!(!is_inspection_command("cargo test"));
+    }
+
+    #[test]
+    fn circuit_reset_and_status_are_recognized_after_a_cd_or_with_discarded_streams() {
+        for reset in [
+            "anvil circuit reset",
+            "cd \"/c/Dev/my repo\" && anvil circuit reset",
+            "Set-Location C:\\repo; anvil --root . circuit reset 2>&1",
+            "anvil circuit reset > /dev/null",
+            "C:\\tools\\anvil.exe circuit reset",
+        ] {
+            assert!(is_circuit_reset_command(reset), "{reset}");
+        }
+        assert!(is_circuit_status_command("cd repo && anvil circuit status 2>&1"));
+        for other in [
+            "anvil circuit reset && rm -rf src",
+            "anvil circuit reset; cargo build",
+            "anvil circuit reset | tee out.txt",
+            "anvil circuit reset > out.txt",
+            "echo $(anvil circuit reset)",
+            "anvil circuit reset now",
+            "cd repo && cargo build",
+        ] {
+            assert!(!is_circuit_reset_command(other), "{other}");
+        }
     }
 }

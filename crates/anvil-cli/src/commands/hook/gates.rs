@@ -161,7 +161,8 @@ pub fn update_circuit_from_output(
             let _ = cb.record_command_success(cmd);
         }
         Some(c) => {
-            let snippet = ["stderr", "output", "stdout"]
+            // A Claude Code failure (`PostToolUseFailure`) carries its text in `error` alone.
+            let snippet = ["stderr", "output", "stdout", "error"]
                 .iter()
                 .filter_map(|k| out.get(*k).and_then(Value::as_str))
                 .map(str::trim)

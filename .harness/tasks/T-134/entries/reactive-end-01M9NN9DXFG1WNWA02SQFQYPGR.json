@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9NN9DXFG1WNWA02SQFQYPGR",
+  "task_id": "T-134",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/issues-29-31",
+  "summary": "PostToolUseFailure carries its text in `error`, which gates.rs ignored, so every failure fingerprinted as `exit 1: non-zero exit` and three different failures opened the breaker. `anvil circuit reset|status` were recognized only as a bare command, so `cd x && anvil circuit reset` or `... 2>&1` was denied.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-hooks -p anvil-cli --test circuit_e2e",
+  "timestamp": "2026-12-12T17:37:23.928439300Z"
+}

@@ -102,7 +102,8 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 
 - Commands stay thin: a new behaviour goes into its domain crate, and the command only wires it.
 - Slow work a hook asks for (the self-update, filing issue reports) is started detached, so the hook returns at once.
-- With the circuit breaker open, reading, searching, plain `git status|diff|log|show|blame`, asking the user, marking the task blocked, saving a memory, and `issue_report` still run; everything else is denied with that list.
+- With the circuit breaker open, reading, searching, plain `git status|diff|log|show|blame`, asking the user, marking the task blocked, saving a memory, and `issue_report` still run; `anvil circuit status` runs and `anvil circuit reset` asks the user, also after a `cd`/`Set-Location` and with discarded streams (`2>&1`); everything else is denied with that list.
+- A failed shell call is fingerprinted by its text (`stderr`, `output`, `stdout`, or the `error` of a Claude Code `PostToolUseFailure`), so only repeated identical failures open the breaker.
 - Linked memories are recalled once per session and agent, for files opened with Read or an edit tool, read through a shell reader (`cat`, `head`, `sed -n`, after any leading `cd`), or returned by `graph_read_symbol`, `graph_outline`, and `context_pack`.
 - A turn begins with `UserPromptSubmit`, or with an Antigravity `PreInvocation` whose user text differs from the last one; only then do the search cascade and the docs reminders reset.
 - The backend database `Stop` gate ignores files whose change only touches comments and blank lines; after a successful machine-wide install, `PostToolUse` reminds the agent to save it in global memory.
