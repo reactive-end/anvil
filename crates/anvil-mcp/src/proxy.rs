@@ -15,6 +15,7 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::protocol;
 use crate::transport::{
     INTERNAL_ERROR, INVALID_PARAMS, JsonRpcRequest, JsonRpcResponse, METHOD_NOT_FOUND,
     run_stdio_loop,
@@ -91,21 +92,44 @@ impl ProxyGateway {
         run_stdio_loop(|req| self.handle_message(req))
     }
 
-    /// Handles a single JSON-RPC request/notification.
+    /// Handles a single JSON-RPC request/notification, in the era the request opens.
     pub fn handle_message(&mut self, req: &JsonRpcRequest) -> Option<JsonRpcResponse> {
         let id = req.id.clone()?;
+        let era = match protocol::request_era(&id, req.params.as_ref()) {
+            Ok(era) => era,
+            Err(resp) => return Some(*resp),
+        };
+        let info = json!({ "name": "anvil-mcp-proxy", "version": env!("CARGO_PKG_VERSION") });
         let resp = match req.method.as_str() {
-            "initialize" => JsonRpcResponse::ok(
-                id,
-                json!({
-                    "protocolVersion": "2024-11-05",
-                    "capabilities": { "tools": { "listChanged": false } },
-                    "serverInfo": { "name": "anvil-mcp-proxy", "version": env!("CARGO_PKG_VERSION") }
-                }),
-            ),
-            "ping" => JsonRpcResponse::ok(id, json!({})),
-            "tools/list" => JsonRpcResponse::ok(id, json!({ "tools": proxy_tool_definitions() })),
-            "tools/call" => self.dispatch_call(id, req.params.as_ref()),
+            "initialize" => {
+                let requested = req
+                    .params
+                    .as_ref()
+                    .and_then(|p| p.get("protocolVersion"))
+                    .and_then(Value::as_str);
+                JsonRpcResponse::ok(
+                    id,
+                    json!({
+                        "protocolVersion": protocol::negotiate_legacy(requested),
+                        "capabilities": { "tools": { "listChanged": false } },
+                        "serverInfo": info
+                    }),
+                )
+            }
+            "server/discover" => {
+                JsonRpcResponse::ok(id, protocol::discover_result_for(info, json!({ "tools": {} })))
+            }
+            "ping" => JsonRpcResponse::ok(id, protocol::finish_result(era, json!({}))),
+            "tools/list" => {
+                JsonRpcResponse::ok(id, protocol::tools_list_result(era, proxy_tool_definitions()))
+            }
+            "tools/call" => {
+                let mut resp = self.dispatch_call(id, req.params.as_ref());
+                if let Some(result) = resp.result.take() {
+                    resp.result = Some(protocol::finish_result(era, result));
+                }
+                resp
+            }
             other => JsonRpcResponse::err(id, METHOD_NOT_FOUND, format!("unknown method: {other}")),
         };
         Some(resp)

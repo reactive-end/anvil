@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 137,
-  "updated_at": "2026-12-12T22:29:58.092232Z",
+  "task_count": 138,
+  "updated_at": "2026-12-12T22:37:49.854481700Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2532,7 +2532,7 @@
     {
       "task_id": "T-137",
       "request": "PostToolUse shortens long shell output with updatedToolOutput",
-      "status": "in_progress",
+      "status": "done",
       "created_by": "reactive-end",
       "contributors": [
         "reactive-end"
@@ -2540,12 +2540,32 @@
       "branches": [
         "feat/harness-trends-2026"
       ],
-      "summary": "Shell output (Bash/PowerShell) longer than hooks.compress_output_lines (default 300 lines or 200 chars/line) reaches the model as head + tail + the path of the full log under .harness/.state/logs/; commands already wrapped in anvil run are left alone.",
-      "entry_count": 2,
-      "files_count": 0,
+      "summary": "PostToolUse returns updatedToolOutput for Bash/PowerShell output over hooks.compress_output_lines: head, error lines and tail, with the full text in .harness/.state/logs/ (compressor::shorten). Commands already in anvil run are skipped; savings go to stats.",
+      "evidence": "cargo test -p anvil-core shorten: 3 passed; claude_events_e2e long_shell_output test passed; clippy -D warnings clean",
+      "entry_count": 3,
+      "files_count": 11,
       "progress_file": ".harness/tasks/T-137/progress.md",
       "created_at": "2026-12-12T22:29:57.332291500Z",
-      "updated_at": "2026-12-12T22:29:58.092232Z"
+      "updated_at": "2026-12-12T22:37:42.462116700Z"
+    },
+    {
+      "task_id": "T-138",
+      "request": "MCP 2026-07-28: stateless dual-era server, cacheable tools/list, tasks extension with a check tool",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/harness-trends-2026"
+      ],
+      "summary": "anvil-mcp and the proxy are dual-era (legacy initialize with negotiated known versions; stateless 2026-07-28 with server/discover, resultType, serverInfo, ttlMs/cacheScope, -32022/-32602). New `check` MCP tool runs as a background task for clients declaring io.modelcontextprotocol/tasks (child anvil process, tasks/get, tasks/cancel, logs pruned to 20), synchronously otherwise.",
+      "evidence": "cargo test -p anvil-mcp: all pass (new stateless protocol test); cargo test -p anvil-cli --test mcp_tasks_e2e: 2 passed; clippy -D warnings clean. Real Claude Code check pending in the verification phase.",
+      "entry_count": 3,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-138/progress.md",
+      "created_at": "2026-12-12T22:37:42.741361200Z",
+      "updated_at": "2026-12-12T22:37:49.854481700Z"
     }
   ]
 }

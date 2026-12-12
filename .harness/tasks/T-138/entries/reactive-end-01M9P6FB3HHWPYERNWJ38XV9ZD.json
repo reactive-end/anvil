@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9P6FB3HHWPYERNWJ38XV9ZD",
+  "task_id": "T-138",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/harness-trends-2026",
+  "summary": "anvil-mcp and the umbrella proxy answer both eras: initialize negotiates a known legacy version; requests with _meta 2026-07-28 get server/discover, resultType, serverInfo, ttlMs/cacheScope on lists, -32022/-32602 errors. New MCP tool `check` runs `anvil check` as a background task (tasks/get, tasks/cancel) for clients that declare the tasks extension.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-mcp && cargo test -p anvil-cli --test mcp_tasks_e2e",
+  "timestamp": "2026-12-12T22:37:43.447628Z"
+}

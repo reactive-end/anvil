@@ -74,7 +74,7 @@ fn mcp_initialize_and_tools_list() {
     assert_eq!(resps[1].result, Some(json!({})));
 
     let tools = resps[2].result.as_ref().unwrap()["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 28);
+    assert_eq!(tools.len(), 29);
     assert!(tools.iter().any(|t| t["name"] == "grep"));
     assert!(tools.iter().any(|t| t["name"] == "search"));
     assert!(tools.iter().any(|t| t["name"] == "graph_read_symbol"));
@@ -342,7 +342,7 @@ fn mcp_negotiates_protocol_version_and_emits_compact_tool_json() {
         ],
     );
     assert_eq!(resps[0].result.as_ref().unwrap()["protocolVersion"], json!("2025-03-26"));
-    assert_eq!(resps[1].result.as_ref().unwrap()["protocolVersion"], json!("2024-11-05"));
+    assert_eq!(resps[1].result.as_ref().unwrap()["protocolVersion"], json!("2025-11-25"));
     let text = resps[2].result.as_ref().unwrap()["content"][0]["text"].as_str().unwrap();
     assert!(!text.contains('\n'), "expected compact JSON without newlines, got: {text}");
 }
@@ -715,4 +715,67 @@ fn mcp_tasks_carry_a_verify_command() {
     assert!(first.to_string().contains("echo first"), "{first}");
     let second = parse_tool_json(&resps[3]);
     assert!(second.to_string().contains("echo second"), "{second}");
+}
+
+fn modern(id: i64, method: &str, mut params: Value) -> Value {
+    params["_meta"] = json!({
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+        "io.modelcontextprotocol/clientInfo": { "name": "test", "version": "1" }
+    });
+    json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params })
+}
+
+#[test]
+fn mcp_answers_the_stateless_2026_07_28_protocol_without_initialize() {
+    let repo = setup_sample_repo();
+    let mut server = McpServer::new(repo.path()).unwrap();
+    let mut wrong_version = modern(4, "tools/list", json!({}));
+    wrong_version["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"] = json!("2099-01-01");
+    let mut no_caps = modern(5, "tools/list", json!({}));
+    no_caps["params"]["_meta"]
+        .as_object_mut()
+        .unwrap()
+        .remove("io.modelcontextprotocol/clientCapabilities");
+    let resps = run_session(
+        &mut server,
+        &[
+            modern(1, "server/discover", json!({})),
+            modern(2, "tools/list", json!({})),
+            modern(3, "tools/call", json!({ "name": "graph_query", "arguments": { "term": "add" } })),
+            wrong_version,
+            no_caps,
+            json!({ "jsonrpc": "2.0", "id": 6, "method": "tools/list" }),
+        ],
+    );
+    assert_discover(resps[0].result.as_ref().unwrap());
+    assert_modern_list(resps[1].result.as_ref().unwrap());
+
+    let call = resps[2].result.as_ref().unwrap();
+    assert_eq!(call["resultType"], "complete");
+    assert_eq!(call["isError"], false);
+
+    let unsupported = resps[3].error.as_ref().unwrap();
+    assert_eq!(unsupported.code, -32022);
+    assert_eq!(unsupported.data.as_ref().unwrap()["requested"], "2099-01-01");
+    assert_eq!(resps[4].error.as_ref().unwrap().code, -32602, "clientCapabilities is required");
+
+    let legacy = resps[5].result.as_ref().unwrap();
+    assert!(legacy.get("resultType").is_none() && legacy.get("ttlMs").is_none(), "legacy shape");
+}
+
+fn assert_discover(discover: &Value) {
+    assert_eq!(discover["resultType"], "complete");
+    assert_eq!(discover["supportedVersions"][0], "2026-07-28");
+    assert!(discover["capabilities"]["extensions"]["io.modelcontextprotocol/tasks"].is_object());
+    assert!(discover["instructions"].as_str().unwrap().contains("graph"));
+    assert_eq!(discover["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "anvil-mcp");
+    assert!(discover["ttlMs"].as_u64().unwrap() > 0);
+}
+
+fn assert_modern_list(list: &Value) {
+    assert_eq!(list["resultType"], "complete");
+    assert_eq!(list["cacheScope"], "public");
+    assert!(list["ttlMs"].as_u64().unwrap() > 0);
+    assert!(list["tools"].as_array().unwrap().iter().any(|t| t["name"] == "check"));
 }
