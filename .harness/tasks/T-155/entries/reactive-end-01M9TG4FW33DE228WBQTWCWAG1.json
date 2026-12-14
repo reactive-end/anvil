@@ -1,0 +1,22 @@
+{
+  "entry_id": "01M9TG4FW33DE228WBQTWCWAG1",
+  "task_id": "T-155",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "Orchestrator setup/on now wire Claude Code (and Antigravity for an agy executor) when the repository lacks them, so roles are enforced and executors get Anvil's tools; sync pre-approves the project's anvil MCP servers in .claude/settings.local.json (a refusal is kept); the generated agents, orchestrate skill and settings.local.json stay in the local .gitignore block; setup says how to start in VS Code (/orchestrate) and notes when no picker can run.",
+  "evidence": "cargo test --workspace: 1284 passed, 0 failed; clippy -D warnings and fmt clean; orchestrator_setup_e2e 2/2; scratch copies: Antigravity-only repo gets adapters all, hooks, approved MCP and ignored agents; Claude-only repo with agy executor gets .agents/hooks.json; agy executor run SUCCESS inside scope",
+  "files_touched": [
+    ".harness/docs/anvil-adapters/claude_code/overview.md",
+    ".harness/docs/anvil-adapters/sync/overview.md",
+    ".harness/docs/anvil-cli/commands/overview.md",
+    "README.md",
+    "crates/anvil-adapters/src/claude_code/config.rs",
+    "crates/anvil-adapters/src/sync.rs",
+    "crates/anvil-adapters/src/sync/local.rs",
+    "crates/anvil-cli/src/commands/orchestrator.rs",
+    "crates/anvil-cli/tests/local_files_e2e.rs",
+    "crates/anvil-cli/tests/orchestrator_setup_e2e.rs"
+  ],
+  "timestamp": "2026-12-14T14:43:31.366102200Z"
+}

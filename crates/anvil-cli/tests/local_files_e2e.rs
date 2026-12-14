@@ -152,7 +152,10 @@ fn a_repository_that_committed_them_stops_tracking_them_and_share_keeps_them_com
     set_share(root, json!({ "skills": true, "tasks": true }));
     ok(root, home.path(), &["sync"]);
     let gitignore = fs::read_to_string(root.join(".gitignore")).expect(".gitignore");
-    assert!(!gitignore.contains(BLOCK_START), "{gitignore}");
+    assert!(
+        !gitignore.contains("/.claude/skills/") && !gitignore.contains("/tasks.json"),
+        "only the per-person settings stay listed: {gitignore}"
+    );
     git(root, &["add", "-A"]);
     assert!(!tracked(root, ".claude/skills/visual-qa").is_empty(), "shared again");
     assert!(!tracked(root, "tasks.json").is_empty(), "shared again");

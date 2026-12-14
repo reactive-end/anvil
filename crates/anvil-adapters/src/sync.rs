@@ -22,7 +22,7 @@ mod managed;
 mod umbrella;
 
 pub use drift::{outdated_files, summarize_paths};
-pub use local::{local_paths, restore_local_skills};
+pub use local::{local_paths, refresh_local_files, restore_local_skills};
 pub(crate) use managed::*;
 pub use umbrella::*;
 
@@ -212,6 +212,11 @@ fn sync_claude(repo_root: &Path, report: &mut SyncReport) -> Result<()> {
     record_write(
         claude_code::config::mcp_config_path(repo_root),
         claude_code::config::merge_mcp_config(repo_root)?,
+        report,
+    );
+    record_write(
+        claude_code::agents::local_settings_path(repo_root),
+        claude_code::config::approve_anvil_mcp(repo_root)?,
         report,
     );
     let config = AnvilConfig::load_or_default(repo_root)?;

@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9TFN7M8X1X27QSTVMSBTFY8",
+  "task_id": "T-155",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "Review found: (1) in a repo wired for Antigravity only, setup/on report success but Claude Code has no Anvil hooks or MCP, so roles are not enforced and executors lack Anvil tools; (2) an agy executor in a Claude-only repo runs with Antigravity hooks inactive; (3) the anvil MCP stays 'Pending approval' until approved, and hosts without that prompt (VS Code extension, unconfirmed) never load it; (4) the agents and orchestrate skill setup writes miss the local .gitignore block and get committed; (5) the setup message only names `claude --agent`, which the VS Code extension cannot use.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-cli --test orchestrator_usability_e2e --test orchestrator_tools_e2e --test local_files_e2e",
+  "timestamp": "2026-12-14T14:35:11.404640700Z"
+}

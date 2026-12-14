@@ -5,7 +5,7 @@ description: "Claude Code adapter: hook JSON translation, non-destructive `.clau
 status: draft
 generated:
   by: anvil/0.14.0
-  at: "2026-12-14T14:23:21.433Z"
+  at: "2026-12-14T14:39:02.953Z"
 sources:
   - id: claude_code
     resource: "../../../../crates/anvil-adapters/src/claude_code/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-adapters/src/claude_code/**
   - crates/anvil-adapters/src/claude_code.rs
-x-anvil-synced-commit: e2b983e23bb3
+x-anvil-synced-commit: 9347e2f6b8c7
+x-anvil-synced-digest: 588c8d678557a5ba
 ---
 
 # Purpose
@@ -28,7 +29,7 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 # Responsibilities
 
 - Hook payload translation for Claude Code.
-- `config`: merges `.claude/settings.json` and `.mcp.json` without dropping the user's entries.
+- `config`: merges `.claude/settings.json` and `.mcp.json` without dropping the user's entries. `approve_anvil_mcp` adds the `.mcp.json` servers that run `anvil` to `enabledMcpjsonServers` in `.claude/settings.local.json` (skipped when the person refused one in `disabledMcpjsonServers` or approves every project server), so a host that never shows Claude Code's approval prompt still loads them.
 - `agents`: the orchestrator and executor agent definitions, one file each because a model picker row holds a single model and effort.
 - `plugin`: the `anvil-mode` mod embedded in the binary and the Anvil-owned folder it is served from.
 - `mcp_servers`: the MCP servers Claude Code would start in a repository, read from its config files (servers the desktop app adds itself are accepted by name).
@@ -57,8 +58,9 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 - `function` `merge_settings_config` - `crates/anvil-adapters/src/claude_code/config.rs:119`
 - `function` `merge_settings_with_guard` - `crates/anvil-adapters/src/claude_code/config.rs:125`
 - `function` `merge_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:171`
-- `function` `merge_umbrella_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:176`
-- `function` `guard_permission_rules` - `crates/anvil-adapters/src/claude_code/config.rs:220`
+- `function` `approve_anvil_mcp` - `crates/anvil-adapters/src/claude_code/config.rs:180`
+- `function` `merge_umbrella_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:222`
+- `function` `guard_permission_rules` - `crates/anvil-adapters/src/claude_code/config.rs:266`
 - `class` `McpServer` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:13`
 - `method` `tool_pattern` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:22`
 - `function` `tool_pattern` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:28`

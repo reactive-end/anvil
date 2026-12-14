@@ -1,7 +1,8 @@
 //! Files Anvil generates in every clone and keeps out of git: the skills and orchestrator agents
 //! `anvil sync` writes for each adapter, and the task ledger. They are listed in a managed block of
 //! `.gitignore` (`# anvil:local:start` ... `# anvil:local:end`), files git already tracks are
-//! untracked (kept on disk), and a session start writes the skills a fresh clone lacks.
+//! untracked (kept on disk), and a session start writes the skills a fresh clone lacks. The per-user
+//! `.claude/settings.local.json` is listed too.
 //! `share.skills` / `share.tasks` in `.harness/config.json` keep either one committed.
 
 use std::collections::BTreeSet;
@@ -44,7 +45,21 @@ pub fn local_paths(repo_root: &Path, target: AdapterTarget, config: &AnvilConfig
         out.push(".harness/tasks/".to_owned());
         out.push("tasks.json".to_owned());
     }
+    // Per person by definition (Anvil writes MCP approvals and the default agent there).
+    if target.includes_claude() && repo_root.join(".claude/settings.local.json").is_file() {
+        out.push(".claude/settings.local.json".to_owned());
+    }
     out
+}
+
+/// Rewrites the `.gitignore` block, and stops tracking what it lists, after a command other than
+/// `anvil sync` wrote generated files (`anvil orchestrator setup` writes the agents). Returns the
+/// notes a sync would print.
+pub fn refresh_local_files(repo_root: &Path) -> Result<Vec<String>> {
+    let config = AnvilConfig::load_or_default(repo_root)?;
+    let mut report = SyncReport::default();
+    sync_local_files(repo_root, config.adapters, &mut report)?;
+    Ok(report.notes)
 }
 
 /// Writes the managed `.gitignore` block and stops tracking what it lists.

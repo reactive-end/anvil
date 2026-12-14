@@ -5,10 +5,11 @@ mod tools;
 use std::path::Path;
 
 use anvil_adapters::claude_code::agents;
-use anvil_core::config::AnvilConfig;
+use anvil_adapters::sync;
 use anvil_core::config::orchestrator::{
     EffortLevel, OrchestratorConfig, RoleModel, agy_model, validate_model,
 };
+use anvil_core::config::{AdapterTarget, AnvilConfig};
 use anvil_core::orchestrator_mode;
 use anyhow::Result;
 
@@ -49,6 +50,13 @@ fn cmd_setup(
 ) -> Result<()> {
     let mut config = AnvilConfig::load(root)?;
     let current = config.orchestrator.clone().unwrap_or_default();
+    if orchestrator.iter().chain(executor.iter()).all(Option::is_none)
+        && !prompt::is_interactive_tui()
+    {
+        println!(
+            "note: no terminal to pick from, so the configured models stay; pass --model, --effort, --executor-model, and --executor-effort to change them"
+        );
+    }
     let next = OrchestratorConfig {
         orchestrator: resolve_role("Orchestrator", orchestrator, &current.orchestrator, false)?,
         executor: resolve_role("Executor", executor, &current.executor, true)?,
@@ -59,11 +67,43 @@ fn cmd_setup(
     for path in agents::sync_agents(root, &next)? {
         println!("wrote {}", path.display());
     }
+    wire_for(root, &next)?;
     print_pair(&next);
     println!(
-        "Start a session with `claude --agent {}`, type `/orchestrate <task>` in any session, or run `anvil orchestrator on`.",
+        "Use it: type `/orchestrate <task>` in any Claude Code session (terminal, VS Code, or the desktop app), or start one in a terminal with `claude --agent {}`. `anvil orchestrator on` makes Anvil enforce the roles.",
         agents::ORCHESTRATOR_AGENT
     );
+    Ok(())
+}
+
+/// Orchestrator mode runs in Claude Code, and an `agy:` executor in Antigravity: an adapter the pair
+/// needs and this repository lacks is wired (adapters become `all`), since without Claude Code's
+/// hooks and MCP server nothing enforces the roles and executors have no Anvil tools. Either way
+/// the generated agents join the `.gitignore` block of local files.
+fn wire_for(root: &Path, pair: &OrchestratorConfig) -> Result<()> {
+    let adapters = AnvilConfig::load_or_default(root)?.adapters;
+    let needs_agy = agy_model(&pair.executor.model).is_some();
+    let missing: Vec<&str> = [
+        (!adapters.includes_claude()).then_some("Claude Code"),
+        (needs_agy && !adapters.includes_antigravity()).then_some("Antigravity (agy executor)"),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    let notes = if missing.is_empty() {
+        sync::refresh_local_files(root)?
+    } else {
+        let report = sync::sync_repo_with_adapter(root, Some(AdapterTarget::All))?;
+        println!(
+            "note: wired {} for orchestrator mode (adapters: all, {} file(s) written); commit the shared ones",
+            missing.join(" and "),
+            report.written_files.len()
+        );
+        report.notes
+    };
+    for note in notes {
+        println!("note: {note}");
+    }
     Ok(())
 }
 
@@ -104,11 +144,18 @@ fn cmd_on(root: &Path, default_agent: bool) -> Result<()> {
     if default_agent {
         agents::set_default_agent(root, true)?;
     }
+    wire_for(root, &pair)?;
     orchestrator_mode::set_enabled(root, true)?;
     print_pair(&pair);
     println!(
         "orchestrator mode on: the main thread only judges; `anvil-executor` writes within its SCOPE"
     );
+    if default_agent {
+        println!(
+            "new sessions start as `{}`; where a host does not, type `/orchestrate <task>`",
+            agents::ORCHESTRATOR_AGENT
+        );
+    }
     Ok(())
 }
 
