@@ -4,13 +4,13 @@ title: config
 description: "Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:06:00.687Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T13:32:31.585Z"
 sources:
   - id: config
     resource: "../../../../crates/anvil-core/src/config/"
     title: crates/anvil-core/src/config/**
-    last_modified: "2026-12-12T18:31:51-04:00"
+    last_modified: "2026-12-14T09:32:22-04:00"
   - id: config.rs
     resource: "../../../../crates/anvil-core/src/config.rs"
     title: crates/anvil-core/src/config.rs
@@ -18,7 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/config/**
   - crates/anvil-core/src/config.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: e2741eb0f9cb
 ---
 
 # Purpose
@@ -98,7 +98,7 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `function` `expand` - `crates/anvil-core/src/config/architecture/presets.rs:52`
 - `constant` `RULE_PREFIX` - `crates/anvil-core/src/config/architecture/rules.rs:6`
 - `class` `ArchRule` - `crates/anvil-core/src/config/architecture/rules.rs:10`
-- ... and 134 more exported symbols
+- ... and 135 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

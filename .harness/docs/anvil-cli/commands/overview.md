@@ -4,13 +4,13 @@ title: commands
 description: "One module per `anvil` subcommand plus the hook entry points: thin wiring from parsed arguments to the domain crates."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:06:00.174Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T13:32:31.184Z"
 sources:
   - id: commands
     resource: "../../../../crates/anvil-cli/src/commands/"
     title: crates/anvil-cli/src/commands/**
-    last_modified: "2026-12-12T19:02:30-04:00"
+    last_modified: "2026-12-14T09:32:22-04:00"
   - id: commands.rs
     resource: "../../../../crates/anvil-cli/src/commands.rs"
     title: crates/anvil-cli/src/commands.rs
@@ -18,7 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: e2741eb0f9cb
 ---
 
 # Purpose
@@ -105,7 +105,7 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `class` `AgyFamily` - `crates/anvil-cli/src/commands/agy/models.rs:30`
 - `method` `executor_value` - `crates/anvil-cli/src/commands/agy/models.rs:38`
 - `function` `available_models` - `crates/anvil-cli/src/commands/agy/models.rs:51`
-- ... and 334 more exported symbols
+- ... and 337 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

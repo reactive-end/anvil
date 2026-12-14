@@ -4,8 +4,8 @@ title: sync
 description: "Non-destructive `anvil init` and `anvil sync`: managed blocks in agent docs, built-in skills, `.gitignore` entries, umbrella workspaces, and drift detection."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-14T13:20:37.847Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T13:32:30.737Z"
 sources:
   - id: sync
     resource: "../../../../crates/anvil-adapters/src/sync/"
@@ -14,16 +14,16 @@ sources:
   - id: sync.rs
     resource: "../../../../crates/anvil-adapters/src/sync.rs"
     title: crates/anvil-adapters/src/sync.rs
-    last_modified: "2026-11-29T17:52:36-04:00"
+    last_modified: "2026-12-14T09:32:22-04:00"
   - id: host.rs
     resource: "../../../../crates/anvil-adapters/src/host.rs"
     title: crates/anvil-adapters/src/host.rs
+    last_modified: "2026-12-14T09:32:22-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/sync/**
   - crates/anvil-adapters/src/sync.rs
   - crates/anvil-adapters/src/host.rs
-x-anvil-synced-commit: ef8723e38899
-x-anvil-synced-digest: d98c29dac3937724
+x-anvil-synced-commit: e2741eb0f9cb
 ---
 
 # Purpose
@@ -46,16 +46,18 @@ Agent instructions and skills ship inside the binary; `sync` writes them into ea
 - `method` `claude_code` - `crates/anvil-adapters/src/host.rs:38`
 - `method` `claude_code_reason` - `crates/anvil-adapters/src/host.rs:43`
 - `function` `claude_code_installed` - `crates/anvil-adapters/src/host.rs:53`
-- `constant` `MANAGED_END` - `crates/anvil-adapters/src/sync.rs:27`
-- `class` `SyncReport` - `crates/anvil-adapters/src/sync.rs:31`
-- `function` `init_repo` - `crates/anvil-adapters/src/sync.rs:38`
-- `function` `init_repo_with_adapter` - `crates/anvil-adapters/src/sync.rs:43`
-- `function` `sync_repo` - `crates/anvil-adapters/src/sync.rs:56`
-- `function` `sync_repo_with_adapter` - `crates/anvil-adapters/src/sync.rs:61`
-- `function` `should_sync_cursor` - `crates/anvil-adapters/src/sync.rs:141`
-- `function` `should_sync_windsurf` - `crates/anvil-adapters/src/sync.rs:145`
-- `function` `should_sync_codex` - `crates/anvil-adapters/src/sync.rs:150`
-- `function` `write_if_changed` - `crates/anvil-adapters/src/sync.rs:264`
+- `constant` `MANAGED_END` - `crates/anvil-adapters/src/sync.rs:28`
+- `class` `SyncReport` - `crates/anvil-adapters/src/sync.rs:32`
+- `function` `init_repo` - `crates/anvil-adapters/src/sync.rs:42`
+- `function` `init_repo_with_adapter` - `crates/anvil-adapters/src/sync.rs:47`
+- `function` `sync_repo` - `crates/anvil-adapters/src/sync.rs:60`
+- `function` `sync_repo_with_adapter` - `crates/anvil-adapters/src/sync.rs:65`
+- `function` `claude_unwired_warning` - `crates/anvil-adapters/src/sync.rs:121`
+- `function` `infer_adapters_with_reason` - `crates/anvil-adapters/src/sync.rs:135`
+- `function` `should_sync_cursor` - `crates/anvil-adapters/src/sync.rs:191`
+- `function` `should_sync_windsurf` - `crates/anvil-adapters/src/sync.rs:195`
+- `function` `should_sync_codex` - `crates/anvil-adapters/src/sync.rs:200`
+- `function` `write_if_changed` - `crates/anvil-adapters/src/sync.rs:314`
 - `function` `outdated_files` - `crates/anvil-adapters/src/sync/drift.rs:10`
 - `function` `summarize_paths` - `crates/anvil-adapters/src/sync/drift.rs:38`
 - `function` `sync_gitignore` - `crates/anvil-adapters/src/sync/managed.rs:5`

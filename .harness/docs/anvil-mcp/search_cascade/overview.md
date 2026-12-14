@@ -4,8 +4,8 @@ title: search_cascade
 description: "The lookup cascade behind `anvil search`, the MCP `search` tool, and the PreToolUse search guard: code graph first, then the living docs, then grep only when needed."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-14T13:13:01.561Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T13:32:32.886Z"
 sources:
   - id: search_cascade
     resource: "../../../../crates/anvil-mcp/src/search_cascade/"
@@ -14,12 +14,11 @@ sources:
   - id: search_cascade.rs
     resource: "../../../../crates/anvil-mcp/src/search_cascade.rs"
     title: crates/anvil-mcp/src/search_cascade.rs
-    last_modified: "2026-11-27T15:50:37-04:00"
+    last_modified: "2026-12-14T09:32:22-04:00"
 x-anvil-paths:
   - crates/anvil-mcp/src/search_cascade/**
   - crates/anvil-mcp/src/search_cascade.rs
-x-anvil-synced-commit: ef8723e38899
-x-anvil-synced-digest: 3ba72991d04bd83b
+x-anvil-synced-commit: e2741eb0f9cb
 ---
 
 # Purpose
@@ -35,20 +34,20 @@ Reading a symbol from the graph or a concept from the docs costs far less than g
 # Public interface
 
 <!-- anvil:outline:start -->
-- `constant` `DEFAULT_MAX_TOKENS` - `crates/anvil-mcp/src/search_cascade.rs:25`
-- `constant` `GRAPH_LIMIT` - `crates/anvil-mcp/src/search_cascade.rs:27`
-- `constant` `DOCS_LIMIT` - `crates/anvil-mcp/src/search_cascade.rs:29`
-- `class` `CodeStage` - `crates/anvil-mcp/src/search_cascade.rs:40`
-- `class` `CascadeOptions` - `crates/anvil-mcp/src/search_cascade.rs:52`
-- `class` `Stage` - `crates/anvil-mcp/src/search_cascade.rs:74`
-- `method` `as_str` - `crates/anvil-mcp/src/search_cascade.rs:82`
-- `class` `Section` - `crates/anvil-mcp/src/search_cascade.rs:93`
-- `class` `CodeSection` - `crates/anvil-mcp/src/search_cascade.rs:100`
-- `class` `CascadeReport` - `crates/anvil-mcp/src/search_cascade.rs:108`
-- `method` `found` - `crates/anvil-mcp/src/search_cascade.rs:122`
-- `method` `nothing_to_search` - `crates/anvil-mcp/src/search_cascade.rs:127`
-- `function` `cascade` - `crates/anvil-mcp/src/search_cascade.rs:133`
-- `function` `cascade_with_graph` - `crates/anvil-mcp/src/search_cascade.rs:144`
+- `constant` `DEFAULT_MAX_TOKENS` - `crates/anvil-mcp/src/search_cascade.rs:28`
+- `constant` `GRAPH_LIMIT` - `crates/anvil-mcp/src/search_cascade.rs:30`
+- `constant` `DOCS_LIMIT` - `crates/anvil-mcp/src/search_cascade.rs:32`
+- `class` `CodeStage` - `crates/anvil-mcp/src/search_cascade.rs:46`
+- `class` `CascadeOptions` - `crates/anvil-mcp/src/search_cascade.rs:58`
+- `class` `Stage` - `crates/anvil-mcp/src/search_cascade.rs:80`
+- `method` `as_str` - `crates/anvil-mcp/src/search_cascade.rs:88`
+- `class` `Section` - `crates/anvil-mcp/src/search_cascade.rs:99`
+- `class` `CodeSection` - `crates/anvil-mcp/src/search_cascade.rs:106`
+- `class` `CascadeReport` - `crates/anvil-mcp/src/search_cascade.rs:114`
+- `method` `found` - `crates/anvil-mcp/src/search_cascade.rs:128`
+- `method` `nothing_to_search` - `crates/anvil-mcp/src/search_cascade.rs:133`
+- `function` `cascade` - `crates/anvil-mcp/src/search_cascade.rs:140`
+- `function` `cascade_with_graph` - `crates/anvil-mcp/src/search_cascade.rs:151`
 - `class` `Literal` - `crates/anvil-mcp/src/search_cascade/literal.rs:11`
 - `method` `parse` - `crates/anvil-mcp/src/search_cascade/literal.rs:20`
 - `method` `is_literal` - `crates/anvil-mcp/src/search_cascade/literal.rs:36`

@@ -4,13 +4,13 @@ title: security_guard
 description: "PreToolUse security guard: asks before destructive shell commands, protects secret files and generated Godot metadata, and keeps its own configuration out of the agent's reach."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:06:02.016Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T13:32:32.013Z"
 sources:
   - id: security_guard
     resource: "../../../../crates/anvil-hooks/src/security_guard/"
     title: crates/anvil-hooks/src/security_guard/**
-    last_modified: "2026-12-12T18:42:17-04:00"
+    last_modified: "2026-12-14T09:32:22-04:00"
   - id: security_guard.rs
     resource: "../../../../crates/anvil-hooks/src/security_guard.rs"
     title: crates/anvil-hooks/src/security_guard.rs
@@ -18,7 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/security_guard/**
   - crates/anvil-hooks/src/security_guard.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: e2741eb0f9cb
 ---
 
 # Purpose
