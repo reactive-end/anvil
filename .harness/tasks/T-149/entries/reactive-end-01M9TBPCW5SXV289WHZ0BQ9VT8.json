@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M9TBPCW5SXV289WHZ0BQ9VT8",
+  "task_id": "T-149",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "`test`, `[` and `[[` join the security guard's readers, so testing that the guard config exists (or reading it in a loop) is no longer refused as a change; writes in the same command still are.",
+  "evidence": "cargo test -p anvil-hooks: 97 passed (new reading_or_testing_the_guard_config_is_not_a_change)",
+  "files_touched": [
+    "crates/anvil-hooks/src/security_guard/inputs.rs",
+    "crates/anvil-hooks/src/security_guard/tests.rs"
+  ],
+  "timestamp": "2026-12-14T13:25:55.245377300Z"
+}

@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-14
+
+* **Update**: Refreshed [anvil-adapters/sync](sync/overview.md).
+
 ## 2026-12-12
 
 * **Update**: Refreshed [anvil-adapters/antigravity](antigravity/overview.md).

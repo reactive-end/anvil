@@ -1,0 +1,23 @@
+{
+  "entry_id": "01M9TBD7KBBM2K2MNWQTCPKP44",
+  "task_id": "T-147",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "Adapter auto-detection keeps Claude Code wired when it is in use (CLAUDECODE=1, ~/.claude, claude CLI, IDE extension): .agents/ or AGENTS.md alone now yields `all` there. init/sync print the choice and reason; sync inside Claude Code and doctor flag a repo wired without Claude Code, with the `anvil sync --adapter all` fix.",
+  "evidence": "cargo test -p anvil-adapters (adapter_detection 4 + host 2), adapter_wiring_e2e 2 passed, clippy clean",
+  "files_touched": [
+    ".harness/docs/anvil-adapters/sync/overview.md",
+    "README.md",
+    "crates/anvil-adapters/src/host.rs",
+    "crates/anvil-adapters/src/lib.rs",
+    "crates/anvil-adapters/src/sync.rs",
+    "crates/anvil-adapters/tests/adapter_detection.rs",
+    "crates/anvil-cli/src/commands/doctor.rs",
+    "crates/anvil-cli/src/commands/init.rs",
+    "crates/anvil-cli/src/commands/sync.rs",
+    "crates/anvil-cli/tests/adapter_wiring_e2e.rs",
+    "crates/anvil-core/src/config/kinds.rs"
+  ],
+  "timestamp": "2026-12-14T13:20:54.929640700Z"
+}

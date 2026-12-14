@@ -1,0 +1,18 @@
+{
+  "entry_id": "01M9TB4H14VGD756MJGRDKV74T",
+  "task_id": "T-146",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "Graph indexing applies one ignore filter everywhere: is_indexable mirrors the walk (hidden paths, skipped/output dirs, .gitignore/.ignore/info exclude) for per-file updates, and ignore files apply outside git repositories (graph walk and docs file listing).",
+  "evidence": "cargo test -p anvil-graph (new ignore_rules: 3 passed), anvil-docs tests passed, clippy clean",
+  "files_touched": [
+    ".harness/docs/anvil-graph/builder/overview.md",
+    "README.md",
+    "crates/anvil-docs/src/repo_files.rs",
+    "crates/anvil-graph/src/builder.rs",
+    "crates/anvil-graph/src/builder/collect.rs",
+    "crates/anvil-graph/tests/ignore_rules.rs"
+  ],
+  "timestamp": "2026-12-14T13:16:09.677030700Z"
+}

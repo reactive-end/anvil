@@ -1,9 +1,11 @@
-//! `.gitignore`-aware repository source file walker using `ignore`.
+//! `.gitignore`-aware repository source file walker using `ignore`, and the same rules for a single
+//! file, so a file the full walk skips never enters the graph through a per-file update.
 
 use std::path::{Path, PathBuf};
 
 use anvil_core::traits::Language;
-use ignore::WalkBuilder;
+use ignore::gitignore::GitignoreBuilder;
+use ignore::{Match, WalkBuilder};
 
 use crate::model::CodeGraph;
 
@@ -47,29 +49,29 @@ fn is_project_root(dir: &Path) -> bool {
     PROJECT_MANIFESTS.iter().any(|manifest| dir.join(manifest).is_file())
 }
 
-/// Collects all supported source files under `repo_root` respecting `.gitignore`.
+/// Whether a directory never holds indexed sources: an always-skipped name, build output next to a
+/// project manifest, or Laravel's `bootstrap/cache`.
+fn is_skipped_dir(path: &Path) -> bool {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    if ALWAYS_SKIPPED.contains(&name) {
+        return true;
+    }
+    if OUTPUT_DIRS.contains(&name) && path.parent().is_some_and(is_project_root) {
+        return true;
+    }
+    let norm = path.to_string_lossy().replace('\\', "/");
+    norm.ends_with("/bootstrap/cache") || norm == "bootstrap/cache"
+}
+
+/// Collects all supported source files under `repo_root`, skipping hidden paths and what
+/// `.gitignore`, `.ignore`, and `.git/info/exclude` exclude (inside a git repository or not).
 pub fn collect_source_files(repo_root: &Path) -> Vec<(PathBuf, String)> {
     let mut walker = WalkBuilder::new(repo_root);
-    walker.hidden(true).git_ignore(true).git_global(false).git_exclude(true);
+    walker.hidden(true).git_ignore(true).git_global(false).git_exclude(true).require_git(false);
     walker.filter_entry(|entry| {
-        if entry.depth() == 0 {
-            return true;
-        }
-        if entry.file_type().is_some_and(|ft| ft.is_dir()) {
-            let name = entry.file_name().to_str().unwrap_or("");
-            if ALWAYS_SKIPPED.contains(&name) {
-                return false;
-            }
-            if OUTPUT_DIRS.contains(&name) && entry.path().parent().is_some_and(is_project_root) {
-                return false;
-            }
-            let norm = entry.path().to_string_lossy().replace('\\', "/");
-            if norm.ends_with("/bootstrap/cache") || norm == "bootstrap/cache" {
-                return false;
-            }
-            return true;
-        }
-        true
+        entry.depth() == 0
+            || !entry.file_type().is_some_and(|ft| ft.is_dir())
+            || !is_skipped_dir(entry.path())
     });
 
     let mut out = Vec::new();
@@ -85,6 +87,63 @@ pub fn collect_source_files(repo_root: &Path) -> Vec<(PathBuf, String)> {
         }
     }
     out
+}
+
+/// Whether the full walk would index the repo-relative file `rel` (it need not exist): a supported
+/// source, outside hidden and skipped directories, and not excluded by an ignore file.
+pub fn is_indexable(repo_root: &Path, rel: &str) -> bool {
+    let rel = rel.replace('\\', "/");
+    let parts: Vec<&str> = rel.split('/').filter(|p| !p.is_empty() && *p != ".").collect();
+    if parts.is_empty() || parts.iter().any(|p| p.starts_with('.') || *p == "..") {
+        return false;
+    }
+    let abs = repo_root.join(&rel);
+    if !is_supported_source(&abs) {
+        return false;
+    }
+    let mut dir = repo_root.to_path_buf();
+    for part in &parts[..parts.len() - 1] {
+        dir.push(part);
+        if is_skipped_dir(&dir) {
+            return false;
+        }
+    }
+    !is_ignored(repo_root, &parts, &abs)
+}
+
+/// Applies the ignore files from the repository root down to the file's folder: a deeper file
+/// overrides a shallower one and `.ignore` overrides `.gitignore` in the same folder, as in the walk.
+fn is_ignored(repo_root: &Path, parts: &[&str], abs: &Path) -> bool {
+    let mut ignored = matches!(
+        matched(repo_root, &repo_root.join(".git/info/exclude"), abs),
+        Some(Match::Ignore(_))
+    );
+    let mut dir = repo_root.to_path_buf();
+    for depth in 0..parts.len() {
+        for name in [".gitignore", ".ignore"] {
+            match matched(&dir, &dir.join(name), abs) {
+                Some(Match::Ignore(_)) => ignored = true,
+                Some(Match::Whitelist(_)) => ignored = false,
+                _ => {}
+            }
+        }
+        if depth + 1 < parts.len() {
+            dir.push(parts[depth]);
+        }
+    }
+    ignored
+}
+
+fn matched(dir: &Path, file: &Path, abs: &Path) -> Option<Match<()>> {
+    if !file.is_file() {
+        return None;
+    }
+    let mut builder = GitignoreBuilder::new(dir);
+    if builder.add(file).is_some() {
+        return None;
+    }
+    let rules = builder.build().ok()?;
+    Some(rules.matched_path_or_any_parents(abs, false).map(|_| ()))
 }
 
 pub(crate) fn is_supported_source(path: &Path) -> bool {

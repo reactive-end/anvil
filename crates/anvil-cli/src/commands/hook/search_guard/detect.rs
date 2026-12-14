@@ -25,8 +25,9 @@ const DOCS_DIR: &str = ".harness/docs";
 pub enum Call {
     /// A search of the repository's code.
     Search(SearchCall),
-    /// A lookup in the graph or docs.
-    Consult,
+    /// A lookup in the graph or docs, with the words it looked up (empty when they are unknown, as
+    /// for a whole-repository outline or a concept read, which then cover every search).
+    Consult(Vec<String>),
     Other,
 }
 
@@ -72,9 +73,9 @@ fn mcp_parts(name: &str) -> Option<(&str, &str)> {
 
 fn classify_anvil_mcp(root: &Path, tool: &str, tool_input: Option<&Value>) -> Call {
     match tool {
-        "search" | "context_pack" => Call::Consult,
+        "search" | "context_pack" => Call::Consult(input_terms(tool_input)),
         "code_exec" => code_exec_call(root, tool_input),
-        _ if tool.starts_with("graph_") => Call::Consult,
+        _ if tool.starts_with("graph_") => Call::Consult(input_terms(tool_input)),
         "grep" => tool_search(root, tool_input, query_of_pattern),
         _ => Call::Other,
     }
@@ -91,7 +92,7 @@ fn code_exec_call(root: &Path, tool_input: Option<&Value>) -> Call {
         .filter(|w| !w.is_empty())
         .collect();
     if names.iter().any(|w| matches!(*w, "search" | "context_pack") || w.starts_with("graph_")) {
-        return Call::Consult;
+        return Call::Consult(terms_of(&string_literals(script).join(" ")));
     }
     if !names.contains(&"grep") {
         return Call::Other;
@@ -102,7 +103,7 @@ fn code_exec_call(root: &Path, tool_input: Option<&Value>) -> Call {
 /// A read of a concept under `.harness/docs/` consults the docs.
 fn read_call(root: &Path, tool_input: Option<&Value>) -> Call {
     match extract_rel_file(root, tool_input) {
-        Some(rel) if is_docs_path(&rel) => Call::Consult,
+        Some(rel) if is_docs_path(&rel) => Call::Consult(Vec::new()),
         _ => Call::Other,
     }
 }
@@ -132,9 +133,94 @@ pub(super) fn search_call(root: &Path, query: &str, paths: &[String]) -> Call {
         return Call::Other;
     }
     if !inside.is_empty() && inside.iter().all(|p| is_docs_path(p)) {
-        return Call::Consult;
+        return Call::Consult(terms_of(query));
+    }
+    // Searching files the agent already named is a targeted read, not a hunt through the code.
+    if !inside.is_empty() && inside.iter().all(|p| is_existing_file(root, p)) {
+        return Call::Other;
+    }
+    if is_prose(query) {
+        return Call::Other;
     }
     Call::Search(SearchCall { query: query.to_owned() })
+}
+
+/// Words of a query worth looking up: three or more letters or digits, lowercase, without shell
+/// variables (`$t`, `${name}`) and language keywords (`pub fn`).
+pub(super) fn terms_of(query: &str) -> Vec<String> {
+    let chars: Vec<char> = query.chars().collect();
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if !is_word(chars[i]) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < chars.len() && is_word(chars[i]) {
+            i += 1;
+        }
+        let word: String = chars[start..i].iter().collect::<String>().to_lowercase();
+        let before = |n: usize| start.checked_sub(n).and_then(|at| chars.get(at)).copied();
+        let variable = before(1) == Some('$') || (before(1) == Some('{') && before(2) == Some('$'));
+        if !variable
+            && word.chars().count() >= 3
+            && !KEYWORDS.contains(&word.as_str())
+            && !out.contains(&word)
+        {
+            out.push(word);
+        }
+    }
+    out
+}
+
+/// Terms of every string a tool was called with (`query`, `symbol`, `targets`, ...).
+fn input_terms(tool_input: Option<&Value>) -> Vec<String> {
+    fn collect(value: &Value, out: &mut Vec<String>) {
+        match value {
+            Value::String(text) => out.push(text.clone()),
+            Value::Array(items) => items.iter().for_each(|v| collect(v, out)),
+            Value::Object(map) => map.values().for_each(|v| collect(v, out)),
+            _ => {}
+        }
+    }
+    let mut texts = Vec::new();
+    if let Some(value) = tool_input {
+        collect(value, &mut texts);
+    }
+    terms_of(&texts.join(" "))
+}
+
+/// Sentence-like text (an error message, a log line): three or more words and none shaped like
+/// an identifier, so the graph has nothing to answer and grep is the tool.
+fn is_prose(query: &str) -> bool {
+    let words: Vec<&str> = query.split_whitespace().collect();
+    words.len() >= 3 && !words.iter().any(|w| is_identifier_shaped(w))
+}
+
+/// `snake_case`, `camelCase`, `a::b`, `obj.method`, or a word with digits.
+fn is_identifier_shaped(word: &str) -> bool {
+    let trimmed = word.trim_matches(|c: char| !c.is_alphanumeric() && c != '_');
+    if trimmed.contains('_')
+        || trimmed.contains("::")
+        || trimmed.chars().any(|c| c.is_ascii_digit())
+    {
+        return true;
+    }
+    if trimmed.split('.').filter(|part| !part.is_empty()).count() > 1 {
+        return true;
+    }
+    let chars: Vec<char> = trimmed.chars().collect();
+    chars.windows(2).any(|pair| pair[0].is_lowercase() && pair[1].is_uppercase())
+}
+
+/// A path naming an existing file (not a folder) inside the repository.
+fn is_existing_file(root: &Path, raw: &str) -> bool {
+    let cleaned = raw.trim().trim_matches(['"', '\'']);
+    let path =
+        if Path::new(cleaned).is_absolute() { PathBuf::from(cleaned) } else { root.join(cleaned) };
+    !cleaned.contains(['*', '?']) && path.is_file()
 }
 
 /// Keywords every language repeats: a query made only of these finds nothing in particular.
@@ -184,29 +270,9 @@ const KEYWORDS: &[&str] = &[
     "catch",
 ];
 
-/// A query worth looking up in the graph: one word of three or more letters or digits that is
-/// neither a shell variable (`$t`, `${name}`) nor a keyword (`pub fn`).
+/// A query worth looking up in the graph: it has at least one term (see [`terms_of`]).
 fn is_meaningful_query(query: &str) -> bool {
-    let chars: Vec<char> = query.chars().collect();
-    let is_word = |c: char| c.is_alphanumeric() || c == '_';
-    let mut i = 0;
-    while i < chars.len() {
-        if !is_word(chars[i]) {
-            i += 1;
-            continue;
-        }
-        let start = i;
-        while i < chars.len() && is_word(chars[i]) {
-            i += 1;
-        }
-        let word: String = chars[start..i].iter().collect::<String>().to_ascii_lowercase();
-        let before = |n: usize| start.checked_sub(n).and_then(|at| chars.get(at)).copied();
-        let variable = before(1) == Some('$') || (before(1) == Some('{') && before(2) == Some('$'));
-        if !variable && word.chars().count() >= 3 && !KEYWORDS.contains(&word.as_str()) {
-            return true;
-        }
-    }
-    false
+    !terms_of(query).is_empty()
 }
 
 /// An existing file the code graph does not index: a lockfile, minified output, or data and text.

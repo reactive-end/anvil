@@ -12,8 +12,9 @@ use super::*;
 const FORMATTERS: &str = "export function formatDate(d: Date): string {\n  return d.toISOString();\n}\n\nexport function formatMoney(n: number): string {\n  return n.toFixed(2);\n}\n";
 const CONCEPT: &str = "---\ntype: Code Module\ntitle: Invoicing\ndescription: How invoices are totalled\n---\n# Invoicing\n\nInvoices are totalled by the ledger service.\n";
 const CONCEPT_PATH: &str = ".harness/docs/shop/invoicing/overview.md";
-const HINT: &str =
-    "Graph and docs were checked first; repeat the search if you still need the code.";
+const HINT: &str = "Graph and docs were checked first; repeat the search if you still need the code. Look a new name up with the anvil `search` or `graph_read_symbol` tool before grepping for it.";
+const PARSERS: &str =
+    "export function parseCsv(text: string): string[] {\n  return text.split(',');\n}\n";
 
 fn write(root: &Path, rel: &str, text: &str) {
     let path = root.join(rel);
@@ -25,6 +26,7 @@ fn write(root: &Path, rel: &str, text: &str) {
 fn repo() -> TempDir {
     let dir = TempDir::new().unwrap();
     write(dir.path(), "src/format.ts", FORMATTERS);
+    write(dir.path(), "src/parse.ts", PARSERS);
     write(dir.path(), CONCEPT_PATH, CONCEPT);
     CodeGraphEngine::build(dir.path(), AnvilConfig::default()).unwrap().save().unwrap();
     dir
@@ -79,38 +81,81 @@ fn the_first_grep_is_denied_with_graph_and_docs_results_then_the_repeat_goes_thr
     assert!(reason.len() <= 600 * 4 + HINT.len() + 200, "capped near 600 tokens: {}", reason.len());
 
     assert!(guard(&dir, &grep("format|invoices")).is_none(), "repeat must pass");
-    assert!(guard(&dir, &grep("somethingelse")).is_none(), "the turn stays consulted");
+    assert!(guard(&dir, &grep("formatMoney")).is_none(), "`format` was answered already");
+    let reason = denied_reason(guard(&dir, &grep("parseCsv")));
+    assert!(reason.contains("symbol parseCsv  src/parse.ts:1"), "a new subject: {reason}");
+    assert!(guard(&dir, &grep("parseCsv")).is_none());
 }
 
 #[test]
 fn consulting_the_graph_or_docs_first_lets_the_search_through() {
     let dir = repo();
     let consults = [
-        call(None, "mcp__anvil__graph_query", json!({ "term": "format" })),
-        call(None, "mcp__anvil__graph_read_symbol", json!({ "symbol": "formatDate" })),
-        call(None, "mcp__anvil__search", json!({ "query": "format" })),
-        call(None, "mcp__anvil__context_pack", json!({ "targets": ["src/format.ts"] })),
-        call(
-            None,
-            "mcp__anvil__code_exec",
-            json!({ "script": "return anvil.graph_query({ term: 'format' })" }),
+        (call(None, "mcp__anvil__graph_query", json!({ "term": "format" })), "formatDate"),
+        (
+            call(None, "mcp__anvil__graph_read_symbol", json!({ "symbol": "formatDate" })),
+            "formatDate",
         ),
-        call(None, "mcp__plugin_anvil_anvil__graph_outline", json!({})),
-        call(None, "Read", json!({ "file_path": dir.path().join(CONCEPT_PATH) })),
-        shell("anvil search \"format\""),
-        shell("anvil --root . graph query format"),
-        shell("anvil docs search invoices"),
-        shell("anvil context pack src/format.ts"),
-        shell("cat .harness/docs/shop/invoicing/overview.md"),
-        call(None, "Grep", json!({ "pattern": "invoices", "path": ".harness/docs" })),
+        (call(None, "mcp__anvil__search", json!({ "query": "format" })), "formatDate"),
+        (
+            call(None, "mcp__anvil__context_pack", json!({ "targets": ["src/format.ts"] })),
+            "formatDate",
+        ),
+        (
+            call(
+                None,
+                "mcp__anvil__code_exec",
+                json!({ "script": "return anvil.graph_query({ term: 'format' })" }),
+            ),
+            "formatDate",
+        ),
+        (call(None, "mcp__plugin_anvil_anvil__graph_outline", json!({})), "parseCsv"),
+        (call(None, "Read", json!({ "file_path": dir.path().join(CONCEPT_PATH) })), "parseCsv"),
+        (shell("anvil search \"format\""), "formatDate"),
+        (shell("anvil --root . graph query format"), "formatDate"),
+        (shell("anvil docs search invoices"), "invoices"),
+        (shell("anvil context pack src/format.ts"), "formatDate"),
+        (shell("cat .harness/docs/shop/invoicing/overview.md"), "parseCsv"),
+        (call(None, "Grep", json!({ "pattern": "invoices", "path": ".harness/docs" })), "invoices"),
     ];
-    for consult in &consults {
+    for (consult, search) in &consults {
         clear_turn(dir.path());
         assert!(guard(&dir, consult).is_none(), "{consult:?}");
-        assert!(guard(&dir, &grep("formatDate")).is_none(), "grep after {consult:?}");
+        assert!(guard(&dir, &grep(search)).is_none(), "grep {search} after {consult:?}");
     }
     clear_turn(dir.path());
     assert!(guard(&dir, &call(None, "mcp__anvil__mem_search", json!({ "query": "x" }))).is_none());
+    denied_reason(guard(&dir, &grep("formatDate")));
+}
+
+#[test]
+fn a_lookup_covers_only_its_own_subject() {
+    let dir = repo();
+    assert!(guard(&dir, &call(None, "mcp__anvil__search", json!({ "query": "format" }))).is_none());
+    assert!(guard(&dir, &grep("formatDate")).is_none());
+    denied_reason(guard(&dir, &grep("parseCsv")));
+    denied_reason(guard(&dir, &grep("formatDate|invoices")));
+}
+
+#[test]
+fn searches_of_named_files_and_sentence_like_text_pass() {
+    let dir = repo();
+    for cmd in [
+        "findstr /c:\"format date\" src\\format.ts",
+        "grep -n formatDate src/format.ts",
+        "grep formatDate < src/format.ts",
+        "rg \"failed to format the invoice date\" src",
+    ] {
+        clear_turn(dir.path());
+        assert!(guard(&dir, &shell(cmd)).is_none(), "{cmd}");
+    }
+    assert!(
+        guard(
+            &dir,
+            &call(None, "Grep", json!({ "pattern": "formatDate", "path": "src/format.ts" }))
+        )
+        .is_none()
+    );
     denied_reason(guard(&dir, &grep("formatDate")));
 }
 
@@ -156,7 +201,6 @@ fn every_search_program_is_recognised() {
         "anvil grep formatDate src",
         "anvil --root . grep -F formatDate",
         "findstr /s /i formatDate src\\*.ts",
-        "findstr /c:\"format date\" src\\format.ts",
         "Select-String -Pattern formatDate -Path src\\*.ts",
         "sls formatDate src",
         "bash -c 'rg formatDate src'",
@@ -183,7 +227,6 @@ fn searches_fed_by_a_file_list_are_guarded() {
         "Get-ChildItem -Recurse -Filter *.ts | Select-String -Pattern formatDate",
         "gci src -r | sls formatDate",
         "dir -Path src -Recurse | Select-String formatDate",
-        "grep formatDate < src/format.ts",
     ] {
         clear_turn(dir.path());
         let reason = denied_reason(guard(&dir, &shell(cmd)));
@@ -347,10 +390,19 @@ fn off_mode_and_a_missing_cascade_target_allow_everything() {
 }
 
 #[test]
-fn a_search_with_no_graph_or_docs_hit_passes_and_counts_as_consulted() {
+fn a_search_with_no_graph_or_docs_hit_passes() {
     let dir = repo();
     assert!(guard(&dir, &grep("zzzunknownzzz")).is_none());
-    assert!(guard(&dir, &grep("formatDate")).is_none(), "the empty answer already consulted");
+    assert!(guard(&dir, &grep("zzzunknownzzz")).is_none());
+    denied_reason(guard(&dir, &grep("formatDate")));
+}
+
+#[test]
+fn the_cascade_sees_files_changed_outside_the_file_tools() {
+    let dir = repo();
+    write(dir.path(), "src/late.ts", "export function lateArrival(): number {\n  return 1;\n}\n");
+    let reason = denied_reason(guard(&dir, &grep("lateArrival")));
+    assert!(reason.contains("symbol lateArrival  src/late.ts:1"), "{reason}");
 }
 
 #[test]

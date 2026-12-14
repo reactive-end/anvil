@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 144,
-  "updated_at": "2026-12-12T23:10:16.712365600Z",
+  "task_count": 149,
+  "updated_at": "2026-12-14T13:25:55.245377300Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2680,6 +2680,101 @@
       "progress_file": ".harness/tasks/T-144/progress.md",
       "created_at": "2026-12-12T23:02:47.974773100Z",
       "updated_at": "2026-12-12T23:10:16.712365600Z"
+    },
+    {
+      "task_id": "T-145",
+      "request": "Search cascade guard per query with a fresh graph",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Search guard now enforces graph -> docs -> code per subject: per-agent looked-up terms replace the per-turn flag; searches of named files and sentence-like text pass; the cascade re-indexes changed files before answering; search, graph_read_symbol and graph_outline carry _meta anthropic/alwaysLoad so Claude Code loads them upfront.",
+      "evidence": "cargo test -p anvil-cli search_guard: 20 passed; cargo test -p anvil-mcp: all passed (new alwaysLoad test); clippy clean",
+      "entry_count": 3,
+      "files_count": 18,
+      "progress_file": ".harness/tasks/T-145/progress.md",
+      "created_at": "2026-12-14T13:06:44.200558100Z",
+      "updated_at": "2026-12-14T13:13:31.940883400Z"
+    },
+    {
+      "task_id": "T-146",
+      "request": "One ignore filter for every graph indexing path",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Graph indexing applies one ignore filter everywhere: is_indexable mirrors the walk (hidden paths, skipped/output dirs, .gitignore/.ignore/info exclude) for per-file updates, and ignore files apply outside git repositories (graph walk and docs file listing).",
+      "evidence": "cargo test -p anvil-graph (new ignore_rules: 3 passed), anvil-docs tests passed, clippy clean",
+      "entry_count": 3,
+      "files_count": 6,
+      "progress_file": ".harness/tasks/T-146/progress.md",
+      "created_at": "2026-12-14T13:13:54.110259Z",
+      "updated_at": "2026-12-14T13:16:09.677030700Z"
+    },
+    {
+      "task_id": "T-147",
+      "request": "Adapter auto-detection sees Claude Code on the machine; doctor flags a missing Claude wiring",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Adapter auto-detection keeps Claude Code wired when it is in use (CLAUDECODE=1, ~/.claude, claude CLI, IDE extension): .agents/ or AGENTS.md alone now yields `all` there. init/sync print the choice and reason; sync inside Claude Code and doctor flag a repo wired without Claude Code, with the `anvil sync --adapter all` fix.",
+      "evidence": "cargo test -p anvil-adapters (adapter_detection 4 + host 2), adapter_wiring_e2e 2 passed, clippy clean",
+      "entry_count": 3,
+      "files_count": 11,
+      "progress_file": ".harness/tasks/T-147/progress.md",
+      "created_at": "2026-12-14T13:16:29.310831800Z",
+      "updated_at": "2026-12-14T13:20:54.929640700Z"
+    },
+    {
+      "task_id": "T-148",
+      "request": "task_done tells the agent which living docs to refresh or create",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "task_done (MCP and CLI) returns the docs work a task left: stale concepts documenting its files (refresh), changed modules no concept documents with a new file or 30+ lines (exact `anvil docs new` command, scaffold naming), or starting docs in a repo without a bundle. Gated by docs.suggest_on_task_done (default true); the living-docs skill tells agents to act on it in the same turn.",
+      "evidence": "cargo test -p anvil-docs --test followup: 3 passed; clippy clean",
+      "entry_count": 3,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-148/progress.md",
+      "created_at": "2026-12-14T13:21:23.573806400Z",
+      "updated_at": "2026-12-14T13:24:49.335030900Z"
+    },
+    {
+      "task_id": "T-149",
+      "request": "Security guard: file tests on .harness/config.json are reads, not changes",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "`test`, `[` and `[[` join the security guard's readers, so testing that the guard config exists (or reading it in a loop) is no longer refused as a change; writes in the same command still are.",
+      "evidence": "cargo test -p anvil-hooks: 97 passed (new reading_or_testing_the_guard_config_is_not_a_change)",
+      "entry_count": 3,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-149/progress.md",
+      "created_at": "2026-12-14T13:25:50.419702700Z",
+      "updated_at": "2026-12-14T13:25:55.245377300Z"
     }
   ]
 }

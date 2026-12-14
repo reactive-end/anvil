@@ -100,6 +100,22 @@ fn mcp_tools_list_includes_full_task_lifecycle_tools() {
     assert!(tools.iter().any(|t| t["name"] == "task_skip"));
 }
 
+#[test]
+fn only_the_lookup_tools_ask_claude_code_to_load_them_upfront() {
+    let repo = setup_sample_repo();
+    let mut server = McpServer::new(repo.path()).unwrap();
+    let resps =
+        run_session(&mut server, &[json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" })]);
+    let tools = resps[0].result.as_ref().unwrap()["tools"].as_array().unwrap();
+    let mut upfront: Vec<&str> = tools
+        .iter()
+        .filter(|t| t["_meta"]["anthropic/alwaysLoad"] == json!(true))
+        .filter_map(|t| t["name"].as_str())
+        .collect();
+    upfront.sort_unstable();
+    assert_eq!(upfront, ["graph_outline", "graph_read_symbol", "search"]);
+}
+
 fn call_req(id: i64, name: &str, arguments: Value) -> Value {
     json!({
         "jsonrpc": "2.0",

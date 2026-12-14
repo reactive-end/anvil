@@ -4,8 +4,8 @@ title: builder
 description: Builds the code graph of a whole repository in parallel and applies O(1) incremental updates when a file changes.
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:22.607Z"
+  by: anvil/0.13.2
+  at: "2026-12-14T13:15:39.406Z"
 sources:
   - id: builder
     resource: "../../../../crates/anvil-graph/src/builder/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-graph/src/builder/**
   - crates/anvil-graph/src/builder.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: ef8723e38899
+x-anvil-synced-digest: 182f8dd5067e1802
 ---
 
 # Purpose
@@ -28,7 +29,7 @@ The graph must be current after every edit; a full parallel build plus cheap per
 # Responsibilities
 
 - `builder.rs`: the parallel full build (`ignore` + `rayon`) and incremental updates.
-- `collect`: the `.gitignore`-aware walk of source files.
+- `collect`: the walk of source files and `is_indexable`, the same rules for one file: hidden paths, always-skipped and output folders, and `.gitignore`, `.ignore`, and `.git/info/exclude` (applied in folders that are not git repositories too). A per-file update of a file the walk would skip removes it from the graph instead of indexing it.
 - `walker`: per-file AST indexing with `u32` slot reuse.
 - `remove`: file removal and slot tombstoning.
 
@@ -54,7 +55,7 @@ The graph must be current after every edit; a full parallel build plus cheap per
 
 # Invariants
 
-- Ignored files never enter the graph.
+- Ignored files never enter the graph, whichever path indexes them (full build, incremental scan, or a per-file update after an edit).
 - Removed files leave tombstoned slots that are reused, so node ids of other files do not move.
 
 # Dependencies

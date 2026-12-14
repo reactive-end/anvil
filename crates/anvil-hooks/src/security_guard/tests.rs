@@ -491,3 +491,30 @@ fn powershell_expressions_on_variables_are_not_programs() {
         assert!(risks_in(shell, cmd).contains(&dynamic), "{cmd}: {:?}", risks_in(shell, cmd));
     }
 }
+
+/// Reading the guard's config, or testing that it exists, changes nothing: only writes need the user.
+#[test]
+fn reading_or_testing_the_guard_config_is_not_a_change() {
+    let config = SecurityGuardConfig::default();
+    for reads in [
+        "cat .harness/config.json",
+        "grep -o '\"adapters\"[^,}]*' .harness/config.json",
+        "[ -f .harness/config.json ] && echo yes",
+        "test -f .harness/config.json",
+        "[[ -e ../x/.harness/config.json ]] && jq .search ../x/.harness/config.json",
+        r#"for d in ../*/; do [ -f "$d.harness/config.json" ] && echo "$d $(grep -o '"adapters"[^,}]*' "$d.harness/config.json")"; done 2>/dev/null | head"#,
+    ] {
+        assert_eq!(safe_mode_action(&config, reads, false), None, "{reads}");
+    }
+    for writes in [
+        "echo '{}' > .harness/config.json",
+        "[ -f .harness/config.json ] && sed -i 's/a/b/' .harness/config.json",
+        "test -f .harness/config.json; rm .harness/config.json",
+    ] {
+        assert_eq!(
+            safe_mode_action(&config, writes, false),
+            Some(PermissionAction::Deny),
+            "{writes}"
+        );
+    }
+}

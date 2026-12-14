@@ -30,6 +30,9 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `config.rs`: `AnvilConfig`, loading, saving, and the derived values that are never serialized (detected root entries).
 - One file per section: `db`, `qa`, `docs`, `search`, `prereqs`, `architecture`, `orchestrator`, `security_guard`, `prompt_assist`, `self_update`, `issues`, `replies`, `rules`, `presets`, `guidance`, `kinds`, `detect`, and the serde `defaults`.
 - Not responsible for the user's global settings: `user_config` keeps those in `~/.anvil/config.json` (prompt assist, self-update, issue filing, brief replies, and the default `docs.language` a repository without its own falls back to).
+- `docs`: `remind_on_edit` and `suggest_on_task_done` (both on by default: reminders when a documented file is edited, docs steps returned by `task_done`), `project`, `language`.
+- `search.cascade`: `enforce` denies a code search for words not looked up yet this turn, `advise` queues a hint, `off`.
+- `kinds`: `AdapterTarget` with its `as_str` spelling (`all`, `claude`, `antigravity`, ...).
 - `hooks`: `fail_closed` (gating hooks block when they fail; on by default, off for teammates without Anvil) and `compress_output_lines` (shell output past it reaches the model shortened; `0` turns it off).
 
 # Public interface

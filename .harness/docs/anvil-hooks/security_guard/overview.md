@@ -55,7 +55,7 @@ Agents run shell commands quickly and sometimes destructively; the guard stops t
 
 # Invariants
 
-- Changes to the guard configuration always need the user, whatever the configured decisions say.
+- Changes to the guard configuration always need the user, whatever the configured decisions say; reading it does not (`cat`, `grep`, `jq`, ... and the file tests `test`, `[`, `[[`), unless the same command also writes it.
 - The guard inspects command text only: scripts on disk and commands built at run time are the host permission system's job.
 - A command of Claude Code's `Bash` tool is parsed as POSIX (`\"` inside double quotes is an escaped quote); `PowerShell` and nested scripts keep the reading where `\"` may end the string. Claude Code's `PowerShell` tool and `powershell -Command`/`iex` scripts are read as PowerShell: a statement that starts with a variable (`$_.Name -like 'x'`) is an expression, and only `& $x` or `. $x` counts as running a program a variable names.
 

@@ -4,8 +4,8 @@ title: sync
 description: "Non-destructive `anvil init` and `anvil sync`: managed blocks in agent docs, built-in skills, `.gitignore` entries, umbrella workspaces, and drift detection."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:14.604Z"
+  by: anvil/0.13.2
+  at: "2026-12-14T13:20:37.847Z"
 sources:
   - id: sync
     resource: "../../../../crates/anvil-adapters/src/sync/"
@@ -15,10 +15,15 @@ sources:
     resource: "../../../../crates/anvil-adapters/src/sync.rs"
     title: crates/anvil-adapters/src/sync.rs
     last_modified: "2026-11-29T17:52:36-04:00"
+  - id: host.rs
+    resource: "../../../../crates/anvil-adapters/src/host.rs"
+    title: crates/anvil-adapters/src/host.rs
 x-anvil-paths:
   - crates/anvil-adapters/src/sync/**
   - crates/anvil-adapters/src/sync.rs
-x-anvil-synced-commit: db2aded14f2c
+  - crates/anvil-adapters/src/host.rs
+x-anvil-synced-commit: ef8723e38899
+x-anvil-synced-digest: d98c29dac3937724
 ---
 
 # Purpose
@@ -30,11 +35,17 @@ Agent instructions and skills ship inside the binary; `sync` writes them into ea
 - Repository initialization and adapter synchronization.
 - `managed`: the `anvil:managed` block in agent docs, `.gitignore` entries, and change-only writes.
 - `drift`: read-only report of managed blocks and built-in skills that are missing or differ from this build (for `anvil doctor` and session start).
+- `host` (crate root): what the machine says about Claude Code, for detection and `anvil doctor`.
 - `umbrella`: discovers child repositories of an umbrella workspace and writes the root's agent docs.
 
 # Public interface
 
 <!-- anvil:outline:start -->
+- `class` `HostSignals` - `crates/anvil-adapters/src/host.rs:18`
+- `method` `detect` - `crates/anvil-adapters/src/host.rs:27`
+- `method` `claude_code` - `crates/anvil-adapters/src/host.rs:38`
+- `method` `claude_code_reason` - `crates/anvil-adapters/src/host.rs:43`
+- `function` `claude_code_installed` - `crates/anvil-adapters/src/host.rs:53`
 - `constant` `MANAGED_END` - `crates/anvil-adapters/src/sync.rs:27`
 - `class` `SyncReport` - `crates/anvil-adapters/src/sync.rs:31`
 - `function` `init_repo` - `crates/anvil-adapters/src/sync.rs:38`
@@ -65,6 +76,7 @@ Agent instructions and skills ship inside the binary; `sync` writes them into ea
 
 - Text outside the managed block, and user skills with their own names, are never rewritten.
 - Files are written only when their content changes.
+- Auto-detection runs only for a repository without a config; it never drops Claude Code when Claude Code is in use on the machine (`host::HostSignals`: `CLAUDECODE=1`, `~/.claude`, the `claude` CLI, or the IDE extension), so `.agents/` or `AGENTS.md` alone yields `all` there. The choice and its reason are returned in `SyncReport.notes`; a later sync inside Claude Code of a repository wired without it adds a `warning:` note instead of changing the config.
 
 # Dependencies
 

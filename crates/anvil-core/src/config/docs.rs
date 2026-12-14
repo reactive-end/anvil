@@ -43,6 +43,9 @@ pub struct DocsConfig {
     /// Remind the agent to update a concept after it edits a file the concept documents.
     #[serde(default = "default_remind_on_edit")]
     pub remind_on_edit: bool,
+    /// Tell the agent at `task_done` which concepts to refresh and which changed modules to document.
+    #[serde(default = "default_remind_on_edit")]
+    pub suggest_on_task_done: bool,
     /// Language of this repository's docs; unset follows the user's `docs.language`, then English.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<DocsLanguage>,
@@ -50,7 +53,12 @@ pub struct DocsConfig {
 
 impl Default for DocsConfig {
     fn default() -> Self {
-        Self { project: None, remind_on_edit: default_remind_on_edit(), language: None }
+        Self {
+            project: None,
+            remind_on_edit: default_remind_on_edit(),
+            suggest_on_task_done: default_remind_on_edit(),
+            language: None,
+        }
     }
 }
 

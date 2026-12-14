@@ -4,8 +4,8 @@ title: search_cascade
 description: "The lookup cascade behind `anvil search`, the MCP `search` tool, and the PreToolUse search guard: code graph first, then the living docs, then grep only when needed."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:26.377Z"
+  by: anvil/0.13.2
+  at: "2026-12-14T13:13:01.561Z"
 sources:
   - id: search_cascade
     resource: "../../../../crates/anvil-mcp/src/search_cascade/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-mcp/src/search_cascade/**
   - crates/anvil-mcp/src/search_cascade.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: ef8723e38899
+x-anvil-synced-digest: 3ba72991d04bd83b
 ---
 
 # Purpose
@@ -59,7 +60,9 @@ Reading a symbol from the graph or a concept from the docs costs far less than g
 
 # Invariants
 
-- Every stage is read-only and never builds anything; a missing graph or docs bundle is one line in its section, never an error.
+- No stage builds anything; a missing graph or docs bundle is one line in its section, never an error.
+- `cascade` re-indexes the files whose size or mtime changed since the graph was saved before it queries, and saves the result only when `graph.lock` frees within 300 ms (it also runs inside the `PreToolUse` hook). `cascade_with_graph` uses the graph it is given as is.
+- The PreToolUse guard (`anvil-cli` `hook/search_guard`) records, per agent and turn, the words each agent looked up; a code search passes when all its words were looked up (equal, or one containing the other from four letters), else the cascade answers it once with a denial.
 
 # Dependencies
 

@@ -11,6 +11,7 @@ use anvil_core::config::{AdapterTarget, AnvilConfig, StackKind};
 use anvil_core::fs_util::atomic_write;
 use anvil_core::stack_detector;
 
+use crate::host::HostSignals;
 use crate::{
     antigravity, architecture, claude_code, codex, cursor, db_mcp, templates, web_qa, windsurf,
 };
@@ -32,6 +33,9 @@ pub struct SyncReport {
     pub created_dirs: Vec<PathBuf>,
     pub written_files: Vec<PathBuf>,
     pub preserved_skills: Vec<String>,
+    /// Lines for the person: which adapters auto-detection chose and why, or a wiring warning.
+    #[serde(default)]
+    pub notes: Vec<String>,
 }
 
 /// Initializes `.harness/` in `repo_root` and synchronizes adapters (`auto` detection).
@@ -78,11 +82,17 @@ fn upsert_repo_config(
     let config_path = AnvilConfig::path(repo_root);
     let detection = stack_detector::detect_workspace(repo_root)?;
 
+    let host = HostSignals::detect();
     if !config_path.exists() {
-        let mut config = AnvilConfig {
-            adapters: explicit_adapter.unwrap_or_else(|| infer_default_adapters(repo_root)),
-            ..AnvilConfig::default()
+        let adapters = match explicit_adapter {
+            Some(target) => target,
+            None => {
+                let (target, reason) = infer_adapters_with_reason(repo_root, host);
+                report.notes.push(format!("adapters: {} ({reason})", target.as_str()));
+                target
+            }
         };
+        let mut config = AnvilConfig { adapters, ..AnvilConfig::default() };
         detection.apply_to_config(&mut config);
         config.save(repo_root)?;
         report.written_files.push(config_path);
@@ -101,14 +111,32 @@ fn upsert_repo_config(
         config.save(repo_root)?;
         report.written_files.push(config_path);
     }
+    if explicit_adapter.is_none() && host.inside_claude_code && !config.adapters.includes_claude() {
+        report.notes.push(claude_unwired_warning(config.adapters));
+    }
     Ok(config)
 }
 
+/// The warning for a repository Claude Code works in but whose adapters leave Claude Code out.
+pub fn claude_unwired_warning(adapters: AdapterTarget) -> String {
+    format!(
+        "warning: Claude Code is in use, but this repository is wired for `{}` only, so Claude Code loads none of Anvil's hooks or its MCP server. Run `anvil sync --adapter all` (or `--adapter claude`).",
+        adapters.as_str()
+    )
+}
+
 fn infer_default_adapters(repo_root: &Path) -> AdapterTarget {
+    infer_adapters_with_reason(repo_root, HostSignals::detect()).0
+}
+
+/// The adapters for a repository without a config, and why: `ANVIL_ADAPTER`, else the repository's
+/// files, with Claude Code on the machine kept wired when only `.agents/` or `AGENTS.md` (which
+/// many tools read) point elsewhere.
+pub fn infer_adapters_with_reason(repo_root: &Path, host: HostSignals) -> (AdapterTarget, String) {
     if let Ok(env_raw) = std::env::var("ANVIL_ADAPTER")
         && let Ok(Some(parsed)) = AdapterTarget::parse_cli(&env_raw)
     {
-        return parsed;
+        return (parsed, "set by ANVIL_ADAPTER".to_owned());
     }
     let has_codex = repo_root.join(".codex").exists();
     let has_secondary =
@@ -119,10 +147,32 @@ fn infer_default_adapters(repo_root: &Path) -> AdapterTarget {
         || repo_root.join("CLAUDE.md").exists()
         || repo_root.join(".mcp.json").exists();
     match (has_agy, has_claude) {
-        (true, false) => AdapterTarget::Antigravity,
-        (false, true) => AdapterTarget::Claude,
-        (true, true) => AdapterTarget::All,
-        (false, false) => infer_secondary_ide_adapter(repo_root),
+        (true, false) if host.claude_code() => (
+            AdapterTarget::All,
+            format!(
+                "`.agents/` or `AGENTS.md` found and {}: wiring both",
+                host.claude_code_reason()
+            ),
+        ),
+        (true, false) => (
+            AdapterTarget::Antigravity,
+            "`.agents/` or `AGENTS.md` found and no Claude Code on this machine".to_owned(),
+        ),
+        (false, true) => {
+            (AdapterTarget::Claude, "`.claude/`, `CLAUDE.md`, or `.mcp.json` found".to_owned())
+        }
+        (true, true) => {
+            (AdapterTarget::All, "files of both Antigravity and Claude Code found".to_owned())
+        }
+        (false, false) => {
+            let target = infer_secondary_ide_adapter(repo_root);
+            let reason = if target == AdapterTarget::All {
+                "no tool-specific files found".to_owned()
+            } else {
+                format!("`.{}/` found", target.as_str())
+            };
+            (target, reason)
+        }
     }
 }
 

@@ -7,6 +7,7 @@ pub mod codex;
 pub mod contract;
 pub mod cursor;
 pub mod db_mcp;
+pub mod host;
 pub mod inbox;
 pub(crate) mod managed_mcp;
 pub mod sync;

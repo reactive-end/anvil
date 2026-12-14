@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-14
+
+* **Update**: Refreshed [anvil-mcp/search_cascade](search_cascade/overview.md).
+
 ## 2026-12-12
 
 * **Creation**: Created [protocol](protocol/overview.md).

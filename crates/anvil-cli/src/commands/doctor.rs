@@ -8,6 +8,7 @@ mod stack_tools;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use anvil_adapters::host::HostSignals;
 use anvil_adapters::{antigravity, claude_code, sync};
 use anvil_core::circuit_breaker::CircuitBreaker;
 use anvil_core::config::{AnvilConfig, StackKind};
@@ -79,6 +80,7 @@ fn check_config(root: &Path, failures: &mut usize) -> AnvilConfig {
 }
 
 fn check_adapters(root: &Path, config: &AnvilConfig, failures: &mut usize) {
+    check_claude_wiring(config, HostSignals::detect());
     let mut required = Vec::new();
     if config.adapters.includes_antigravity() {
         required.extend([
@@ -117,6 +119,24 @@ fn check_adapters(root: &Path, config: &AnvilConfig, failures: &mut usize) {
         return;
     }
     check_adapter_drift(root, config, failures);
+}
+
+/// Claude Code in use but left out of the adapters: it reads none of the files Anvil wrote, so no
+/// hook, guard, or MCP tool reaches it. A warning, not a failure: a Cursor or Windsurf user with the
+/// Claude Code extension installed gets `CLAUDECODE=1` in the editor's terminal too.
+fn check_claude_wiring(config: &AnvilConfig, host: HostSignals) {
+    if !host.claude_code() || config.adapters.includes_claude() {
+        return;
+    }
+    ui::print_status_row(
+        &ui::warn_badge(),
+        "claude code",
+        &format!(
+            "{}, but adapters are `{}`: Claude Code loads none of Anvil's hooks or MCP tools here; run `anvil sync --adapter all`",
+            host.claude_code_reason(),
+            config.adapters.as_str()
+        ),
+    );
 }
 
 /// Present is not enough: stale instructions steer agents with rules this anvil replaced.

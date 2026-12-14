@@ -22,6 +22,7 @@ pub fn execute(root: &Path, adapter_raw: &str) -> Result<()> {
                 let sub_report = sync::sync_repo_with_adapter(&sub.abs_path, explicit_adapter)?;
                 report.written_files.extend(sub_report.written_files);
                 report.preserved_skills.extend(sub_report.preserved_skills);
+                report.notes.extend(sub_report.notes);
             }
             print_sync_summary(&report);
             return Ok(());
@@ -40,6 +41,7 @@ pub fn execute(root: &Path, adapter_raw: &str) -> Result<()> {
             let sub_report = sync::sync_repo_with_adapter(&sub_dir, explicit_adapter)?;
             report.written_files.extend(sub_report.written_files);
             report.preserved_skills.extend(sub_report.preserved_skills);
+            report.notes.extend(sub_report.notes);
         }
     }
 
@@ -60,6 +62,18 @@ fn print_sync_summary(report: &sync::SyncReport) {
         ui::print_section("Updated Files");
         for path in &report.written_files {
             println!("  {} {}", ui::dim("updated:"), ui::cyan(&path.display().to_string()));
+        }
+    }
+    print_notes(&report.notes);
+}
+
+/// Prints the adapter choice and wiring warnings of an init or sync, each once.
+pub fn print_notes(notes: &[String]) {
+    let mut seen = std::collections::BTreeSet::new();
+    for note in notes.iter().filter(|n| seen.insert(n.as_str())) {
+        match note.strip_prefix("warning: ") {
+            Some(rest) => println!("{} {rest}", ui::yellow("warning:")),
+            None => println!("{} {note}", ui::dim("note:")),
         }
     }
 }

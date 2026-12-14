@@ -234,6 +234,16 @@ fn cmd_append(
         println!(
             "memory-hint: if this task settled a decision, a non-obvious root cause, or a constraint, save it with `anvil mem save` (or MCP `mem_save`) with --topic-key and --files."
         );
+        let config = AnvilConfig::load_or_default(root).unwrap_or_default();
+        let docs = anvil_docs::followup::for_task(
+            root,
+            &config,
+            &task.files_touched,
+            Some(task.created_at),
+        );
+        for line in docs.instructions() {
+            println!("{line}");
+        }
     }
     Ok(())
 }
