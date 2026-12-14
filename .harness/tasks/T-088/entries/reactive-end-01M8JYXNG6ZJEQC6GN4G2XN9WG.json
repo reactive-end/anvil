@@ -1,0 +1,30 @@
+{
+  "entry_id": "01M8JYXNG6ZJEQC6GN4G2XN9WG",
+  "task_id": "T-088",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "OSV lookup failures surface as UNVERIFIED (deps_check_osv opt-out); stats reduction n/a when inconsistent",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/check/tier2.rs",
+    "crates/anvil-cli/src/commands/stats.rs",
+    "crates/anvil-core/src/config.rs",
+    "crates/anvil-core/src/config/defaults.rs",
+    "crates/anvil-deps/src/audit.rs",
+    "crates/anvil-deps/src/lockfile.rs",
+    "crates/anvil-deps/src/model.rs",
+    "crates/anvil-deps/src/osv.rs"
+  ],
+  "done_steps": [
+    "osv",
+    "audit",
+    "model",
+    "tier2",
+    "config",
+    "stats"
+  ],
+  "next_steps": [
+    "done"
+  ],
+  "timestamp": "2026-11-29T06:12:19.105148600Z"
+}

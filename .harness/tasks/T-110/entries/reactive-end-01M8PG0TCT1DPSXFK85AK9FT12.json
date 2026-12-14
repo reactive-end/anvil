@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M8PG0TCT1DPSXFK85AK9FT12",
+  "task_id": "T-110",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/self-update-unpack",
+  "summary": "unpack: tar.gz via tar -xzf; zip via System32\\tar.exe, PowerShell Expand-Archive, unzip, then tar; a tool that exits 0 without producing the binary falls through to the next. Tests unpack this platform's real archive format.",
+  "evidence": "clippy -D warnings clean; anvil-core and anvil-cli tests pass on Windows; Linux/macOS covered by CI.",
+  "files_touched": [],
+  "timestamp": "2026-11-30T15:08:51.519641200Z"
+}

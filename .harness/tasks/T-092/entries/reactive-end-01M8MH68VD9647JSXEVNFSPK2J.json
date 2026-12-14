@@ -1,0 +1,22 @@
+{
+  "entry_id": "01M8MH68VD9647JSXEVNFSPK2J",
+  "task_id": "T-092",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Suite runs: 9 pass, 7 fail, each failure is a verified guideline gap (not setup).",
+  "evidence": "cargo test -p anvil-cli --test agent_guidelines_e2e --no-fail-fast -> test result: FAILED. 9 passed; 7 failed",
+  "files_touched": [
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs"
+  ],
+  "done_steps": [
+    "cargo test -p anvil-cli --test agent_guidelines_e2e: 9 passed, 7 failed in 4.7s",
+    "Failures: piped/xargs/find -exec/gci|sls searches skip the cascade; repo CLAUDE.md, AGENTS.md, visual-qa drifted and living-docs, improve-prompt missing; doctor says adapters OK on drift; no memory surfaced on Read of a linked file; SessionStart lists titles without ids or mem_get; default prompt assist recalls nothing; CLAUDE.md task loop has no memory lookup"
+  ],
+  "next_steps": [
+    "clippy and rustfmt check on the test file",
+    "Write the review report",
+    "Upsert domain:open-followups (two pending items are already fixed)"
+  ],
+  "timestamp": "2026-11-29T20:50:49.880285300Z"
+}

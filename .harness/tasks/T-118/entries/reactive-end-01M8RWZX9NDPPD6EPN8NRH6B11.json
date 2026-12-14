@@ -1,0 +1,32 @@
+{
+  "entry_id": "01M8RWZX9NDPPD6EPN8NRH6B11",
+  "task_id": "T-118",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/okf-reference-format",
+  "summary": "docs.language config (repo+user), lang.rs texts, create/refresh/scaffold/outline localized, anvil docs language cmd, tests isolated",
+  "files_touched": [
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands/docs.rs",
+    "crates/anvil-cli/src/commands/docs/lifecycle.rs",
+    "crates/anvil-cli/tests/docs_e2e.rs",
+    "crates/anvil-core/src/config/docs.rs",
+    "crates/anvil-core/src/user_config.rs",
+    "crates/anvil-docs/src/create.rs",
+    "crates/anvil-docs/src/lang.rs",
+    "crates/anvil-docs/src/lib.rs",
+    "crates/anvil-docs/src/outline.rs",
+    "crates/anvil-docs/src/refresh.rs",
+    "crates/anvil-docs/src/scaffold.rs",
+    "crates/anvil-docs/tests/okf/common.rs"
+  ],
+  "done_steps": [
+    "code+tests"
+  ],
+  "next_steps": [
+    "run tests -j1",
+    "skill/README/doc",
+    "commit to PR"
+  ],
+  "timestamp": "2026-12-01T13:34:02.062286300Z"
+}

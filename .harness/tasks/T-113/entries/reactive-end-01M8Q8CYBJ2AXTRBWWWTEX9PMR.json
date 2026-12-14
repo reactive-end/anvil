@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8Q8CYBJ2AXTRBWWWTEX9PMR",
+  "task_id": "T-113",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/auto-issue",
+  "summary": "Started task: Auto-issue: the agent reports Anvil defects and they are filed on reactive-end/anvil after the turn",
+  "files_touched": [],
+  "timestamp": "2026-11-30T22:14:54.647127800Z"
+}

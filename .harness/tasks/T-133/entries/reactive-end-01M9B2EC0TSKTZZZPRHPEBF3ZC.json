@@ -1,0 +1,17 @@
+{
+  "entry_id": "01M9B2EC0TSKTZZZPRHPEBF3ZC",
+  "task_id": "T-133",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/band-right-edge",
+  "summary": "The band's Replies selector and the orchestrator off button now sit at the right edge (left and right groups, justifyContent space-between); anvil-mode 0.7.1; PR #32. The new view.tsx was copied into ~/.anvil/claude-plugin for a /reload-plugins preview; the person still has to confirm the look in the app.",
+  "evidence": "claude plugin validate pass; claude plugin test 46 pass 0 fail; cargo test -p anvil-adapters --test plugin_e2e pass",
+  "files_touched": [
+    "README.md",
+    "integrations/claude-code/anvil-mode/.claude-plugin/plugin.json",
+    "integrations/claude-code/anvil-mode/hooks/brief.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/safe.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/view.tsx"
+  ],
+  "timestamp": "2026-12-08T14:55:38.560398800Z"
+}

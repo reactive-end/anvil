@@ -1,0 +1,6 @@
+{
+  "task_id": "T-129",
+  "created_by": "reactive-end",
+  "request": "F13, F14, F15: shell guards follow cd, lex escaped quotes, skip meaningless searches",
+  "created_at": "2026-12-01T20:36:56.408328900Z"
+}

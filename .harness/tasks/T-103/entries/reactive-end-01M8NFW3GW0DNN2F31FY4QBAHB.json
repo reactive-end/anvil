@@ -1,0 +1,16 @@
+{
+  "entry_id": "01M8NFW3GW0DNN2F31FY4QBAHB",
+  "task_id": "T-103",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "The three new-code rules report through one rules::report_error helper; dogfooding the new binary on this change had flagged their copied reporting blocks as duplication:new-code.",
+  "evidence": "target/debug/anvil check --tier 0: PASS (was 2 duplication errors); cargo test -p anvil-ast and -p anvil-cli: 332 passed, 0 failed; clippy -p anvil-ast -D warnings: ok",
+  "files_touched": [
+    "crates/anvil-ast/src/rules.rs",
+    "crates/anvil-ast/src/rules/commented_code.rs",
+    "crates/anvil-ast/src/rules/debug_helpers.rs",
+    "crates/anvil-ast/src/rules/swallowed_errors.rs"
+  ],
+  "timestamp": "2026-11-30T05:47:02.590201Z"
+}

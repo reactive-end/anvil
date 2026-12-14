@@ -1,0 +1,6 @@
+{
+  "task_id": "T-088",
+  "created_by": "reactive-end",
+  "request": "OSV failures are reported instead of read as no vulnerabilities; stats reduction stays consistent",
+  "created_at": "2026-11-29T06:08:45.043780700Z"
+}

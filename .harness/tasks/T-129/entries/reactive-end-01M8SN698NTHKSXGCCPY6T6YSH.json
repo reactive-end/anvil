@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8SN698NTHKSXGCCPY6T6YSH",
+  "task_id": "T-129",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "Started task: F13, F14, F15: shell guards follow cd, lex escaped quotes, skip meaningless searches",
+  "files_touched": [],
+  "timestamp": "2026-12-01T20:36:56.763237400Z"
+}

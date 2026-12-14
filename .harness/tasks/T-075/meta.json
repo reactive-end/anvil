@@ -1,0 +1,6 @@
+{
+  "task_id": "T-075",
+  "created_by": "reactive-end",
+  "request": "Extract pure hook and guard logic from anvil-cli into a new anvil-hooks crate",
+  "created_at": "2026-11-29T01:49:37.359222400Z"
+}

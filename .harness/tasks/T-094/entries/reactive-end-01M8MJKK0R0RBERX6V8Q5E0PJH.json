@@ -1,0 +1,50 @@
+{
+  "entry_id": "01M8MJKK0R0RBERX6V8Q5E0PJH",
+  "task_id": "T-094",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Implemented proactive memory and Engram-style work records; next: tests.",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/memory_recall.rs",
+    "crates/anvil-cli/src/commands/hook/session.rs",
+    "crates/anvil-cli/src/commands/hook/token_guard.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs",
+    "crates/anvil-cli/src/commands/prompt/assist.rs",
+    "crates/anvil-cli/src/commands/prompt/gather.rs",
+    "crates/anvil-cli/src/commands/tasks.rs",
+    "crates/anvil-cli/tests/prompt_assist_e2e.rs",
+    "crates/anvil-core/src/config/prompt_assist.rs",
+    "crates/anvil-core/src/user_config.rs",
+    "crates/anvil-mcp/src/lib.rs",
+    "crates/anvil-mcp/src/task_memory.rs",
+    "crates/anvil-mcp/src/tools_tasks.rs",
+    "crates/anvil-memory/src/lib.rs",
+    "crates/anvil-memory/src/query.rs",
+    "crates/anvil-memory/tests/memory_integration.rs",
+    "templates/AGENTS.md",
+    "templates/CLAUDE.md",
+    "templates/CODEX.md",
+    "templates/CURSOR.md",
+    "templates/WINDSURF.md",
+    "templates/skills/improve-prompt/SKILL.md",
+    "templates/skills/memory-hygiene/SKILL.md"
+  ],
+  "done_steps": [
+    "anvil-memory: linked_to_file query + engine method + integration test",
+    "hook/memory_recall.rs: SessionStart digest with keys and mem_get hint (H7), Read/Edit recall of linked records once per session, reset on SessionStart (H3)",
+    "PromptAssistMode::Memory as the default; memory-only gather limits skip graph and docs (H2)",
+    "templates CLAUDE/AGENTS/CODEX/CURSOR/WINDSURF: Analyze step starts with mem_search, task_done records the work (H8)",
+    "anvil-mcp task_memory: task_done (MCP and CLI) saves session:task:<id> with summary, evidence, files and returns a hint to mem_save lessons",
+    "README, memory-hygiene and improve-prompt skills document the protocol"
+  ],
+  "next_steps": [
+    "Add e2e test for the task work record",
+    "Run anvil-memory, anvil-core, anvil-mcp, anvil-cli tests",
+    "clippy and fmt"
+  ],
+  "timestamp": "2026-11-29T21:15:34.852458400Z"
+}

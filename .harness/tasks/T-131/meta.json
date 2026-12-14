@@ -1,0 +1,6 @@
+{
+  "task_id": "T-131",
+  "created_by": "reactive-end",
+  "request": "Fix #27: PowerShell expressions starting with $var are not programs named by a variable",
+  "created_at": "2026-12-01T22:07:22.019034400Z"
+}

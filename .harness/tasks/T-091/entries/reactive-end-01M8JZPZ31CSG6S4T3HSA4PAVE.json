@@ -1,0 +1,25 @@
+{
+  "entry_id": "01M8JZPZ31CSG6S4T3HSA4PAVE",
+  "task_id": "T-091",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Task ids skip numbers used in other worktrees and recent branches; shared lock in git common dir; merge driver refuses colliding tasks; README updated",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-tasks/src/merge_driver.rs",
+    "crates/anvil-tasks/tests/id_allocation.rs"
+  ],
+  "done_steps": [
+    "ids.rs",
+    "git_ids.rs",
+    "ledger.rs",
+    "merge_driver.rs",
+    "id_allocation tests",
+    "README"
+  ],
+  "next_steps": [
+    "done"
+  ],
+  "timestamp": "2026-11-29T06:26:08.122840400Z"
+}

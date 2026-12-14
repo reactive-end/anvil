@@ -1,0 +1,28 @@
+{
+  "entry_id": "01M9TDQFN9YT9G7KFY5B9TYS87",
+  "task_id": "T-151",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "Database statements are classified per statement (SQL with psql/sqlite meta commands, Mongo, Redis). Writes and schema changes through clients (also docker exec), SQL files and database MCP servers are a database risk that asks; a call that only reads gets PermissionAction::Approve, which Claude Code receives as allow, so no prompt. security_guard.prompt_database_reads turns approval off.",
+  "evidence": "access 4, db_reads 2, database_writes_ask 1, database_guard_e2e 1 passed; clippy clean",
+  "files_touched": [
+    ".harness/docs/anvil-hooks/security_guard/overview.md",
+    ".harness/docs/anvil-hooks/shell/overview.md",
+    "README.md",
+    "crates/anvil-adapters/src/antigravity.rs",
+    "crates/anvil-adapters/src/claude_code.rs",
+    "crates/anvil-adapters/src/contract.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs",
+    "crates/anvil-cli/tests/database_guard_e2e.rs",
+    "crates/anvil-core/src/config/security_guard.rs",
+    "crates/anvil-hooks/src/db_reads.rs",
+    "crates/anvil-hooks/src/lib.rs",
+    "crates/anvil-hooks/src/security_guard.rs",
+    "crates/anvil-hooks/src/security_guard/tests.rs",
+    "crates/anvil-hooks/src/shell/destructive.rs",
+    "crates/anvil-hooks/src/shell/destructive/sql.rs",
+    "crates/anvil-hooks/src/shell/destructive/sql/access.rs"
+  ],
+  "timestamp": "2026-12-14T14:01:28.012928900Z"
+}

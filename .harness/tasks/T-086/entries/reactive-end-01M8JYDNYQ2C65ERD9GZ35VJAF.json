@@ -1,0 +1,16 @@
+{
+  "entry_id": "01M8JYDNYQ2C65ERD9GZ35VJAF",
+  "task_id": "T-086",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Scanner crash fixed and isolated per file; fuzz-style robustness tests",
+  "files_touched": [
+    "Cargo.toml",
+    "crates/anvil-ast/src/godot/gdscript/scan.rs",
+    "crates/anvil-ast/src/godot/gdscript/typing.rs",
+    "crates/anvil-ast/src/lib.rs",
+    "crates/anvil-ast/tests/scanner_robustness.rs"
+  ],
+  "timestamp": "2026-11-29T06:03:35.284194800Z"
+}

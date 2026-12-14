@@ -1,0 +1,21 @@
+{
+  "entry_id": "01M9P7WP644746A3EZ9DSKN4H3",
+  "task_id": "T-143",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/harness-trends-2026",
+  "summary": "anvil eval run [--update-baseline] [--json]: 14 built-in cases (guards refuse attacks and stay quiet on everyday work, skill shell check) on a fresh scratch repo, project cases from .harness/evals/*.json, and footprint metrics (session start, compact, prompts, MCP tools, CLAUDE.md) against .harness/evals/baseline.json (10% + 256 B tolerance). Anvil's own baseline committed; CI runs it after the tests.",
+  "evidence": "eval_e2e 2 passed; `anvil eval run` on the Anvil repo: 14/14 cases ok, no regression; workspace clippy clean",
+  "files_touched": [
+    ".github/workflows/ci.yml",
+    ".harness/evals/baseline.json",
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/cli/subcmds/quality.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/eval.rs",
+    "crates/anvil-cli/src/commands/eval/cases.rs",
+    "crates/anvil-cli/src/commands/eval/footprint.rs",
+    "crates/anvil-cli/tests/eval_e2e.rs"
+  ],
+  "timestamp": "2026-12-12T23:02:29.351747100Z"
+}

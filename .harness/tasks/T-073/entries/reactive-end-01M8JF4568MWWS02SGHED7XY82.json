@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JF4568MWWS02SGHED7XY82",
+  "task_id": "T-073",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/analysis-findings",
+  "summary": "The MCP proxy reads readOnlyHint/destructiveHint from each upstream tools/list entry: readOnlyHint decides when present, destructiveHint true marks a mutation, and only tools without annotations fall back to the name heuristic. proxy_search shows the verdict as `mutating`. Unit test covers hints overriding names both ways and the fallback.",
+  "files_touched": [],
+  "timestamp": "2026-11-29T01:36:14.571624300Z"
+}

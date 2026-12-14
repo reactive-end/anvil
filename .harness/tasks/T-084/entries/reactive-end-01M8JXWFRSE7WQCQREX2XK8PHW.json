@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JXWFRSE7WQCQREX2XK8PHW",
+  "task_id": "T-084",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Tier 0 and Tier 1 cache keys cover HEAD, lockfiles, config, toolchain and anvil version",
+  "files_touched": [],
+  "timestamp": "2026-11-29T05:54:11.893695400Z"
+}

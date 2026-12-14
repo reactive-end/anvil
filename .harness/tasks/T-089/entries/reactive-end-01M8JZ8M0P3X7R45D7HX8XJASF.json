@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8JZ8M0P3X7R45D7HX8XJASF",
+  "task_id": "T-089",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Proxy fails closed on unknown tools; Code Mode really stops at timeout",
+  "files_touched": [
+    "crates/anvil-codemode/src/lib.rs",
+    "crates/anvil-mcp/src/proxy.rs",
+    "crates/anvil-mcp/src/proxy/classify.rs"
+  ],
+  "timestamp": "2026-11-29T06:18:18.032410500Z"
+}

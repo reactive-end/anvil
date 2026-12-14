@@ -1,0 +1,6 @@
+{
+  "task_id": "T-154",
+  "created_by": "reactive-end",
+  "request": "Isolation judges calls from the session's repository, not the sibling a hook routes to",
+  "created_at": "2026-12-14T14:20:21.741632400Z"
+}

@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JF24J2R4EPRCAYQSHCST1F",
+  "task_id": "T-073",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/analysis-findings",
+  "summary": "Started task: MCP proxy: honor readOnlyHint/destructiveHint before the name heuristic",
+  "files_touched": [],
+  "timestamp": "2026-11-29T01:35:08.391743900Z"
+}

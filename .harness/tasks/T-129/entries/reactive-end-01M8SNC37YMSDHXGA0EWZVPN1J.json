@@ -1,0 +1,18 @@
+{
+  "entry_id": "01M8SNC37YMSDHXGA0EWZVPN1J",
+  "task_id": "T-129",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "Shell token guard resolves operands where their program runs (a leading cd, Git Bash /c/ paths) via anvil_hooks::shell::dirs. The security guard parses Claude Code's Bash tool commands in POSIX mode (new lex::parse_posix / expand::expand_posix), where \\\" inside double quotes is an escaped quote, so quoted JSON with $vars is not read as running a variable; PowerShell and nested scripts keep the cautious reading. The search cascade ignores queries with no 3+ char word that is not a shell variable or a common keyword, and searches confined to unindexed files (lockfiles, minified, json/log/txt/yaml/toml/md...). Tests: anvil-hooks 90/90 (incl. a_posix_shell_reads_an_escaped_quote_as_text, dirs tests); CLI tests a_leading_cd_decides_which_file_is_read and meaningless_queries_and_unindexed_files_are_left_to_grep run in CI.",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook/search_guard/detect.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/tests.rs",
+    "crates/anvil-cli/src/commands/hook/token_guard_shell.rs",
+    "crates/anvil-hooks/src/security_guard.rs",
+    "crates/anvil-hooks/src/security_guard/tests.rs",
+    "crates/anvil-hooks/src/shell/expand.rs",
+    "crates/anvil-hooks/src/shell/lex.rs"
+  ],
+  "timestamp": "2026-12-01T20:40:07.203689300Z"
+}

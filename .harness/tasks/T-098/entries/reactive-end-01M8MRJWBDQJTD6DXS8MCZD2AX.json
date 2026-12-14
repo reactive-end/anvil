@@ -1,0 +1,20 @@
+{
+  "entry_id": "01M8MRJWBDQJTD6DXS8MCZD2AX",
+  "task_id": "T-098",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/flaky-timeout-test",
+  "summary": "PR #10 CI failed on Ubuntu in locked_inbox_preserves_all_concurrent_pushes_and_drains_cleanly: two of 8 threads gave up on the inbox lock after 2000 ms. with_file_lock polls try_lock with up to 25 ms backoff, so under contention on a slow disk a caller can starve; real hooks would drop their messages the same way. Raised INBOX_LOCK_TIMEOUT_MS to 10 s.",
+  "files_touched": [
+    "crates/anvil-adapters/src/inbox.rs"
+  ],
+  "done_steps": [
+    "diagnose the Ubuntu CI failure",
+    "raise INBOX_LOCK_TIMEOUT_MS to 10 s"
+  ],
+  "next_steps": [
+    "run anvil-adapters tests, clippy, fmt",
+    "push to PR #10"
+  ],
+  "timestamp": "2026-11-29T23:00:03.091972400Z"
+}

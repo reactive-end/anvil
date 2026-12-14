@@ -1,0 +1,18 @@
+{
+  "entry_id": "01M8JZGKPQG3A4RWAHJY2A1F5Z",
+  "task_id": "T-090",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Config, daemon and managed block hardening",
+  "files_touched": [
+    "crates/anvil-adapters/src/cursor.rs",
+    "crates/anvil-adapters/src/sync/managed.rs",
+    "crates/anvil-cli/src/commands/daemon.rs",
+    "crates/anvil-cli/src/daemon/server.rs",
+    "crates/anvil-core/src/config.rs",
+    "crates/anvil-core/tests/config_tests.rs",
+    "crates/anvil-graph/src/builder.rs"
+  ],
+  "timestamp": "2026-11-29T06:22:39.856678600Z"
+}

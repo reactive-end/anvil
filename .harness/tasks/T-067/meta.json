@@ -1,0 +1,6 @@
+{
+  "task_id": "T-067",
+  "created_by": "reactive-end",
+  "request": "Stop read-only skip: an edit sharing the last Stop stamp's mtime is an edit",
+  "created_at": "2026-11-28T14:36:21.721835100Z"
+}

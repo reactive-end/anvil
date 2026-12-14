@@ -1,0 +1,26 @@
+{
+  "entry_id": "01M8JYDNNN8KDBS3XT9ACG0CWS",
+  "task_id": "T-086",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "GDScript escape and bracket scanners fixed; per-file catch_unwind; release profile unwinds",
+  "files_touched": [
+    "Cargo.toml",
+    "crates/anvil-ast/src/godot/gdscript/scan.rs",
+    "crates/anvil-ast/src/godot/gdscript/typing.rs",
+    "crates/anvil-ast/src/lib.rs",
+    "crates/anvil-ast/tests/scanner_robustness.rs"
+  ],
+  "done_steps": [
+    "scan.rs",
+    "typing.rs",
+    "lib.rs",
+    "Cargo.toml",
+    "scanner_robustness tests"
+  ],
+  "next_steps": [
+    "done"
+  ],
+  "timestamp": "2026-11-29T06:03:34.990930900Z"
+}

@@ -1,0 +1,15 @@
+{
+  "entry_id": "01M8SN3286DXHQDBAS52X3987T",
+  "task_id": "T-127",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "In Claude Code, end-of-turn advisories that ask the agent to act (anvil-docs, tier2:qa) are also queued in the inbox, and UserPromptSubmit now drains the inbox, so the agent gets them with the next prompt instead of only the user seeing a systemMessage. Turn state (search cascade, docs reminders) resets on a UserPromptSubmit or on an Antigravity PreInvocation whose user text differs from the last one (.harness/.state/turn-prompt.json), so Antigravity gets per-turn behaviour. Tests: claude_code_prompt_hands_the_agent_what_the_last_stop_queued (adapters), an_antigravity_turn_begins_when_the_user_text_changes (CLI, CI).",
+  "files_touched": [
+    "crates/anvil-adapters/src/claude_code.rs",
+    "crates/anvil-adapters/tests/hooks_roundtrip.rs",
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/stop.rs"
+  ],
+  "timestamp": "2026-12-01T20:35:11.279136700Z"
+}

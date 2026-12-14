@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M8MV4K1XEHJZR386P594P7FJ",
+  "task_id": "T-100",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "docs/okf-living-docs",
+  "summary": "OKF living docs set up for the workspace: root bundle plus one bundle per crate, 57 draft concepts with outline blocks from the graph",
+  "evidence": "anvil docs check --strict: 15 bundle(s) valid and fresh; cargo test -p anvil-cli --test docs_e2e: 13 passed",
+  "files_touched": [],
+  "timestamp": "2026-11-29T23:44:40.537604500Z"
+}

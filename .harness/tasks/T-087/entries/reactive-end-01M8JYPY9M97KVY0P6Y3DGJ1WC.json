@@ -1,0 +1,19 @@
+{
+  "entry_id": "01M8JYPY9M97KVY0P6Y3DGJ1WC",
+  "task_id": "T-087",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Memory redaction and sync hardened; mem forget added",
+  "files_touched": [
+    "crates/anvil-cli/src/cli/subcmds/knowledge.rs",
+    "crates/anvil-cli/src/commands/mem.rs",
+    "crates/anvil-memory/src/chunks.rs",
+    "crates/anvil-memory/src/lib.rs",
+    "crates/anvil-memory/src/model.rs",
+    "crates/anvil-memory/src/redactor.rs",
+    "crates/anvil-memory/tests/hardening_regression.rs",
+    "crates/anvil-memory/tests/memory_integration.rs"
+  ],
+  "timestamp": "2026-11-29T06:08:38.734087800Z"
+}

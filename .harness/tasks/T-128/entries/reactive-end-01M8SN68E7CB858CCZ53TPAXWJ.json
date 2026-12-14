@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8SN68E7CB858CCZ53TPAXWJ",
+  "task_id": "T-128",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "PreToolUse wraps a build/test command with `anvil run --` only when Claude Code's Bash permission rules (user settings.json honouring CLAUDE_CONFIG_DIR, project settings.json and settings.local.json; deny > ask > allow; `prefix:*`, `*` wildcards, exact) decide the same for the wrapped command and the original is not ask/deny, so no allow rule stops matching and no ask/deny rule is evaded by `Bash(anvil:*)`. New anvil_adapters::claude_code::permissions with unit tests; Antigravity keeps wrapping as before.",
+  "files_touched": [
+    "crates/anvil-adapters/src/claude_code.rs",
+    "crates/anvil-adapters/src/claude_code/permissions.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs"
+  ],
+  "timestamp": "2026-12-01T20:36:55.920178600Z"
+}

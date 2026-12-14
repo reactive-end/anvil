@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8MTQEE8Q4PK323486WGC4DX",
+  "task_id": "T-101",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "docs/okf-living-docs",
+  "summary": "Started task: Fix scaffold: module root files join their module, flat packages get one concept",
+  "files_touched": [],
+  "timestamp": "2026-11-29T23:37:29.834840300Z"
+}

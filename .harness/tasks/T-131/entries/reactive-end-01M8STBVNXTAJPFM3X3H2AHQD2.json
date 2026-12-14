@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8STBVNXTAJPFM3X3H2AHQD2",
+  "task_id": "T-131",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Fix #27: PowerShell expressions starting with $var are not programs named by a variable",
+  "files_touched": [],
+  "timestamp": "2026-12-01T22:07:22.340781600Z"
+}

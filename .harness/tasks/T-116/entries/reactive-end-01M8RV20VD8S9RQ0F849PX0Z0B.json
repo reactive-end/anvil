@@ -1,0 +1,40 @@
+{
+  "entry_id": "01M8RV20VD8S9RQ0F849PX0Z0B",
+  "task_id": "T-116",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "CLI anvil docs upgrade, e2e, skill+README, migrated 15 bundles, anvil-docs concept written",
+  "files_touched": [
+    ".agents/skills/living-docs/SKILL.md",
+    ".claude/skills/living-docs/SKILL.md",
+    "README.md",
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands/docs.rs",
+    "crates/anvil-cli/src/commands/docs/lifecycle.rs",
+    "crates/anvil-cli/tests/docs_e2e.rs",
+    "crates/anvil-docs/src/create.rs",
+    "crates/anvil-docs/src/git.rs",
+    "crates/anvil-docs/src/index.rs",
+    "crates/anvil-docs/src/lib.rs",
+    "crates/anvil-docs/src/markdown_edit.rs",
+    "crates/anvil-docs/src/refresh.rs",
+    "crates/anvil-docs/src/sources.rs",
+    "crates/anvil-docs/src/upgrade.rs",
+    "crates/anvil-docs/src/validate.rs",
+    "crates/anvil-docs/src/yaml.rs",
+    "crates/anvil-docs/tests/okf/outline_search_log.rs",
+    "crates/anvil-docs/tests/okf/validation.rs",
+    "templates/skills/living-docs/SKILL.md"
+  ],
+  "done_steps": [
+    "code",
+    "tests",
+    "migration"
+  ],
+  "next_steps": [
+    "workspace tests",
+    "anvil check"
+  ],
+  "timestamp": "2026-12-01T13:00:14.086286800Z"
+}

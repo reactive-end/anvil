@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8SN036G3D3J53K2KB3G52WQ",
+  "task_id": "T-127",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "Started task: F10, F19: Stop advisories reach the Claude agent; Antigravity prompts start a turn",
+  "files_touched": [],
+  "timestamp": "2026-12-01T20:33:33.943703800Z"
+}

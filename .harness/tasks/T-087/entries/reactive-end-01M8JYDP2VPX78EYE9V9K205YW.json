@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JYDP2VPX78EYE9V9K205YW",
+  "task_id": "T-087",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Memory redactor catches prefixed keys and JSON, purge command, sync survives bad chunks",
+  "files_touched": [],
+  "timestamp": "2026-11-29T06:03:35.426406600Z"
+}

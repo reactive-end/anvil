@@ -1,0 +1,6 @@
+{
+  "task_id": "T-124",
+  "created_by": "reactive-end",
+  "request": "F3, F4: circuit breaker sees Claude tool failures; open circuit keeps read and escalation tools",
+  "created_at": "2026-12-01T20:24:09.150875700Z"
+}

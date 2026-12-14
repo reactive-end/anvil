@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8MKDTW8HEPEBRWDDWJZ34N8",
+  "task_id": "T-096",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "H6: ~/.cargo/bin/anvil.exe is 0.4.0, built before the hardening commits, so hooks and MCP run old code. H4: CLAUDE.md, AGENTS.md and skills in .claude/.agents are out of date with templates/. Build release, swap the exe (rename the running one), run anvil sync, verify with doctor and the dogfood test (extended to .agents/skills).",
+  "files_touched": [],
+  "timestamp": "2026-11-29T21:29:54.862654300Z"
+}

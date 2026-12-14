@@ -1,0 +1,39 @@
+{
+  "entry_id": "01M8MVEVW0JFGEVS59JC1DX82Z",
+  "task_id": "T-099",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Safe mode tested end to end and wired into the Claude Code band: padlock at the band's left edge (outlined text glyphs 🔒︎/🔓︎, a press flips it), /anvil-safe, padlock follows an agent-run `anvil safe-mode on|off`; templates (CLAUDE.md, AGENTS.md) and README document the switch; mod 0.6.0.",
+  "files_touched": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "crates/anvil-cli/tests/safe_mode_e2e.rs",
+    "crates/anvil-hooks/src/roles_shell/tests.rs",
+    "crates/anvil-hooks/src/security_guard/tests.rs",
+    "integrations/claude-code/.claude-plugin/marketplace.json",
+    "integrations/claude-code/anvil-mode/.claude-plugin/plugin.json",
+    "integrations/claude-code/anvil-mode/hooks/i18n.ts",
+    "integrations/claude-code/anvil-mode/hooks/kit.ts",
+    "integrations/claude-code/anvil-mode/hooks/register.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/register.tsx",
+    "integrations/claude-code/anvil-mode/hooks/safe.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/view.tsx",
+    "integrations/claude-code/anvil-mode/types/index.d.ts",
+    "templates/AGENTS.md",
+    "templates/CLAUDE.md"
+  ],
+  "done_steps": [
+    "Unit tests: outcome_for with safe mode on/off, self-protection of `anvil safe-mode off` and the state file, executors and orchestrator may not run safe-mode",
+    "E2E safe_mode_e2e.rs: status JSON, PreToolUse asks/none/deny, prompt notice for Claude Code and Antigravity, refusal before init",
+    "Mod: Safe type and atom, refreshSafe/lock, /anvil-safe, tool.call observers for Bash and PowerShell, padlock first in the band, 7 mod tests (40/40 pass), plugin validate passes",
+    "Docs: templates and repo CLAUDE.md/AGENTS.md, README Safe Mode section and Quick Start",
+    "cargo fmt, clippy -D warnings, anvil check --tier 0 pass"
+  ],
+  "next_steps": [
+    "Full workspace test run",
+    "task_done and mem_save of the design decision"
+  ],
+  "timestamp": "2026-11-29T23:50:17.407629100Z"
+}

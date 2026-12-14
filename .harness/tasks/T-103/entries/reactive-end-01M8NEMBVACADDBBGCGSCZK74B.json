@@ -1,0 +1,24 @@
+{
+  "entry_id": "01M8NEMBVACADDBBGCGSCZK74B",
+  "task_id": "T-103",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "The three slop benchmark gaps are now caught: no-swallowed-errors sees a catch emptied by deletion (Diagnostic.end_line + git::LineChanges removal points), no-debug-helpers covers console.log-style calls in TS/JS library modules plus debugger, Rust dbg! and Python breakpoint()/pdb.set_trace(), and the new no-commented-out-code rule re-parses comment runs in the file's language. All three judge only the pending change.",
+  "evidence": "slop_bench: 49 cases, 0 missed, 0 false+, 0 known gaps (5 new cases); cargo test -p anvil-ast: pass (6 new rule tests); cargo test -p anvil-core: pass (removal-point test); clippy -p anvil-core -p anvil-ast -p anvil-graph -p anvil-cli --all-targets -D warnings: ok; fmt ok",
+  "files_touched": [
+    "crates/anvil-ast/src/rules.rs",
+    "crates/anvil-ast/src/rules/commented_code.rs",
+    "crates/anvil-ast/src/rules/debug_helpers.rs",
+    "crates/anvil-ast/src/rules/php_hygiene.rs",
+    "crates/anvil-ast/src/rules/swallowed_errors.rs",
+    "crates/anvil-cli/slop_bench",
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/src/commands/hook/gates.rs",
+    "crates/anvil-core/src/git.rs",
+    "crates/anvil-core/src/git/diff.rs",
+    "crates/anvil-core/src/traits.rs",
+    "crates/anvil-core/tests/duplication_tests.rs"
+  ],
+  "timestamp": "2026-11-30T05:25:20.397617Z"
+}

@@ -1,0 +1,12 @@
+{
+  "entry_id": "01M8H8YTHMD1FH50M3DY457YD9",
+  "task_id": "T-066",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/backend-gate-mtime-tie",
+  "summary": "verified_after now requires the last pass to be strictly newer than each changed file; unit test stamps equal mtimes.",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook/backend_db.rs"
+  ],
+  "timestamp": "2026-11-28T14:29:13.943413100Z"
+}

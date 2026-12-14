@@ -1,0 +1,22 @@
+{
+  "entry_id": "01M8JZ8J38YSSTCTPB07PNAFGX",
+  "task_id": "T-089",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Proxy name classification fails closed (first verb decides, readOnlyHint cannot clear action names), all tools/list pages read; Code Mode VM checks its deadline every 4096 instructions",
+  "files_touched": [
+    "crates/anvil-codemode/src/lib.rs",
+    "crates/anvil-mcp/src/proxy.rs",
+    "crates/anvil-mcp/src/proxy/classify.rs"
+  ],
+  "done_steps": [
+    "classify.rs",
+    "proxy.rs",
+    "codemode lib + tests"
+  ],
+  "next_steps": [
+    "done"
+  ],
+  "timestamp": "2026-11-29T06:18:16.065628800Z"
+}

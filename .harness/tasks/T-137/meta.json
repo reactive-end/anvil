@@ -1,0 +1,6 @@
+{
+  "task_id": "T-137",
+  "created_by": "reactive-end",
+  "request": "PostToolUse shortens long shell output with updatedToolOutput",
+  "created_at": "2026-12-12T22:29:57.332291500Z"
+}

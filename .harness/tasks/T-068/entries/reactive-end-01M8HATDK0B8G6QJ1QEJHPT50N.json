@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8HATDK0B8G6QJ1QEJHPT50N",
+  "task_id": "T-068",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "chore/brand-banner",
+  "summary": "Banner shows \"Powered by Apilynk\" under the name (help, colored and plain); README logo is docs/anvil-logo.svg generated from the CLI art by scripts/logo_svg.py.",
+  "files_touched": [
+    "README.md",
+    "docs/anvil-logo.svg",
+    "scripts/logo_svg.py"
+  ],
+  "timestamp": "2026-11-28T15:01:46.759194400Z"
+}

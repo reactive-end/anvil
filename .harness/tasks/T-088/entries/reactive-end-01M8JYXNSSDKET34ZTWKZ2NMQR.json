@@ -1,0 +1,19 @@
+{
+  "entry_id": "01M8JYXNSSDKET34ZTWKZ2NMQR",
+  "task_id": "T-088",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "OSV failures no longer read as a clean audit; stats ratio honest",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/check/tier2.rs",
+    "crates/anvil-cli/src/commands/stats.rs",
+    "crates/anvil-core/src/config.rs",
+    "crates/anvil-core/src/config/defaults.rs",
+    "crates/anvil-deps/src/audit.rs",
+    "crates/anvil-deps/src/lockfile.rs",
+    "crates/anvil-deps/src/model.rs",
+    "crates/anvil-deps/src/osv.rs"
+  ],
+  "timestamp": "2026-11-29T06:12:19.414426800Z"
+}

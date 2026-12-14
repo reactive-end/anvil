@@ -1,0 +1,21 @@
+{
+  "entry_id": "01M8MJ681NC2JWBXR3KMTMB39Q",
+  "task_id": "T-093",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Search cascade bypasses closed: xargs/find -exec/fd -x/Get-ChildItem|Select-String/< file searches are guarded, code_exec unlocks the turn only when it reads the graph (grep-only scripts are searches), $var/%VAR% paths are not taken for the repo, and harness notifications no longer reset the turn.",
+  "evidence": "cargo test -p anvil-hooks: 80 passed; cargo test -p anvil-cli search_guard: 16 passed; search_cascade_e2e 6, prompt_assist_e2e 15, security e2e 6+7 passed; agent_guidelines_e2e: searches_fed_by_a_file_list and a_harness_notification now pass; clippy -D warnings clean; anvil check --tier 0 PASS",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/detect.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/detect/shell.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/tests.rs",
+    "crates/anvil-cli/src/commands/prompt/assist.rs",
+    "crates/anvil-cli/src/commands/prompt/terms.rs",
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs",
+    "crates/anvil-hooks/src/shell/expand.rs"
+  ],
+  "timestamp": "2026-11-29T21:08:17.625816400Z"
+}

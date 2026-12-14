@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8MK29Z68NCPRFKT4VE89HZK",
+  "task_id": "T-095",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "H5: anvil doctor only checked that adapter files exist. Add a read-only drift check (managed blocks of CLAUDE.md/AGENTS.md and built-in skills vs what this build ships, CRLF-insensitive), report it as a doctor failure with `anvil sync`, and warn the agent at SessionStart when the instructions it reads are stale. Share the doc/skill target lists with sync.",
+  "files_touched": [],
+  "timestamp": "2026-11-29T21:23:37.101004100Z"
+}

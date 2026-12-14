@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JYQ4FNB3X4TGXYSY2D2MMT",
+  "task_id": "T-088",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: OSV failures are reported instead of read as no vulnerabilities; stats reduction stays consistent",
+  "files_touched": [],
+  "timestamp": "2026-11-29T06:08:45.072657400Z"
+}

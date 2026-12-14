@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JFWN6HBGNP8BFS6SH5KG6N",
+  "task_id": "T-075",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "refactor/hooks-crate",
+  "summary": "Started task: Extract pure hook and guard logic from anvil-cli into a new anvil-hooks crate",
+  "files_touched": [],
+  "timestamp": "2026-11-29T01:49:37.421090200Z"
+}

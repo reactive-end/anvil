@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8PB76YFB7CMXYKK01ZDM7CV",
+  "task_id": "T-109",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/self-update-and-global-memory",
+  "summary": "Started task: Self-update against GitHub releases (anvil update + automatic check)",
+  "files_touched": [],
+  "timestamp": "2026-11-30T13:44:58.102363600Z"
+}

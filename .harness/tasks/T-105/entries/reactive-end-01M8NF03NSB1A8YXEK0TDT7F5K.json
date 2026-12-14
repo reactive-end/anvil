@@ -1,0 +1,26 @@
+{
+  "entry_id": "01M8NF03NSB1A8YXEK0TDT7F5K",
+  "task_id": "T-105",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Locks on state that must not be lost (stats, circuit breaker, orchestrator and safe mode, active task, task ids, inbox, the PostToolUse graph update) now share fs_util::STATE_LOCK_TIMEOUT_MS = 10 s instead of 2-5 s; best-effort caches and per-turn hook state keep short waits, documented as skipping their write.",
+  "evidence": "fs_util_tests: state_writers_outwait_a_lock_held_for_seconds (2.5 s holder) passes; cargo test -p anvil-core -p anvil-tasks -p anvil-adapters: pass; clippy -p anvil-core -p anvil-tasks -p anvil-adapters -p anvil-cli --all-targets -D warnings: ok",
+  "files_touched": [
+    "crates/anvil-adapters/src/inbox.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/state.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs",
+    "crates/anvil-cli/src/commands/prompt/session.rs",
+    "crates/anvil-core/src/check_cache.rs",
+    "crates/anvil-core/src/circuit_breaker.rs",
+    "crates/anvil-core/src/fs_util.rs",
+    "crates/anvil-core/src/orchestrator_mode.rs",
+    "crates/anvil-core/src/safe_mode.rs",
+    "crates/anvil-core/src/stats.rs",
+    "crates/anvil-core/src/tier0_cache.rs",
+    "crates/anvil-core/tests/fs_util_tests.rs",
+    "crates/anvil-tasks/src/active.rs",
+    "crates/anvil-tasks/src/ledger.rs"
+  ],
+  "timestamp": "2026-11-30T05:31:45.244451200Z"
+}

@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8SM4E2JDWASYGW5S0H333RP",
+  "task_id": "T-122",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "Started task: F1: MCP graph tools refresh files edited outside the hooks",
+  "files_touched": [],
+  "timestamp": "2026-12-01T20:18:27.582402700Z"
+}

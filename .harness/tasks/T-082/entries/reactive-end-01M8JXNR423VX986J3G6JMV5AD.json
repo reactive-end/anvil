@@ -1,0 +1,19 @@
+{
+  "entry_id": "01M8JXNR423VX986J3G6JMV5AD",
+  "task_id": "T-082",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Guard bypasses from the review closed and covered by bypass_tests; probe of 14 cases all ask",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-hooks/src/security_guard.rs",
+    "crates/anvil-hooks/src/security_guard/bypass_tests.rs",
+    "crates/anvil-hooks/src/security_guard/inputs.rs",
+    "crates/anvil-hooks/src/shell/destructive.rs",
+    "crates/anvil-hooks/src/shell/expand.rs",
+    "crates/anvil-hooks/src/shell/lex.rs",
+    "crates/anvil-hooks/src/shell/targets.rs"
+  ],
+  "timestamp": "2026-11-29T05:50:31.069327300Z"
+}

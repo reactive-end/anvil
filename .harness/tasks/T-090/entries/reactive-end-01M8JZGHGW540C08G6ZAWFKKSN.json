@@ -1,0 +1,27 @@
+{
+  "entry_id": "01M8JZGHGW540C08G6ZAWFKKSN",
+  "task_id": "T-090",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Config keeps unknown keys; daemon logs accept errors, confines UpdateFile, constant-time token, single start; managed block never deletes user text",
+  "files_touched": [
+    "crates/anvil-adapters/src/cursor.rs",
+    "crates/anvil-adapters/src/sync/managed.rs",
+    "crates/anvil-cli/src/commands/daemon.rs",
+    "crates/anvil-cli/src/daemon/server.rs",
+    "crates/anvil-core/src/config.rs",
+    "crates/anvil-core/tests/config_tests.rs",
+    "crates/anvil-graph/src/builder.rs"
+  ],
+  "done_steps": [
+    "config",
+    "daemon server/start",
+    "builder",
+    "managed.rs + tests"
+  ],
+  "next_steps": [
+    "done"
+  ],
+  "timestamp": "2026-11-29T06:22:37.621478700Z"
+}

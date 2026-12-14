@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8P84BZ5AP1K688RQDGS3192",
+  "task_id": "T-107",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "run_command_with_timeout no longer waits forever for EOF after the command exits: it reads its pipes until EOF or 2 s of silence, so a daemon the command leaves behind (Gradle on Windows) cannot hang anvil check or CI.",
+  "evidence": "new proc_util test failed (12 s guard) before the fix, passes after; cargo test -p anvil-core -p anvil-graph: pass; clippy -p anvil-core -D warnings: ok",
+  "files_touched": [
+    "crates/anvil-core/src/proc_util.rs",
+    "crates/anvil-core/tests/proc_util_tests.rs"
+  ],
+  "timestamp": "2026-11-30T12:50:59.209532500Z"
+}

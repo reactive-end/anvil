@@ -1,0 +1,6 @@
+{
+  "task_id": "T-119",
+  "created_by": "reactive-end",
+  "request": "Fix #21: unused-new-code ignores consumers under docs/scripts folders",
+  "created_at": "2026-12-01T15:57:52.889406500Z"
+}

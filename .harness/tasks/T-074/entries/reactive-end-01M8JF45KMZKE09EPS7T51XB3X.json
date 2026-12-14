@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JF45KMZKE09EPS7T51XB3X",
+  "task_id": "T-074",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/analysis-findings",
+  "summary": "Started task: README crate list and harness config: subrepos and root allowlist match the repo",
+  "files_touched": [],
+  "timestamp": "2026-11-29T01:36:15.008357Z"
+}

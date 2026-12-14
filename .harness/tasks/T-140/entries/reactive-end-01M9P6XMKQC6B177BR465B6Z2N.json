@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9P6XMKQC6B177BR465B6Z2N",
+  "task_id": "T-140",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/harness-trends-2026",
+  "summary": "PromotedRule gains reason (first example), review_after (promotion + 180 days) and fix (from `ratchet log --fix`, shown as the finding's suggestion). New `anvil ratchet audit [--json]` proposes keep/review/retire from review dates and stats rule hits; `renew` sets the next date; `retire --reason` moves a rule to .harness/rules/retired/. Both are reserved for the person in orchestrator mode.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-core --test ratchet_tests && cargo test -p anvil-hooks roles_shell",
+  "timestamp": "2026-12-12T22:45:31.932260100Z"
+}

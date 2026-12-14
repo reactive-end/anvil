@@ -1,0 +1,21 @@
+{
+  "entry_id": "01M8QF0MMXZ92V5HQ890NAYVCK",
+  "task_id": "T-115",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/kill-tree-root-first",
+  "summary": "kill_process_tree kills the root first, then the listed descendants",
+  "files_touched": [
+    "crates/anvil-core/src/proc_util.rs",
+    "crates/anvil-core/tests/proc_util_tests.rs"
+  ],
+  "done_steps": [
+    "proc_util.rs + clearer test assertions"
+  ],
+  "next_steps": [
+    "verify",
+    "PR",
+    "macOS dispatch run"
+  ],
+  "timestamp": "2026-12-01T00:10:31.491582Z"
+}

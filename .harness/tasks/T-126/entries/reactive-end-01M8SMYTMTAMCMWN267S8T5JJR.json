@@ -1,0 +1,21 @@
+{
+  "entry_id": "01M8SMYTMTAMCMWN267S8T5JJR",
+  "task_id": "T-126",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "Linked-memory recall is tracked per session and agent (a subagent gets memories the main thread already saw), and fires for files read through shell readers (cat/head/tail/sed/Get-Content..., honouring a leading cd via the new anvil_hooks::shell::dirs) and for the files in graph_read_symbol/graph_outline/context_pack answers. context_pack adds memories linked to a target file or symbol (new MemoryEngine::linked_to_symbol over related_symbols). mem_save accepts scope repo|global (any case) and rejects anything else. Tests: mcp_context_pack_finds_symbol_memories_and_mem_save_rejects_unknown_scopes, shell/dirs unit tests; e2e a_shell_read_and_a_subagent_read_... runs in CI.",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook/memory_recall.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs",
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs",
+    "crates/anvil-hooks/src/shell.rs",
+    "crates/anvil-hooks/src/shell/dirs.rs",
+    "crates/anvil-mcp/src/tools_graph.rs",
+    "crates/anvil-mcp/src/tools_memory.rs",
+    "crates/anvil-mcp/tests/mcp_stdio.rs",
+    "crates/anvil-memory/src/lib.rs",
+    "crates/anvil-memory/src/query.rs"
+  ],
+  "timestamp": "2026-12-01T20:32:52.413176600Z"
+}

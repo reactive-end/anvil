@@ -1,0 +1,22 @@
+{
+  "entry_id": "01M8JXWF9XC3CQ6HQ1JAYFVXXN",
+  "task_id": "T-083",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "check fails when git cannot list changes; --staged Tier 0 reads index blobs",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/tests/check_integrity_e2e.rs",
+    "crates/anvil-core/src/git.rs"
+  ],
+  "done_steps": [
+    "check.rs",
+    "git::staged_content",
+    "check_integrity_e2e"
+  ],
+  "next_steps": [
+    "done"
+  ],
+  "timestamp": "2026-11-29T05:54:11.417606400Z"
+}

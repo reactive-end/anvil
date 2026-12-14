@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9B2A9QQVP0NWRF7QT1MDBJS",
+  "task_id": "T-133",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "The user wants the Replies selector at the far right of the anvil-mode band (with Desactivar after it when visible), not right after the left controls. Group them in a right Box and lay the band out with justifyContent space-between.",
+  "files_touched": [],
+  "verify": "claude plugin test integrations/claude-code/anvil-mode",
+  "timestamp": "2026-12-08T14:53:25.175854300Z"
+}

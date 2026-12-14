@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8Q82M5965G7QGKSTC4P25F0",
+  "task_id": "T-112",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/auto-issue",
+  "summary": "Started task: Root hygiene accepts the files a detected framework needs at the root (Vite, Next, Astro...), even in configs written be...",
+  "files_touched": [],
+  "timestamp": "2026-11-30T22:09:16.515492600Z"
+}

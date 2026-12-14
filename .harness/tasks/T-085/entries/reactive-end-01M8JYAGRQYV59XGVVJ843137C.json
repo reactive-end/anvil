@@ -1,0 +1,15 @@
+{
+  "entry_id": "01M8JYAGRQYV59XGVVJ843137C",
+  "task_id": "T-085",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Graph incremental updates match full builds for late-written files; ESM and array extends resolved",
+  "files_touched": [
+    "crates/anvil-graph/src/builder.rs",
+    "crates/anvil-graph/src/builder/collect.rs",
+    "crates/anvil-graph/src/resolvers/tsconfig.rs",
+    "crates/anvil-graph/tests/incremental_consistency.rs"
+  ],
+  "timestamp": "2026-11-29T06:01:51.666027400Z"
+}

@@ -1,0 +1,15 @@
+{
+  "entry_id": "01M8MTQDXBH2FR8C611MR6572F",
+  "task_id": "T-100",
+  "author": "reactive-end",
+  "status": "blocked",
+  "branch": "docs/okf-living-docs",
+  "summary": "docs init and scaffold ran (15 bundles, 55 concepts), but scaffold drops Rust module root files (52 of 55 concepts miss foo.rs next to foo/) and gives flat crates (anvil-codemode, anvil-docs) no concept",
+  "files_touched": [],
+  "next_steps": [
+    "fix scaffold",
+    "regenerate the bundles with the fixed binary"
+  ],
+  "blocker": "scaffold::plan skips files directly in src/; fix it first (next task), then regenerate",
+  "timestamp": "2026-11-29T23:37:29.289295700Z"
+}

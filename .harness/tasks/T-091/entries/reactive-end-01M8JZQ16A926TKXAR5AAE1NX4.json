@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8JZQ16A926TKXAR5AAE1NX4",
+  "task_id": "T-091",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Collision-resistant task ids and loud merge on collisions",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-tasks/src/merge_driver.rs",
+    "crates/anvil-tasks/tests/id_allocation.rs"
+  ],
+  "timestamp": "2026-11-29T06:26:10.278373Z"
+}

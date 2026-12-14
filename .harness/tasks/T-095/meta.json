@@ -1,0 +1,6 @@
+{
+  "task_id": "T-095",
+  "created_by": "reactive-end",
+  "request": "Detect drifted agent instructions in doctor and at session start",
+  "created_at": "2026-11-29T21:23:36.961425100Z"
+}

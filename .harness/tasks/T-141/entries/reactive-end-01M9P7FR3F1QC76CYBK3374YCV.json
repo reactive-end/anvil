@@ -1,0 +1,26 @@
+{
+  "entry_id": "01M9P7FR3F1QC76CYBK3374YCV",
+  "task_id": "T-141",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/harness-trends-2026",
+  "summary": "Source quotes on memories (schema v4, chunk field, redacted) make a read report stale once quoted text leaves its file; forget leaves tombstones applied at every sync; `anvil pin` constraints are re-injected at every SessionStart and, after a compaction, the modes and working rules are restated. MemSubcmd::Save boxed for clippy.",
+  "evidence": "anvil-memory tests pass (quote staleness, tombstone resurrection, schema upgrade to v4); claude_events_e2e 7 passed (pins after compaction); global_memory_e2e and cli_lifecycle_e2e pass; workspace clippy clean",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook/session.rs",
+    "crates/anvil-cli/src/commands/mem.rs",
+    "crates/anvil-cli/src/commands/pin.rs",
+    "crates/anvil-core/src/pins.rs",
+    "crates/anvil-mcp/src/schemas.rs",
+    "crates/anvil-mcp/src/tools_memory.rs",
+    "crates/anvil-memory/src/lib.rs",
+    "crates/anvil-memory/src/model.rs",
+    "crates/anvil-memory/src/quotes.rs",
+    "crates/anvil-memory/src/redactor.rs",
+    "crates/anvil-memory/src/schema.rs",
+    "crates/anvil-memory/src/store.rs",
+    "crates/anvil-memory/src/store/sql.rs",
+    "crates/anvil-memory/src/tombstones.rs"
+  ],
+  "timestamp": "2026-12-12T22:55:25.330724600Z"
+}

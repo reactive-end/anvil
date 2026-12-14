@@ -1,0 +1,13 @@
+{
+  "entry_id": "01M8JX44EQCNP56A4SHMTF3PGP",
+  "task_id": "T-081",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "PreToolUse never fails open: invalid config keeps default guards and warns, unreadable payload or internal error asks, panic exits 2",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/tests/security_guard_config_e2e.rs"
+  ],
+  "timestamp": "2026-11-29T05:40:53.878281400Z"
+}

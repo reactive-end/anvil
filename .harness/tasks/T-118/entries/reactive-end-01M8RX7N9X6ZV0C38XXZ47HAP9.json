@@ -1,0 +1,32 @@
+{
+  "entry_id": "01M8RX7N9X6ZV0C38XXZ47HAP9",
+  "task_id": "T-118",
+  "author": "reactive-end",
+  "status": "blocked",
+  "branch": "feat/okf-reference-format",
+  "summary": "Skill, README and anvil-docs concept document docs.language; local link fails for lack of page file, CI validates",
+  "files_touched": [
+    ".agents/skills/living-docs/SKILL.md",
+    ".claude/skills/living-docs/SKILL.md",
+    "README.md",
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands/docs.rs",
+    "crates/anvil-cli/src/commands/docs/lifecycle.rs",
+    "crates/anvil-cli/tests/docs_e2e.rs",
+    "crates/anvil-core/src/config/docs.rs",
+    "crates/anvil-core/src/user_config.rs",
+    "crates/anvil-docs/src/create.rs",
+    "crates/anvil-docs/src/lang.rs",
+    "crates/anvil-docs/src/lib.rs",
+    "crates/anvil-docs/src/outline.rs",
+    "crates/anvil-docs/src/refresh.rs",
+    "crates/anvil-docs/src/scaffold.rs",
+    "crates/anvil-docs/tests/okf/common.rs",
+    "templates/skills/living-docs/SKILL.md"
+  ],
+  "next_steps": [
+    "PR CI + release matrix",
+    "then task done"
+  ],
+  "timestamp": "2026-12-01T13:38:16.022812500Z"
+}

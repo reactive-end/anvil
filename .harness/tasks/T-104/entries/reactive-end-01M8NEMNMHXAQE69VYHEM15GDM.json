@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8NEMNMHXAQE69VYHEM15GDM",
+  "task_id": "T-104",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Add Kotlin, Dart and GDScript cases for the rules that apply to them (escape hatches, swallowed errors, markers, commented-out code, debug leftovers) and fix what they reveal.",
+  "files_touched": [],
+  "timestamp": "2026-11-30T05:25:30.420729500Z"
+}

@@ -1,0 +1,13 @@
+{
+  "entry_id": "01M8JP4R2T3HA9B1602YKTZTHS",
+  "task_id": "T-078",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/agy-executor",
+  "summary": "The orchestrator may run gh pr edit (title/description of its pull requests); merge and close stay refused. README updated.",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-hooks/src/roles/orchestrator_cmds.rs"
+  ],
+  "timestamp": "2026-11-29T03:38:53.954859300Z"
+}

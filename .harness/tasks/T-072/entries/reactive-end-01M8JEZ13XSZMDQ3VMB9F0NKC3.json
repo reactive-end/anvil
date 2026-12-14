@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8JEZ13XSZMDQ3VMB9F0NKC3",
+  "task_id": "T-072",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/analysis-findings",
+  "summary": "Started task: anvil-mcp: reload the graph and memory on size and content changes, not only directory mtime",
+  "files_touched": [],
+  "timestamp": "2026-11-29T01:33:26.561477400Z"
+}

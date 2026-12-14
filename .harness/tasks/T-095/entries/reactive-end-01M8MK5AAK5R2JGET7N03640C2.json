@@ -1,0 +1,29 @@
+{
+  "entry_id": "01M8MK5AAK5R2JGET7N03640C2",
+  "task_id": "T-095",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Drift check implemented in anvil-adapters (sync::outdated_files, summarize_paths) sharing managed_docs/skill_dirs with sync; doctor fails on drift; SessionStart warns.",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-adapters/src/sync.rs",
+    "crates/anvil-adapters/src/sync/drift.rs",
+    "crates/anvil-adapters/tests/sync_drift.rs",
+    "crates/anvil-cli/src/commands/doctor.rs",
+    "crates/anvil-cli/src/commands/hook/session.rs",
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs"
+  ],
+  "done_steps": [
+    "sync.rs: managed_docs and skill_dirs shared by sync and the drift check",
+    "sync/drift.rs: outdated_files (CRLF-insensitive, custom skills excluded, broken block is an error) + summarize_paths with unit tests",
+    "tests/sync_drift.rs: fresh sync clean, edited block/missing/changed skill reported then fixed by sync, user text/CRLF/custom skills ignored, missing end marker errors",
+    "doctor check_adapters fails with the file list and `anvil sync`",
+    "SessionStart [warn][anvil-sync] when CLAUDE.md/AGENTS.md exist and drifted; e2e test",
+    "README documents it"
+  ],
+  "next_steps": [
+    "Run anvil-adapters and anvil-cli tests, clippy, fmt"
+  ],
+  "timestamp": "2026-11-29T21:25:15.778726100Z"
+}

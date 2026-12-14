@@ -1,0 +1,13 @@
+{
+  "entry_id": "01M8SNDDMEG3XX9YDW2A9XX9V8",
+  "task_id": "T-130",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "F16 done: graph_read_symbol resolves Class.method and Class::method (find_qualified), MCP test passes. Next: F17 instructions and verify.",
+  "files_touched": [
+    "crates/anvil-graph/src/query/symbol_read.rs",
+    "crates/anvil-mcp/tests/mcp_stdio.rs"
+  ],
+  "timestamp": "2026-12-01T20:40:50.611536300Z"
+}

@@ -1,0 +1,13 @@
+{
+  "entry_id": "01M8MR962HZVZJB255HWJA49DQ",
+  "task_id": "T-097",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/flaky-timeout-test",
+  "summary": "timeout_kills_grandchildren_and_keeps_partial_output no longer races the shell start: the timeout is 3 s (was 600 ms) and the elapsed bound 12 s (was 8 s), still far below the 20 s grandchild, so a timeout that waited for it still fails.",
+  "evidence": "cargo fmt --check ok; cargo test -p anvil-core --test proc_util_tests: 4 passed (3.16 s); cargo clippy -p anvil-core --all-targets -D warnings: ok",
+  "files_touched": [
+    "crates/anvil-core/tests/proc_util_tests.rs"
+  ],
+  "timestamp": "2026-11-29T22:54:45.366582500Z"
+}

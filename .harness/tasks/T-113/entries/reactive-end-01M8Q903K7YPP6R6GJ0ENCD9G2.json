@@ -1,0 +1,36 @@
+{
+  "entry_id": "01M8Q903K7YPP6R6GJ0ENCD9G2",
+  "task_id": "T-113",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/auto-issue",
+  "summary": "Auto-issue implemented: anvil_core::issue_report (draft, sanitize, fingerprint, store, render), IssuesConfig mode auto|confirm|off, anvil issue report|list|send|mode, gh filing with dedupe by report id (comment) and daily cap, Stop hook starts detached send, SessionStart announces filings, MCP issue_report tool (28 tools), managed instructions in templates, README and living doc. Unit + e2e tests (fake gh on unix).",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands/background.rs",
+    "crates/anvil-cli/src/commands/hook/session.rs",
+    "crates/anvil-cli/src/commands/hook/stop.rs",
+    "crates/anvil-cli/src/commands/issue.rs",
+    "crates/anvil-cli/src/commands/issue/gh.rs",
+    "crates/anvil-cli/src/commands/update.rs",
+    "crates/anvil-cli/tests/issue_report_e2e.rs",
+    "crates/anvil-core/src/config/issues.rs",
+    "crates/anvil-core/src/issue_report.rs",
+    "crates/anvil-core/src/issue_report/render.rs",
+    "crates/anvil-core/src/issue_report/sanitize.rs",
+    "crates/anvil-core/src/issue_report/tests.rs",
+    "crates/anvil-core/src/user_config.rs",
+    "crates/anvil-mcp/src/router.rs",
+    "crates/anvil-mcp/src/schemas.rs",
+    "crates/anvil-mcp/src/tools_issue.rs",
+    "templates/CLAUDE.md"
+  ],
+  "next_steps": [
+    "workspace clippy/tests",
+    "real test in temp Vite project",
+    "PR, release, branches, install"
+  ],
+  "timestamp": "2026-11-30T22:25:22.624903400Z"
+}

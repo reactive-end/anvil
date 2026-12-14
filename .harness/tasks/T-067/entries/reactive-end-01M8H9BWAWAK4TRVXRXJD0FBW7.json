@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8H9BWAWAK4TRVXRXJD0FBW7",
+  "task_id": "T-067",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/backend-gate-mtime-tie",
+  "summary": "Started task: Stop read-only skip: an edit sharing the last Stop stamp's mtime is an edit",
+  "files_touched": [],
+  "timestamp": "2026-11-28T14:36:21.770810200Z"
+}

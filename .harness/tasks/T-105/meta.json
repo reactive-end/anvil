@@ -1,0 +1,6 @@
+{
+  "task_id": "T-105",
+  "created_by": "reactive-end",
+  "request": "Give every lock on state that must not be lost the same 10 s wait",
+  "created_at": "2026-11-30T05:29:39.688030200Z"
+}

@@ -1,0 +1,29 @@
+{
+  "entry_id": "01M8SNJKCVAQ6ACSKAMJK0215K",
+  "task_id": "T-130",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "graph_read_symbol resolves members by the qualified names search prints (Class.method, Class::method). Agent docs (CLAUDE.md, AGENTS.md and the CODEX/CURSOR/WINDSURF templates): /orchestrate and /anvil-safe named with the command that installs them, improve-prompt listed, context_pack and code_exec named, the verify step explains where the command comes from. MCP server instructions name context_pack, code_exec and issue_report. Tasks carry a verify command on entries (meta.json stays immutable; newest entry wins): MCP task_start/task_update `verify`, CLI `tasks update --verify`. Tests: mcp_read_symbol_accepts_the_qualified_names_search_prints, mcp_tasks_carry_a_verify_command.",
+  "files_touched": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "crates/anvil-cli/src/cli/subcmds/knowledge.rs",
+    "crates/anvil-cli/src/commands/tasks.rs",
+    "crates/anvil-graph/src/query/symbol_read.rs",
+    "crates/anvil-mcp/src/router.rs",
+    "crates/anvil-mcp/src/schemas.rs",
+    "crates/anvil-mcp/src/tools_tasks.rs",
+    "crates/anvil-mcp/tests/mcp_stdio.rs",
+    "crates/anvil-tasks/src/builder.rs",
+    "crates/anvil-tasks/src/ledger.rs",
+    "crates/anvil-tasks/src/model.rs",
+    "crates/anvil-tasks/src/progress.rs",
+    "templates/AGENTS.md",
+    "templates/CLAUDE.md",
+    "templates/CODEX.md",
+    "templates/CURSOR.md",
+    "templates/WINDSURF.md"
+  ],
+  "timestamp": "2026-12-01T20:43:40.357637Z"
+}

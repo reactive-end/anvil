@@ -1,0 +1,32 @@
+{
+  "entry_id": "01M8MM79VAF0X212JE2F32C037",
+  "task_id": "T-096",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Installed anvil 0.5.0 (old exe renamed, still used by the running MCP servers), restarted the daemon, ran anvil sync, and removed the stale .harness/skills copies that shadowed the shipped memory-hygiene and visual-qa skills",
+  "evidence": "anvil doctor: adapters OK; cargo test -p anvil-cli --test agent_guidelines_e2e: 19 passed",
+  "files_touched": [
+    ".agents/skills",
+    ".claude/settings.json",
+    ".claude/skills",
+    ".harness/config.json",
+    ".harness/skills",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs"
+  ],
+  "done_steps": [
+    "release build",
+    "binary swap",
+    "daemon restart",
+    "anvil sync",
+    "drop stale .harness/skills overrides",
+    "resync"
+  ],
+  "next_steps": [
+    "full workspace verification",
+    "update T-092 review"
+  ],
+  "timestamp": "2026-11-29T21:43:49.521751600Z"
+}

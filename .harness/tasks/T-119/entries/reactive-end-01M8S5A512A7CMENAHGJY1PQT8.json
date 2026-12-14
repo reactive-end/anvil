@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8S5A512A7CMENAHGJY1PQT8",
+  "task_id": "T-119",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/unused-code-docs-consumers",
+  "summary": "Fixed #21. The real trigger was the caller's folder, not the full-path call: the unused-new-code word search skipped every path with a docs/scripts/migrations/.storybook segment, so `anvil_docs::upgrade::upgrade_bundle` called from crates/anvil-cli/src/commands/docs/lifecycle.rs (no graph edge for a full-path cross-crate call) looked unused. Ignored paths are now split: build output, dependencies and generated code stay out of both the check and the search; docs/scripts/migrations/.storybook are still not checked but are searched as consumers. Regression test with a Cargo workspace; anvil-graph tests and clippy pass.",
+  "files_touched": [
+    "crates/anvil-graph/src/impact/guard/conventions.rs",
+    "crates/anvil-graph/src/impact/guard/text.rs",
+    "crates/anvil-graph/tests/overengineering.rs"
+  ],
+  "timestamp": "2026-12-01T15:59:26.279293500Z"
+}

@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8MRJMS41PCMFX96JMBX9AE4",
+  "task_id": "T-098",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/flaky-timeout-test",
+  "summary": "Started task: Give the inbox lock enough time under contention",
+  "files_touched": [],
+  "timestamp": "2026-11-29T22:59:55.350410200Z"
+}

@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8STP5PZF9259HM8QK5WEBDM",
+  "task_id": "T-131",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Fixed #27. The shell expander has a PowerShell dialect: scripts of powershell -Command / pwsh -c / iex and Claude Code's PowerShell tool (new expand::expand_powershell; the guard picks Posix/PowerShell/Unknown from the tool name) no longer read a statement that starts with a variable (`$_.Name -like 'x'`) as running a program; `& $x` and `. $x` still count (invokes_variable), and Bash and unknown shells keep the old rule, so `$cmd args` and `echo rm; $_ -rf` stay flagged. Test powershell_expressions_on_variables_are_not_programs; anvil-hooks 91/91, clippy clean, CLI security e2e 6/6 locally.",
+  "files_touched": [
+    "crates/anvil-hooks/src/security_guard.rs",
+    "crates/anvil-hooks/src/security_guard/tests.rs",
+    "crates/anvil-hooks/src/shell/expand.rs"
+  ],
+  "timestamp": "2026-12-01T22:13:00.290577100Z"
+}

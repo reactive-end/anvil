@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9P6Q7PG3A6X078358RPFTNM",
+  "task_id": "T-139",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/harness-trends-2026",
+  "summary": "New doctor --security [--json]: effective state of auto-approve, network isolation, allow/deny lists, MCP permissions, prompt-injection filtering, path restriction, read-only, audit logging, fail-closed gate from Claude settings + Anvil config; 23 attack probes (anvil-hooks security_guard::probes) run through the guard; a missed probe exits 1. Guard now treats home-dir expressions in inline code deletions as dangerous.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-hooks probes && cargo test -p anvil-cli --test claude_events_e2e",
+  "timestamp": "2026-12-12T22:42:02.100894100Z"
+}

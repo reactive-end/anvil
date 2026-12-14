@@ -1,0 +1,42 @@
+{
+  "entry_id": "01M9AYWHSBC437VPJKSJMYPNJ1",
+  "task_id": "T-132",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/brief-replies",
+  "summary": "Mod done (band Replies selector before the off button, /anvil-brief, i18n, kit, brief.test.tsx; plugin 0.7.0; claude plugin test 46 pass). Orchestrator may run anvil brief on/off, executors may not. README, agent templates and OKF prose updated.",
+  "evidence": "claude plugin validate pass; claude plugin test 46 pass 0 fail; cargo clippy -D warnings pass; anvil-hooks+anvil-core 121 pass; brief_e2e 2 pass",
+  "files_touched": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "crates/anvil-cli/tests/brief_e2e.rs",
+    "crates/anvil-hooks/src/roles_shell.rs",
+    "crates/anvil-hooks/src/roles_shell/tests.rs",
+    "integrations/claude-code/.claude-plugin/marketplace.json",
+    "integrations/claude-code/anvil-mode/.claude-plugin/plugin.json",
+    "integrations/claude-code/anvil-mode/hooks/brief.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/i18n.ts",
+    "integrations/claude-code/anvil-mode/hooks/kit.ts",
+    "integrations/claude-code/anvil-mode/hooks/register.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/register.tsx",
+    "integrations/claude-code/anvil-mode/hooks/safe.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/view.tsx",
+    "integrations/claude-code/anvil-mode/types/index.d.ts",
+    "templates/AGENTS.md",
+    "templates/CLAUDE.md"
+  ],
+  "done_steps": [
+    "mod selector and command",
+    "roles_shell brief rules",
+    "README and templates",
+    "OKF prose"
+  ],
+  "next_steps": [
+    "workspace tests",
+    "commit",
+    "docs refresh and commit",
+    "PR"
+  ],
+  "timestamp": "2026-12-08T13:53:28.911184500Z"
+}

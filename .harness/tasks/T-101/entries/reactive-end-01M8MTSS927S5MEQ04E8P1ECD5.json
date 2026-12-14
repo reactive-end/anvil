@@ -1,0 +1,26 @@
+{
+  "entry_id": "01M8MTSS927S5MEQ04E8P1ECD5",
+  "task_id": "T-101",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "docs/okf-living-docs",
+  "summary": "scaffold::plan: a file next to a module folder with the same stem (config.rs beside config/) joins that module as an extra exact path; files right inside the source root form one module named after the package, kept only when the package has no module folder",
+  "files_touched": [
+    "crates/anvil-docs/src/scaffold.rs",
+    "crates/anvil-docs/tests/okf/scaffold_plan.rs"
+  ],
+  "done_steps": [
+    "plan(): package_name",
+    "drop_covered",
+    "attach_module_roots",
+    "assign_to_package; ModulePlan.roots; two plan tests"
+  ],
+  "next_steps": [
+    "cargo test -p anvil-docs",
+    "clippy",
+    "fmt",
+    "build anvil-cli",
+    "regenerate docs"
+  ],
+  "timestamp": "2026-11-29T23:38:46.462511600Z"
+}

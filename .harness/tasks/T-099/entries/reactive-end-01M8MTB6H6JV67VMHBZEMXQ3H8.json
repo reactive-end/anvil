@@ -1,0 +1,36 @@
+{
+  "entry_id": "01M8MTB6H6JV67VMHBZEMXQ3H8",
+  "task_id": "T-099",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Backend of safe mode: anvil_core::safe_mode (local .harness/.state/safe-mode.json, on by default, announcement state), security_guard::outcome_for relaxes category asks while it is off (secrets and opaque are denied instead; patterns, self-protection and denies unchanged), the guard asks before `anvil safe-mode off` and protects the state file, executors may not run `anvil safe-mode`, the prompt hook adds a [safe-mode] notice for both adapters, and `anvil safe-mode status|on|off` (status --json for the mod).",
+  "files_touched": [
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/cli/subcmds/quality.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/safe_mode.rs",
+    "crates/anvil-core/src/lib.rs",
+    "crates/anvil-core/src/safe_mode.rs",
+    "crates/anvil-hooks/src/lib.rs",
+    "crates/anvil-hooks/src/roles_shell.rs",
+    "crates/anvil-hooks/src/safe_mode.rs",
+    "crates/anvil-hooks/src/security_guard.rs",
+    "crates/anvil-hooks/src/security_guard/inputs.rs"
+  ],
+  "done_steps": [
+    "safe_mode state module",
+    "guard relaxation and self-protection",
+    "prompt notice",
+    "CLI command"
+  ],
+  "next_steps": [
+    "compile and unit tests",
+    "e2e test of the hook with safe mode off",
+    "padlock in the anvil-mode mod plus /anvil-safe",
+    "templates and README",
+    "verify"
+  ],
+  "timestamp": "2026-11-29T23:30:48.528740800Z"
+}

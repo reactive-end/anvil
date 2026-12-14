@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8MJ7SBGXS87T25HXFBX6532",
+  "task_id": "T-094",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "H7 SessionStart lists keys and how to open them; H3 Read/Edit surfaces memories linked to the file once per session; H2 prompt assist recalls memories by default (new memory mode); H8 templates start the task loop with mem_search; Engram-inspired: task_done (MCP and CLI) saves a session work record (topic session:task:<id>, related files) and reminds to mem_save durable lessons.",
+  "files_touched": [],
+  "timestamp": "2026-11-29T21:09:08.119816300Z"
+}

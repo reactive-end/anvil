@@ -1,0 +1,20 @@
+{
+  "entry_id": "01M8JN9XV9D82ZT7882Z8PTRJA",
+  "task_id": "T-077",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/agy-executor",
+  "summary": "agy executors obey Anvil hooks: ANVIL_AGY_SCOPE drives antigravity PreToolUse scope checks (no commit/push/tasks), Stop keeps circuit breaker and Tier 0 but skips task gates, run report prints hooks active/inactive. Reinstall of anvil and the mod left to the user (cargo install denied by the permission classifier).",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-cli/src/commands/agy.rs",
+    "crates/anvil-cli/src/commands/agy/hooks.rs",
+    "crates/anvil-cli/src/commands/agy/run.rs",
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/stop.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs",
+    "crates/anvil-hooks/src/roles.rs",
+    "crates/anvil-hooks/src/roles/tests.rs"
+  ],
+  "timestamp": "2026-11-29T03:24:15.120737300Z"
+}

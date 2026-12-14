@@ -1,0 +1,6 @@
+{
+  "task_id": "T-110",
+  "created_by": "reactive-end",
+  "request": "Self update unpacks zips without trusting the first tar on PATH",
+  "created_at": "2026-11-30T15:05:56.183479500Z"
+}

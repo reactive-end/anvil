@@ -1,0 +1,15 @@
+{
+  "entry_id": "01M8JQE8QJ15SGTQ4DBQPZV9WJ",
+  "task_id": "T-080",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/agy-executor",
+  "summary": "gemini-pro-orchestrator is left out of anvil agy models, including from caches written before the change.",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands/agy.rs",
+    "crates/anvil-cli/src/commands/agy/models.rs"
+  ],
+  "timestamp": "2026-11-29T04:01:34.488273800Z"
+}

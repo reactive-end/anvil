@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8PFVFZ3Z7CFD4XATPJGHRBC",
+  "task_id": "T-110",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/self-update-unpack",
+  "summary": "Started task: Self update unpacks zips without trusting the first tar on PATH",
+  "files_touched": [],
+  "timestamp": "2026-11-30T15:05:57.006313300Z"
+}

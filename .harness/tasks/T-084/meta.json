@@ -1,0 +1,6 @@
+{
+  "task_id": "T-084",
+  "created_by": "reactive-end",
+  "request": "Tier 0 and Tier 1 cache keys cover HEAD, lockfiles, config, toolchain and anvil version",
+  "created_at": "2026-11-29T05:54:11.863823Z"
+}

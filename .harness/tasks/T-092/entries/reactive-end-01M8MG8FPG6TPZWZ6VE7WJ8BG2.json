@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8MG8FPG6TPZWZ6VE7WJ8BG2",
+  "task_id": "T-092",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Review with end-to-end tests that the hooks, MCP server and synced adapter files make agents follow the tool guidelines: memories reach the agent unasked, graph/docs before grep, token/escape/no-verify guards. Deliverable: crates/anvil-cli/tests/agent_guidelines_e2e.rs plus a review report.",
+  "files_touched": [],
+  "timestamp": "2026-11-29T20:34:33.849380Z"
+}

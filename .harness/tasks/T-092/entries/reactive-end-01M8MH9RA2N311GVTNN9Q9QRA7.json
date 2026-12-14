@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M8MH9RA2N311GVTNN9Q9QRA7",
+  "task_id": "T-092",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Review delivered: 16-test conformance suite (9 pass, 7 red gaps) and report .harness/tasks/T-092/review.md with 11 findings; open-followups memory refreshed.",
+  "evidence": "cargo test -p anvil-cli --test agent_guidelines_e2e --no-fail-fast: 9 passed, 7 failed (expected gaps H1-H5, H7, H8); clippy -D warnings clean; rustfmt --check clean; anvil check --tier 0 PASS",
+  "files_touched": [
+    ".harness/tasks/T-092/review.md",
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs"
+  ],
+  "timestamp": "2026-11-29T20:52:44.008353700Z"
+}

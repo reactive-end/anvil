@@ -1,0 +1,32 @@
+{
+  "entry_id": "01M8JM5Q1S8BA6BMK47C4X313T",
+  "task_id": "T-076",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/agy-executor",
+  "summary": "Executors can run on Antigravity models. `anvil agy models` lists agy's Gemini models as `agy:<id>` (Claude and GPT-OSS left out, cached a day in ~/.anvil). `anvil orchestrator setup` and the Claude Code band offer them for the executor only. With an agy executor, anvil-executor becomes a Haiku relay to `anvil agy run`, which runs `agy --print` in the repo, reports status, summary, files changed and anything outside the brief's SCOPE (failing the run), keeps the scope across `--conversation` follow-ups, and supports `--detach` + `anvil agy result`. Verified end to end with a real agy run in a temp repo (in-scope file, detached follow-up); workspace tests and the mod's 30 tests pass.",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-adapters/src/claude_code/agents.rs",
+    "crates/anvil-adapters/src/claude_code/plugin.rs",
+    "crates/anvil-adapters/src/templates.rs",
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/agy.rs",
+    "crates/anvil-cli/src/commands/agy/changes.rs",
+    "crates/anvil-cli/src/commands/agy/models.rs",
+    "crates/anvil-cli/src/commands/agy/run.rs",
+    "crates/anvil-cli/src/commands/orchestrator.rs",
+    "crates/anvil-core/src/config/orchestrator.rs",
+    "integrations/claude-code/anvil-mode/.claude-plugin/plugin.json",
+    "integrations/claude-code/anvil-mode/hooks/agy.ts",
+    "integrations/claude-code/anvil-mode/hooks/kit.ts",
+    "integrations/claude-code/anvil-mode/hooks/models.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/register.test.tsx",
+    "integrations/claude-code/anvil-mode/hooks/register.tsx",
+    "integrations/claude-code/anvil-mode/types/index.d.ts",
+    "templates/agents/anvil-executor-agy.md"
+  ],
+  "timestamp": "2026-11-29T03:04:28.512348700Z"
+}

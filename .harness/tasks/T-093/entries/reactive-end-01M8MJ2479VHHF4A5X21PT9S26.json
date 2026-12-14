@@ -1,0 +1,31 @@
+{
+  "entry_id": "01M8MJ2479VHHF4A5X21PT9S26",
+  "task_id": "T-093",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Implemented the cascade fixes; next: build and run the guard tests.",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/detect.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/detect/shell.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/tests.rs",
+    "crates/anvil-cli/src/commands/prompt/assist.rs",
+    "crates/anvil-cli/src/commands/prompt/terms.rs",
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs",
+    "crates/anvil-hooks/src/shell/expand.rs"
+  ],
+  "done_steps": [
+    "anvil-hooks Invocation: piped_from (producer program) and file_names_from_stdin (xargs/parallel)",
+    "detect/shell.rs: xargs and Get-ChildItem|Select-String producers, find/fd -exec, < file redirects count as repo searches; shared PsArgs parser",
+    "detect.rs: code_exec consults only when the script calls search/context_pack/graph_*, a grep-only script is a search; $var/%VAR% paths are not in-repo except $PWD",
+    "hook.rs: injected <task-notification> prompts no longer reset the turn (H12)",
+    "Unit tests in search_guard/tests.rs and e2e a_harness_notification_keeps_the_lookup_turn"
+  ],
+  "next_steps": [
+    "cargo test -p anvil-cli search_guard and the e2e suites",
+    "clippy, rustfmt"
+  ],
+  "timestamp": "2026-11-29T21:06:02.676581900Z"
+}

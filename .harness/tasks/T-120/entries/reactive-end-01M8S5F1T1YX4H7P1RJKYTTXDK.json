@@ -1,0 +1,12 @@
+{
+  "entry_id": "01M8S5F1T1YX4H7P1RJKYTTXDK",
+  "task_id": "T-120",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/docs-singular-counts",
+  "summary": "Scaffolded docs text now uses singular for one in both languages: \"1 archivo\", \"1 archivo fuente, 1 símbolo exportado\", \"1 file\", \"... and 1 more exported symbol\"; zero stays plural. A Noun table (English/Spanish singular/plural) and counted()/noun() helpers in lang.rs; unit tests for both languages. Found while generating Spanish docs for tests-anvil (\"capa `controller/` (1 archivos)\").",
+  "files_touched": [
+    "crates/anvil-docs/src/lang.rs"
+  ],
+  "timestamp": "2026-12-01T16:02:06.825688500Z"
+}

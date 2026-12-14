@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M8SNC3Z70713YETZBJB0F312",
+  "task_id": "T-130",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/tool-invocation-audit",
+  "summary": "Started task: F16, F17: read_symbol takes Class.method; instructions name real tools; tasks can carry a verify command",
+  "files_touched": [],
+  "timestamp": "2026-12-01T20:40:07.947904100Z"
+}
