@@ -4,8 +4,10 @@
 //! `anvil-cli` wires these into the hook lifecycle.
 
 pub mod brief_mode;
+pub mod db_reads;
 pub mod error_log;
 pub mod executors;
+pub mod isolation;
 pub mod payload;
 pub mod roles;
 pub mod roles_shell;

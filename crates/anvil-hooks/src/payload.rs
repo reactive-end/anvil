@@ -64,7 +64,7 @@ fn find_initialized_root_upward(start: &Path) -> Option<PathBuf> {
     start.ancestors().find(|dir| dir.join(".harness").is_dir()).map(Path::to_path_buf)
 }
 
-fn paths_equal(a: &Path, b: &Path) -> bool {
+pub(crate) fn paths_equal(a: &Path, b: &Path) -> bool {
     match (a.canonicalize(), b.canonicalize()) {
         (Ok(ca), Ok(cb)) => ca == cb,
         _ => a == b,

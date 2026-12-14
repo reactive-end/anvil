@@ -11,6 +11,7 @@ okf_version: "0.3"
 * [duplication](duplication/index.md) - Tier 0 check that rejects windows of added lines already present elsewhere in the repository, unless waived with `anvil-allow(duplication)`.
 * [fs_util](fs_util/index.md) - Shared filesystem helpers: atomic writes, file locks, path relativization, JSONC stripping, and portable binary resolution.
 * [git](git/index.md) - Fast, batched Git queries for checks: repository root, working-tree status, per-file diffs, and the line ranges the pending change touched.
+* [isolation](isolation/index.md) - The project boundary: which paths outside the repository an agent may still reach, for the isolation guard and the global memory filter.
 * [issue_report](issue_report/index.md) - Auto-issue: defects of Anvil that agents report are sanitized, queued per user, and filed on GitHub with the signed-in gh account when the turn ends.
 * [loops](loops/index.md) - Specs, state paths, traces and agent usage parsing of the unattended loops run by anvil loop.
 * [orchestrator_mode](orchestrator_mode/index.md) - The local orchestrator-mode switch and the file scopes delegated to executors, with a check for scopes that could touch the same file.

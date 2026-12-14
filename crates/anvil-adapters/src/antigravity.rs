@@ -119,7 +119,9 @@ pub fn render_output(repo_root: &Path, event: HookEvent, outcome: &HookOutcome) 
 fn render_pre_tool_use(outcome: &HookOutcome) -> Value {
     let mut obj = Map::new();
     let decision = match outcome.action {
-        PermissionAction::Allow | PermissionAction::Overwrite => "allow",
+        PermissionAction::Allow | PermissionAction::Overwrite | PermissionAction::Approve => {
+            "allow"
+        }
         PermissionAction::Deny => "deny",
         PermissionAction::Ask => "ask",
     };

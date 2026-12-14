@@ -316,10 +316,14 @@ fn content_memories(run: &Run<'_>, out: &mut Gathered) {
         Ok(Vec::new())
     };
     // The user's global memory: what another repository's session set up on this machine.
-    let global = MemoryEngine::open_global_existing(&author).and_then(|engine| match engine {
-        Some(engine) => engine.search(&query, None, CANDIDATES),
-        None => Ok(Vec::new()),
-    });
+    let config = AnvilConfig::load_or_default(run.root).unwrap_or_default();
+    let global =
+        MemoryEngine::open_global_existing_in(&author, run.root, &config).and_then(|engine| {
+            match engine {
+                Some(engine) => engine.search(&query, None, CANDIDATES),
+                None => Ok(Vec::new()),
+            }
+        });
     match repo.and_then(|repo| global.map(|global| merge_hits(repo, global, CANDIDATES))) {
         Ok(hits) => {
             let strong = hits.into_iter().filter(|h| {

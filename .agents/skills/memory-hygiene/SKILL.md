@@ -14,7 +14,7 @@ Anvil hands you memory without being asked; act on it:
 - **Before a task** (the `Analyze` step), `mem_search` the area you are about to change for decisions and gotchas.
 - **Opening a file** adds the records linked to it (`Memory linked to <file>: ...`), once per session. Read them before you edit that file.
 - **Each prompt** gets the memories that match it (prompt assist `memory` mode).
-- **Closing a task** (`task_done`) saves a `session` work record, `session:task:<id>`: what was done, the evidence, and the files touched. It is automatic, so never duplicate it with `mem_save`.
+- **Closing a task** (`task_done`) saves a `session` work record, `session:task:<id>@<author>` (tasks are local to each clone, so the key names who closed it; `session:task:<id>` when `share.tasks` is set): what was done, the evidence, and the files touched. It is automatic, so never duplicate it with `mem_save`.
 - **Lessons are yours to save**, and selectively: a decision and its reason, a non-obvious root cause, a constraint, or a domain rule that would be costly to rediscover. Never save routine progress, speculation, or secrets. Search the `topic_key` first and update that record rather than creating a near-duplicate.
 
 ## 0.1 Repository or Global Scope

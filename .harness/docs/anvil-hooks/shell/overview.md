@@ -4,8 +4,8 @@ title: shell
 description: "Shell command inspection shared by the hook guards: a quote-aware lexer, wrapper expansion, and the rules for destructive, cloud, infrastructure, container, SQL, and secret-file operations."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:06:02.294Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T14:01:10.910Z"
 sources:
   - id: shell
     resource: "../../../../crates/anvil-hooks/src/shell/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/shell/**
   - crates/anvil-hooks/src/shell.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: 9be4b643509a
+x-anvil-synced-digest: ab720bbfc2153eac
 ---
 
 # Purpose
@@ -59,13 +60,26 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - `function` `describe_terraform` - `crates/anvil-hooks/src/shell/cloud/infra.rs:107`
 - `function` `describe_pulumi` - `crates/anvil-hooks/src/shell/cloud/infra.rs:122`
 - `function` `describe_sls` - `crates/anvil-hooks/src/shell/cloud/infra.rs:130`
+- `module` `sql` - `crates/anvil-hooks/src/shell/destructive.rs:12`
 - `function` `describe` - `crates/anvil-hooks/src/shell/destructive.rs:60`
 - `function` `describe_code` - `crates/anvil-hooks/src/shell/destructive.rs:82`
-- `function` `describe_query` - `crates/anvil-hooks/src/shell/destructive.rs:90`
-- `function` `bypasses_git_hooks` - `crates/anvil-hooks/src/shell/destructive.rs:95`
-- `function` `split_git_subcommand` - `crates/anvil-hooks/src/shell/destructive.rs:127`
-- `function` `describe_invocation` - `crates/anvil-hooks/src/shell/destructive/sql.rs:34`
-- `function` `describe_text` - `crates/anvil-hooks/src/shell/destructive/sql.rs:49`
+- `function` `describe_query` - `crates/anvil-hooks/src/shell/destructive.rs:91`
+- `function` `bypasses_git_hooks` - `crates/anvil-hooks/src/shell/destructive.rs:100`
+- `function` `split_git_subcommand` - `crates/anvil-hooks/src/shell/destructive.rs:132`
+- `module` `access` - `crates/anvil-hooks/src/shell/destructive/sql.rs:3`
+- `class` `Dialect` - `crates/anvil-hooks/src/shell/destructive/sql.rs:76`
+- `class` `ClientCall` - `crates/anvil-hooks/src/shell/destructive/sql.rs:84`
+- `function` `is_database_tool` - `crates/anvil-hooks/src/shell/destructive/sql.rs:91`
+- `function` `client_call` - `crates/anvil-hooks/src/shell/destructive/sql.rs:105`
+- `function` `client_access` - `crates/anvil-hooks/src/shell/destructive/sql.rs:165`
+- `function` `query_access` - `crates/anvil-hooks/src/shell/destructive/sql.rs:186`
+- `function` `describe_client_write` - `crates/anvil-hooks/src/shell/destructive/sql.rs:207`
+- `function` `describe_invocation` - `crates/anvil-hooks/src/shell/destructive/sql.rs:215`
+- `function` `describe_text` - `crates/anvil-hooks/src/shell/destructive/sql.rs:230`
+- `class` `Access` - `crates/anvil-hooks/src/shell/destructive/sql/access.rs:7`
+- `function` `sql_access` - `crates/anvil-hooks/src/shell/destructive/sql/access.rs:253`
+- `function` `mongo_access` - `crates/anvil-hooks/src/shell/destructive/sql/access.rs:268`
+- `function` `redis_access` - `crates/anvil-hooks/src/shell/destructive/sql/access.rs:282`
 - `function` `with_dirs` - `crates/anvil-hooks/src/shell/dirs.rs:12`
 - `function` `resolve` - `crates/anvil-hooks/src/shell/dirs.rs:32`
 - `class` `Invocation` - `crates/anvil-hooks/src/shell/expand.rs:68`
@@ -84,12 +98,12 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - `function` `describe` - `crates/anvil-hooks/src/shell/secrets.rs:98`
 - `function` `describe_code` - `crates/anvil-hooks/src/shell/secrets.rs:105`
 - `function` `is_dangerous` - `crates/anvil-hooks/src/shell/targets.rs:36`
-- `function` `is_scratch_path` - `crates/anvil-hooks/src/shell/targets.rs:68`
-- `function` `holds_work` - `crates/anvil-hooks/src/shell/worktree.rs:32`
+- ... and 2 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants
 
+- `destructive/sql/access` reads database text per statement, ignoring comments and string literals: `Read` only when every statement is a known read (transactions and session settings do not count), `Write` with what it changes as soon as one statement writes, else `Unknown`; `sql::client_call` pulls the statements out of a client's options (`-c`, `-e`, `--eval`, positional SQL for `sqlite3`/`duckdb`, `redis-cli` words, stdin) and its script files.
 - Deleting ignored, regenerable output (`node_modules`, `target`) is routine; deleting files git tracks or has not saved is destructive.
 - `dirs::with_dirs` gives each invocation the directory it runs in: a top-level `cd` moves the ones after it, Git Bash drive paths (`/c/x`) resolve to `C:/x`, and an unreadable target (`cd`, `cd -`, `cd ~`) keeps the directory.
 - `lex::parse_posix` and `expand::expand_posix` read `\"` as an escaped quote at the top level only; nested scripts keep the cautious reading.

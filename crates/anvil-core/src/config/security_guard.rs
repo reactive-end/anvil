@@ -231,6 +231,11 @@ pub struct SecurityGuardConfig {
     pub deny_patterns: Vec<String>,
     pub ask_patterns: Vec<String>,
     pub allow_patterns: Vec<String>,
+    /// Leave read-only database queries to the host's own permission prompt. Off by default:
+    /// Anvil approves a command that only reads a database (`SELECT`, `SHOW`, `\d`, `find()`,
+    /// `GET`) so Claude Code runs it without asking, while writes and schema changes still ask.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub prompt_database_reads: bool,
 }
 
 impl SecurityGuardConfig {

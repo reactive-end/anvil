@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M9TCNNHQYVY887GMFS2YADJC",
+  "task_id": "T-150",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "Started task: Project isolation: refuse reads outside the repository and keep other projects out of global memory",
+  "files_touched": [],
+  "timestamp": "2026-12-14T13:42:59.937844Z"
+}

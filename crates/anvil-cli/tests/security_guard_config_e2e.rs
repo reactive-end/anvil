@@ -108,7 +108,7 @@ fn cloud_commands_are_denied_by_default_and_follow_anvil_guard_set() {
     assert_eq!(decision(&hook(root, &sql)), Some("ask"));
     let filtered =
         payload(root, "mcp__db__execute_sql", json!({ "sql": "DELETE FROM users WHERE id = 1" }));
-    assert_eq!(decision(&hook(root, &filtered)), None);
+    assert_eq!(decision(&hook(root, &filtered)), Some("ask"), "a filtered write still asks");
     assert_eq!(decision(&hook(root, &bash(root, "aws s3 ls"))), None);
 
     run_ok(root, &["guard", "set", "cloud", "ask"]);

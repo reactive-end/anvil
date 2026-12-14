@@ -287,7 +287,8 @@ fn this_repository_runs_the_guidelines_it_ships() {
     {
         let synced = workspace.join(dir).join(skill).join("SKILL.md");
         let template = workspace.join("templates/skills").join(skill).join("SKILL.md");
-        if !synced.is_file() || read(&synced) != read(&template) {
+        // Skills are local (gitignored), so a CI clone has none: compare the copies that exist.
+        if synced.is_file() && read(&synced) != read(&template) {
             drifted.push(format!("{dir}/{skill}"));
         }
     }
@@ -377,8 +378,13 @@ fn closing_a_task_records_the_work_and_brings_it_up_later() {
         "--files",
         "src/format.ts",
     ]);
-    let key = format!("session:task:{id}");
-    assert!(done.contains(&format!("memory: recorded {key}")), "{done}");
+    let key = done
+        .lines()
+        .find_map(|line| line.strip_prefix("memory: recorded "))
+        .unwrap_or_else(|| panic!("no work record: {done}"))
+        .trim()
+        .to_owned();
+    assert!(key.starts_with(&format!("session:task:{id}@")), "local tasks name the author: {key}");
     assert!(done.contains("memory-hint:"), "lessons are still asked for: {done}");
     assert!(repo.session_start().contains(&key), "the next session starts with it");
     let file = repo.root().join("src/format.ts");

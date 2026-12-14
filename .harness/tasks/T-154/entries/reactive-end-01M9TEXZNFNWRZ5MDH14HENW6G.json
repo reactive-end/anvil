@@ -1,0 +1,16 @@
+{
+  "entry_id": "01M9TEXZNFNWRZ5MDH14HENW6G",
+  "task_id": "T-154",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "The isolation guard judges each call from the session's repository (payload cwd) and its config, so a Read/Grep of a sibling project that also runs Anvil is asked about or refused instead of passing through the umbrella file routing.",
+  "evidence": "anvil-hooks + anvil-cli suites 485 passed; isolation_e2e 3/3; clippy and fmt clean; scratch copies cashy, tests-anvil, agroapp, aws-ex: isolation 6/6 each",
+  "files_touched": [
+    ".harness/docs/anvil-hooks/isolation/overview.md",
+    "crates/anvil-cli/tests/isolation_e2e.rs",
+    "crates/anvil-hooks/src/isolation.rs",
+    "crates/anvil-hooks/src/payload.rs"
+  ],
+  "timestamp": "2026-12-14T14:22:29.591202500Z"
+}

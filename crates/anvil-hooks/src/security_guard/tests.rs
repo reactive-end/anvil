@@ -340,8 +340,10 @@ fn mcp_command_and_sql_fields_are_inspected() {
     assert_eq!(sql("mcp__db__execute_sql", "sql", "DELETE FROM users"), GuardDecision::Ask);
     assert_eq!(
         sql("mcp__db__execute_sql", "sql", "DELETE FROM users WHERE id = 1"),
-        GuardDecision::Allow
+        GuardDecision::Ask,
+        "a filtered write still changes data"
     );
+    assert_eq!(sql("mcp__db__execute_sql", "sql", "SELECT * FROM users"), GuardDecision::Allow);
     assert_eq!(sql("mcp__db__query", "query", "DROP INDEX idx_users"), GuardDecision::Ask);
     assert_eq!(sql("mcp__db__run", "statement", "TRUNCATE users"), GuardDecision::Ask);
     assert_eq!(sql("mcp__db__run", "statement", "SELECT 1"), GuardDecision::Allow);
@@ -516,5 +518,35 @@ fn reading_or_testing_the_guard_config_is_not_a_change() {
             Some(PermissionAction::Deny),
             "{writes}"
         );
+    }
+}
+
+/// Database writes and schema changes are a `Database` risk (asked about with safe mode on);
+/// reads are not a risk at all.
+#[test]
+fn database_writes_ask_and_reads_do_not() {
+    let config = SecurityGuardConfig::default();
+    for writes in [
+        "psql -c \"insert into users values (1)\"",
+        "psql -c \"update users set name = 'x' where id = 1\"",
+        "mysql -e \"alter table users add column x int\"",
+        "sqlite3 app.db \"create table t (id int)\"",
+        "docker exec db psql -U app -c \"delete from orders where id = 3\"",
+        "mongosh --eval \"db.users.updateOne({}, {$set: {a: 1}})\"",
+        "redis-cli SET feature:on 1",
+    ] {
+        assert_eq!(
+            safe_mode_action(&config, writes, true),
+            Some(PermissionAction::Ask),
+            "{writes}"
+        );
+    }
+    for reads in [
+        "psql -c \"select * from users limit 5\"",
+        "mysql -e \"show tables\"",
+        "mongosh --eval \"db.users.find()\"",
+        "redis-cli GET feature:on",
+    ] {
+        assert_eq!(safe_mode_action(&config, reads, true), None, "{reads}");
     }
 }

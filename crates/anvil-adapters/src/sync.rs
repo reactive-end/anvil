@@ -17,10 +17,12 @@ use crate::{
 };
 
 mod drift;
+mod local;
 mod managed;
 mod umbrella;
 
 pub use drift::{outdated_files, summarize_paths};
+pub use local::{local_paths, restore_local_skills};
 pub(crate) use managed::*;
 pub use umbrella::*;
 
@@ -302,6 +304,7 @@ fn sync_into(repo_root: &Path, target: AdapterTarget, report: &mut SyncReport) -
         report.written_files.push(path);
     }
     sync_gitignore(repo_root, report)?;
+    local::sync_local_files(repo_root, target, report)?;
     Ok(())
 }
 

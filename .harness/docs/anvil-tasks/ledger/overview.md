@@ -4,8 +4,8 @@ title: ledger
 description: "Conflict-free task ledger under `.harness/tasks/<id>/`: per-author entries, sequential id allocation across worktrees, and migration of legacy ids."
 status: draft
 generated:
-  by: anvil/0.12.2
-  at: "2026-12-01T22:13:23.890Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T14:11:54.726Z"
 sources:
   - id: ledger
     resource: "../../../../crates/anvil-tasks/src/ledger/"
@@ -18,12 +18,14 @@ sources:
 x-anvil-paths:
   - crates/anvil-tasks/src/ledger/**
   - crates/anvil-tasks/src/ledger.rs
-x-anvil-synced-commit: 263daa6a6ecf
+x-anvil-synced-commit: 9be4b643509a
 ---
 
 # Purpose
 
 Tasks are recorded in Git by several people and agents at once; one file per entry avoids merge conflicts, and a shared lock keeps ids unique.
+
+By default the ledger is local to each clone: `anvil sync` lists `.harness/tasks/` and `tasks.json` in the `# anvil:local` block of `.gitignore` (see [sync](../../anvil-adapters/sync/overview.md)), so teammates never merge each other's tasks. A team that sets `share.tasks: true` commits it again, and then the per-author entries, the lock, and the `tasks.json` merge driver keep concurrent writers apart. Because memory stays shared while ids are only unique per clone, the work record a closed task saves is keyed `session:task:<id>@<author>` (`session:task:<id>` when tasks are shared).
 
 # Responsibilities
 

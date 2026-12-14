@@ -11,6 +11,7 @@ pub mod diff_grep;
 pub mod duplication;
 pub mod fs_util;
 pub mod git;
+pub mod isolation;
 pub mod issue_report;
 pub mod locale;
 pub mod loops;

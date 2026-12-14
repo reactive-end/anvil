@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 149,
-  "updated_at": "2026-12-14T13:25:55.245377300Z",
+  "task_count": 154,
+  "updated_at": "2026-12-14T14:22:29.591202500Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2775,6 +2775,101 @@
       "progress_file": ".harness/tasks/T-149/progress.md",
       "created_at": "2026-12-14T13:25:50.419702700Z",
       "updated_at": "2026-12-14T13:25:55.245377300Z"
+    },
+    {
+      "task_id": "T-150",
+      "request": "Project isolation: refuse reads outside the repository and keep other projects out of global memory",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Project isolation: a PreToolUse guard asks (refuses with safe mode off or isolation.mode deny) when file tools, path-taking shell commands or filesystem MCP tools reach outside the repository boundary (temp, ~/.claude minus other projects' memory, toolchain caches, system dirs, Claude additionalDirectories and isolation.allow stay inside). Global memory read from a repo hides records bound to repository files or other projects' folders, and global saves of repository facts ar...",
+      "evidence": "anvil-core isolation 4, anvil-hooks isolation 3, anvil-memory global_isolation 2, isolation_e2e 2 passed; core/hooks/memory/mcp suites pass; clippy clean",
+      "entry_count": 3,
+      "files_count": 20,
+      "progress_file": ".harness/tasks/T-150/progress.md",
+      "created_at": "2026-12-14T13:42:59.162560700Z",
+      "updated_at": "2026-12-14T13:55:12.346168600Z"
+    },
+    {
+      "task_id": "T-151",
+      "request": "Database reads pass without asking; writes and changes ask",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Database statements are classified per statement (SQL with psql/sqlite meta commands, Mongo, Redis). Writes and schema changes through clients (also docker exec), SQL files and database MCP servers are a database risk that asks; a call that only reads gets PermissionAction::Approve, which Claude Code receives as allow, so no prompt. security_guard.prompt_database_reads turns approval off.",
+      "evidence": "access 4, db_reads 2, database_writes_ask 1, database_guard_e2e 1 passed; clippy clean",
+      "entry_count": 3,
+      "files_count": 16,
+      "progress_file": ".harness/tasks/T-151/progress.md",
+      "created_at": "2026-12-14T13:55:24.590944900Z",
+      "updated_at": "2026-12-14T14:01:28.012928900Z"
+    },
+    {
+      "task_id": "T-152",
+      "request": "Anvil-generated skills and agents stay local: gitignored, untracked, restored at session start",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Anvil-generated skills (built-ins, .harness/skills copies, orchestrate skill and agents) stay local: `anvil sync` writes a managed `# anvil:local` .gitignore block and untracks committed copies (kept on disk); SessionStart writes the skills a fresh clone lacks (only missing files, only once the block exists); `share.skills: true` keeps them committed.",
+      "evidence": "cargo test -p anvil-cli --test local_files_e2e (2 passed), agent_guidelines_e2e (20 passed), clippy -D warnings clean",
+      "entry_count": 4,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-152/progress.md",
+      "created_at": "2026-12-14T14:02:33.375184Z",
+      "updated_at": "2026-12-14T14:11:31.106683500Z"
+    },
+    {
+      "task_id": "T-153",
+      "request": "Tasks stay local to each clone; their memory records name the author",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "The task ledger (.harness/tasks/, tasks.json) is local to each clone via the `# anvil:local` .gitignore block unless `share.tasks: true`. Closed-task memory records are keyed `session:task:<id>@<author>` when tasks are local, so teammates' same-numbered tasks no longer overwrite each other in shared memory. README, CLAUDE.md/AGENTS.md templates, memory-hygiene skill, and the tasks/config concepts updated.",
+      "evidence": "cargo test -p anvil-mcp --test mcp_stdio (21 passed), -p anvil-cli --test local_files_e2e (2) and agent_guidelines_e2e (20) passed; clippy clean; anvil docs check 0 errors",
+      "entry_count": 3,
+      "files_count": 13,
+      "progress_file": ".harness/tasks/T-153/progress.md",
+      "created_at": "2026-12-14T14:11:37.381013300Z",
+      "updated_at": "2026-12-14T14:12:23.726874900Z"
+    },
+    {
+      "task_id": "T-154",
+      "request": "Isolation judges calls from the session's repository, not the sibling a hook routes to",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "The isolation guard judges each call from the session's repository (payload cwd) and its config, so a Read/Grep of a sibling project that also runs Anvil is asked about or refused instead of passing through the umbrella file routing.",
+      "evidence": "anvil-hooks + anvil-cli suites 485 passed; isolation_e2e 3/3; clippy and fmt clean; scratch copies cashy, tests-anvil, agroapp, aws-ex: isolation 6/6 each",
+      "entry_count": 4,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-154/progress.md",
+      "created_at": "2026-12-14T14:20:21.741632400Z",
+      "updated_at": "2026-12-14T14:22:29.591202500Z"
     }
   ]
 }

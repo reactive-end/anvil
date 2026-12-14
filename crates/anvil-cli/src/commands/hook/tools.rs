@@ -9,6 +9,7 @@ pub(super) fn run_pre_tool_guards(
     input: &NormalizedHookInput,
 ) -> Option<HookOutcome> {
     security_guard::check_security_guard(root, &config.security_guard, input)
+        .or_else(|| anvil_hooks::isolation::check_isolation(root, config, input))
         .or_else(|| search_guard::check_search_guard(root, config, input))
         .or_else(|| token_guard::check_read_token_guard(root, config, input))
         .or_else(|| token_guard_shell::check_shell_token_guard(root, config, input))
@@ -97,6 +98,13 @@ pub(super) fn handle_pre_tool_use(
                 Some("Wrapped command with `anvil run`".to_owned()),
             );
         }
+    }
+    // A call that only reads a database runs without Claude Code's own prompt; writes asked above.
+    if adapter == AdapterKind::ClaudeCode
+        && !config.security_guard.prompt_database_reads
+        && let Some(reason) = anvil_hooks::db_reads::read_only_reason(root, input)
+    {
+        return HookOutcome::approve(reason);
     }
     HookOutcome::allow()
 }

@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M9TET3GTMMT6FMVKNTYF9BKX",
+  "task_id": "T-154",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "Started task: Isolation judges calls from the session's repository, not the sibling a hook routes to",
+  "files_touched": [],
+  "timestamp": "2026-12-14T14:20:22.462290200Z"
+}

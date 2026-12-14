@@ -168,6 +168,14 @@ impl McpServer {
             } else {
                 MemoryEngine::open_global_existing(author)?
             };
+            // Read from this repository, the global memory leaves other projects' memories out.
+            let config = AnvilConfig::load_or_default(&self.repo_root).unwrap_or_default();
+            if let Some(engine) = self.global_memory.as_mut() {
+                engine.restrict_to(anvil_core::isolation::Isolation::for_repo(
+                    &self.repo_root,
+                    &config,
+                ));
+            }
         } else if let Some(engine) = self.global_memory.as_mut() {
             // Another repository's session may have saved since: pick its chunks up.
             engine.sync()?;

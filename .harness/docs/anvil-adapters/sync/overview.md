@@ -5,7 +5,7 @@ description: "Non-destructive `anvil init` and `anvil sync`: managed blocks in a
 status: draft
 generated:
   by: anvil/0.14.0
-  at: "2026-12-14T13:32:30.737Z"
+  at: "2026-12-14T14:11:30.170Z"
 sources:
   - id: sync
     resource: "../../../../crates/anvil-adapters/src/sync/"
@@ -23,7 +23,8 @@ x-anvil-paths:
   - crates/anvil-adapters/src/sync/**
   - crates/anvil-adapters/src/sync.rs
   - crates/anvil-adapters/src/host.rs
-x-anvil-synced-commit: e2741eb0f9cb
+x-anvil-synced-commit: 9be4b643509a
+x-anvil-synced-digest: fbb4bf0451fdef36
 ---
 
 # Purpose
@@ -34,6 +35,7 @@ Agent instructions and skills ship inside the binary; `sync` writes them into ea
 
 - Repository initialization and adapter synchronization.
 - `managed`: the `anvil:managed` block in agent docs, `.gitignore` entries, and change-only writes.
+- `local`: the files generated in each clone and kept out of git (built-in and `.harness/skills` copies in every adapter's skill folder, the orchestrator agents and `orchestrate` skill Anvil wrote, the task ledger `.harness/tasks/` and `tasks.json`). `sync` lists them in a managed `# anvil:local:start` ... `# anvil:local:end` block of `.gitignore` and runs `git rm --cached` on what the index still holds (files stay on disk); `restore_local_skills` writes the ones a clone lacks at session start. `share.skills` / `share.tasks` in `.harness/config.json` drop either group from the block.
 - `drift`: read-only report of managed blocks and built-in skills that are missing or differ from this build (for `anvil doctor` and session start).
 - `host` (crate root): what the machine says about Claude Code, for detection and `anvil doctor`.
 - `umbrella`: discovers child repositories of an umbrella workspace and writes the root's agent docs.
@@ -41,11 +43,11 @@ Agent instructions and skills ship inside the binary; `sync` writes them into ea
 # Public interface
 
 <!-- anvil:outline:start -->
-- `class` `HostSignals` - `crates/anvil-adapters/src/host.rs:18`
-- `method` `detect` - `crates/anvil-adapters/src/host.rs:27`
-- `method` `claude_code` - `crates/anvil-adapters/src/host.rs:38`
-- `method` `claude_code_reason` - `crates/anvil-adapters/src/host.rs:43`
-- `function` `claude_code_installed` - `crates/anvil-adapters/src/host.rs:53`
+- `class` `HostSignals` - `crates/anvil-adapters/src/host.rs:19`
+- `method` `detect` - `crates/anvil-adapters/src/host.rs:28`
+- `method` `claude_code` - `crates/anvil-adapters/src/host.rs:39`
+- `method` `claude_code_reason` - `crates/anvil-adapters/src/host.rs:44`
+- `function` `claude_code_installed` - `crates/anvil-adapters/src/host.rs:54`
 - `constant` `MANAGED_END` - `crates/anvil-adapters/src/sync.rs:28`
 - `class` `SyncReport` - `crates/anvil-adapters/src/sync.rs:32`
 - `function` `init_repo` - `crates/anvil-adapters/src/sync.rs:42`
@@ -60,6 +62,9 @@ Agent instructions and skills ship inside the binary; `sync` writes them into ea
 - `function` `write_if_changed` - `crates/anvil-adapters/src/sync.rs:314`
 - `function` `outdated_files` - `crates/anvil-adapters/src/sync/drift.rs:10`
 - `function` `summarize_paths` - `crates/anvil-adapters/src/sync/drift.rs:38`
+- `function` `local_paths` - `crates/anvil-adapters/src/sync/local.rs:22`
+- `function` `sync_local_files` - `crates/anvil-adapters/src/sync/local.rs:50`
+- `function` `restore_local_skills` - `crates/anvil-adapters/src/sync/local.rs:74`
 - `function` `sync_gitignore` - `crates/anvil-adapters/src/sync/managed.rs:5`
 - `function` `read_optional_string` - `crates/anvil-adapters/src/sync/managed.rs:39`
 - `function` `sync_managed_file` - `crates/anvil-adapters/src/sync/managed.rs:46`
@@ -78,6 +83,7 @@ Agent instructions and skills ship inside the binary; `sync` writes them into ea
 
 - Text outside the managed block, and user skills with their own names, are never rewritten.
 - Files are written only when their content changes.
+- The `anvil:local` block is replaced in place (one block, user lines around it kept) and removed when nothing is local. Untracking never deletes a file from disk, and only paths in the block are untracked. Session start writes only missing skill and agent files, and only once a sync has written the block, so it never rewrites a copy that exists or touches a repository that still shares them.
 - Auto-detection runs only for a repository without a config; it never drops Claude Code when Claude Code is in use on the machine (`host::HostSignals`: `CLAUDECODE=1`, `~/.claude`, the `claude` CLI, or the IDE extension), so `.agents/` or `AGENTS.md` alone yields `all` there. The choice and its reason are returned in `SyncReport.notes`; a later sync inside Claude Code of a repository wired without it adds a `warning:` note instead of changing the config.
 
 # Dependencies
