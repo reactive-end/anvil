@@ -364,10 +364,12 @@ mod tests {
 
     #[test]
     fn text_names_the_paths_of_other_projects() {
-        let home = tempfile::tempdir().unwrap();
-        let root = home.path().join("work/shop");
-        let b = boundary(&root, home.path(), &[]);
-        let other = home.path().join("work/billing/src/auth.ts");
+        // In prose only home-like absolute paths count on Unix (`/api/users` is not a folder), so
+        // the home is written out rather than a temporary folder under `/tmp`.
+        let home = PathBuf::from(if cfg!(windows) { r"C:\Users\someone" } else { "/home/someone" });
+        let root = home.join("work/shop");
+        let b = boundary(&root, &home, &[]);
+        let other = home.join("work/billing/src/auth.ts");
         let text = format!("The login lives in {} and uses JWT.", other.display());
         assert_eq!(b.foreign_paths_in(&text).len(), 1, "{text}");
         let own = format!("See {} for the config.", root.join("src/config.ts").display());
