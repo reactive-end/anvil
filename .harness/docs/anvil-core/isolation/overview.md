@@ -5,12 +5,12 @@ description: "The project boundary: which paths outside the repository an agent 
 status: draft
 generated:
   by: anvil/0.14.0
-  at: "2026-12-14T14:23:21.926Z"
+  at: "2026-12-14T15:05:24.809Z"
 sources:
   - id: isolation.rs
     resource: "../../../../crates/anvil-core/src/isolation.rs"
     title: crates/anvil-core/src/isolation.rs
-    last_modified: "2026-12-14T10:23:04-04:00"
+    last_modified: "2026-12-14T11:04:43-04:00"
   - id: isolation.rs-2
     resource: "../../../../crates/anvil-core/src/config/isolation.rs"
     title: crates/anvil-core/src/config/isolation.rs
@@ -18,7 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/isolation.rs
   - crates/anvil-core/src/config/isolation.rs
-x-anvil-synced-commit: e2b983e23bb3
+x-anvil-synced-commit: 648b01f92863
 ---
 
 # Purpose
@@ -27,7 +27,7 @@ A session opened in one repository must not read or change other projects, and m
 
 # Responsibilities
 
-- `Isolation::for_repo`: the repository plus the OS temporary folder, Claude Code's own folder (`~/.claude`, except other projects' memories under `~/.claude/projects/`), toolchains and package caches (`~/.cargo`, `~/.gradle`, `~/.npm`, ...), system folders, home dotfiles, Claude Code's `permissions.additionalDirectories`, and the user's `isolation.allow`.
+- `Isolation::for_repo`: the repository plus the OS temporary folder and the shared scratch folders `/tmp` and `/var/tmp` (Git Bash has them on Windows too), Claude Code's own folder (`~/.claude`, except other projects' memories under `~/.claude/projects/`), toolchains and package caches (`~/.cargo`, `~/.gradle`, `~/.npm`, ...), system folders, home dotfiles, Claude Code's `permissions.additionalDirectories`, and the user's `isolation.allow`.
 - `resolve`: turns an operand into an absolute path (quotes, `~`, Git Bash `/c/...` drives, `.` and `..`); a path with a variable is unknown and left alone.
 - `foreign_paths_in`: absolute paths in free text that fall outside the boundary (used on memory text).
 - `config/isolation`: the `isolation` section (`mode`: `ask`, `deny`, `off`; `allow`).
@@ -54,6 +54,8 @@ A session opened in one repository must not read or change other projects, and m
 <!-- anvil:outline:end -->
 
 # Invariants
+
+- `with_machine` takes the temporary folders as given: `for_repo` adds `/tmp` and `/var/tmp` there, not to the fixed system folders, so tests whose projects live under `/tmp` can build a boundary without them.
 
 - Paths are compared lexically, case-insensitively on Windows; nothing touches the disk except reading Claude Code's settings files.
 - Only the user widens the boundary: `isolation.allow` lives in `.harness/config.json`, which the security guard protects.
