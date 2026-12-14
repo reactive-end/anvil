@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9TDSG8YRGMRXNXJBWBB9SWR",
+  "task_id": "T-152",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "A managed `# anvil:local` block in .gitignore lists the built-in and copied skill folders and the orchestrator agent files Anvil writes per adapter; sync stops tracking them (kept on disk) and SessionStart restores missing ones. `share.skills: true` keeps the old shared behaviour.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-adapters local",
+  "timestamp": "2026-12-14T14:02:34.178497600Z"
+}

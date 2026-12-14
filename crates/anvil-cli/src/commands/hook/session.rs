@@ -80,11 +80,32 @@ pub(super) fn append_session_pins(root: &Path, compacted: bool, messages: &mut V
     ));
 }
 
-/// Warns when the instructions this session reads (CLAUDE.md, AGENTS.md, skills) are older than
-/// this anvil. A repository that was never synced is `anvil doctor`'s report, not this one.
+/// Writes the local skills a clone lacks, then warns when the instructions this session reads
+/// (CLAUDE.md, AGENTS.md, skills) are older than this anvil. A repository that was never synced is
+/// `anvil doctor`'s report, not this one.
 pub(super) fn append_session_sync_drift(root: &Path, messages: &mut Vec<InboxMessage>) {
     if !["CLAUDE.md", "AGENTS.md"].iter().any(|doc| root.join(doc).is_file()) {
         return;
+    }
+    // Skills stay out of git by default: a fresh clone (or a pull that removed them) gets its own.
+    match anvil_adapters::sync::restore_local_skills(root) {
+        Ok(written) if !written.is_empty() => {
+            let shown: Vec<std::path::PathBuf> = written
+                .iter()
+                .map(|path| path.strip_prefix(root).unwrap_or(path).to_path_buf())
+                .collect();
+            messages.push(InboxMessage::new(
+                "anvil-sync",
+                MessageLevel::Info,
+                format!(
+                    "Wrote this clone's Anvil skills ({}); they are local and kept out of git.",
+                    anvil_adapters::sync::summarize_paths(&shown)
+                ),
+                None,
+            ));
+        }
+        Ok(_) => {}
+        Err(err) => error_log::log_hook_error(root, "session-start:local-skills", &err),
     }
     match anvil_adapters::sync::outdated_files(root) {
         Ok(outdated) if outdated.is_empty() => {}
@@ -125,9 +146,12 @@ pub(super) fn append_session_memory(root: &Path, author: &str, messages: &mut Ve
 /// What the user's global memory holds about this machine and person (installed tools,
 /// preferences), so a session in one repository knows what another one set up.
 fn global_session_memory(root: &Path, author: &str) -> Vec<anvil_memory::SearchHit> {
-    match MemoryEngine::open_global_existing(author).and_then(|engine| match engine {
-        Some(engine) => engine.session_context(200),
-        None => Ok(Vec::new()),
+    let config = AnvilConfig::load_or_default(root).unwrap_or_default();
+    match MemoryEngine::open_global_existing_in(author, root, &config).and_then(|engine| {
+        match engine {
+            Some(engine) => engine.session_context(200),
+            None => Ok(Vec::new()),
+        }
     }) {
         Ok(hits) => hits,
         Err(err) => {

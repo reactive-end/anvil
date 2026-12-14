@@ -8,7 +8,7 @@ use super::super::super::roles_shell::{AnvilArgs, anvil_subcommand};
 use super::super::super::shell::command_name;
 use super::super::super::shell::destructive::split_git_subcommand;
 use super::super::super::shell::expand::{Invocation, expand};
-use super::{Call, is_docs_path, query_of_pattern, search_call};
+use super::{Call, is_docs_path, query_of_pattern, search_call, terms_of};
 
 /// Programs that print a file's content; reading a concept this way consults the docs.
 const READERS: &[&str] =
@@ -86,8 +86,8 @@ const PS_PATH_PARAMS: &[&str] = &["-path", "-literalpath"];
 pub fn classify(root: &Path, cmd: &str) -> Call {
     let mut search = Call::Other;
     for inv in &expand(cmd).invocations {
-        if consults(inv) {
-            return Call::Consult;
+        if let Some(terms) = consult_terms(inv) {
+            return Call::Consult(terms);
         }
         if matches!(search, Call::Other) {
             search = search_of(root, inv);
@@ -96,18 +96,24 @@ pub fn classify(root: &Path, cmd: &str) -> Call {
     search
 }
 
-/// `anvil search|graph|context|docs search`, or reading a file under `.harness/docs/`.
-fn consults(inv: &Invocation) -> bool {
+/// The terms looked up by `anvil search|graph|context|docs search` (its arguments), or an empty
+/// list for reading a file under `.harness/docs/`; `None` when the command consults nothing.
+fn consult_terms(inv: &Invocation) -> Option<Vec<String>> {
     if inv.name == "anvil" {
         return match anvil_subcommand(&inv.args) {
-            AnvilArgs::Sub(sub, rest) => {
-                matches!(sub, "search" | "graph" | "context")
-                    || (sub == "docs" && rest.first().is_some_and(|a| a == "search"))
+            AnvilArgs::Sub(sub, rest)
+                if matches!(sub, "search" | "graph" | "context")
+                    || (sub == "docs" && rest.first().is_some_and(|a| a == "search")) =>
+            {
+                let words: Vec<&str> =
+                    rest.iter().map(String::as_str).filter(|a| !a.starts_with('-')).collect();
+                Some(terms_of(&words.join(" ")))
             }
-            _ => false,
+            _ => None,
         };
     }
-    READERS.contains(&inv.name.as_str()) && inv.args.iter().any(|a| is_docs_path(a))
+    (READERS.contains(&inv.name.as_str()) && inv.args.iter().any(|a| is_docs_path(a)))
+        .then(Vec::new)
 }
 
 /// A searcher reading files: named on its command line, redirected into it (`< file`), or listed

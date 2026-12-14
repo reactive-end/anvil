@@ -1,12 +1,14 @@
-//! Enforces the lookup order code graph -> docs -> code: the first code search of a turn (per agent)
-//! is answered with the graph and docs results for the pattern; repeating it goes through.
+//! Enforces the lookup order code graph -> docs -> code for every subject: a code search whose words
+//! the agent has not looked up yet this turn is answered with the graph and docs results for them;
+//! repeating it goes through.
 //!
-//! A turn counts as consulted once the agent used `search`, a `graph_*` tool, `context_pack`, a
-//! `code_exec` script that calls one of them, read a concept under `.harness/docs/`, or ran
-//! `anvil search|graph|docs search|context`. Searchers fed a file list (`find | xargs grep`,
-//! `find -exec grep`, `gci | sls`) and `code_exec` scripts that only grep are code searches too.
-//! The flags live in `.harness/.state/search-cascade.json` and are cleared when the user sends a
-//! prompt (`UserPromptSubmit`), not when the harness injects a notification.
+//! The agent looks words up with `search`, a `graph_*` tool, `context_pack`, a `code_exec` script
+//! that calls one of them, or `anvil search|graph|docs search|context`; reading a concept under
+//! `.harness/docs/` or outlining the whole repository covers every search. Searchers fed a file
+//! list (`find | xargs grep`, `find -exec grep`, `gci | sls`) and `code_exec` scripts that only grep
+//! are code searches too; searches of files the agent named and sentence-like text are not. The
+//! terms live in `.harness/.state/search-cascade.json` and are cleared when the user sends a prompt
+//! (`UserPromptSubmit`), not when the harness injects a notification.
 
 mod detect;
 mod state;
@@ -31,11 +33,10 @@ pub use state::clear_turn;
 /// Token cap of the results quoted back in a denial.
 const GUARD_TOKENS: usize = 600;
 const SOURCE: &str = "anvil-search";
-const REPEAT_HINT: &str =
-    "Graph and docs were checked first; repeat the search if you still need the code.";
+const REPEAT_HINT: &str = "Graph and docs were checked first; repeat the search if you still need the code. Look a new name up with the anvil `search` or `graph_read_symbol` tool before grepping for it.";
 
-/// Answers the first code search of the turn with graph and docs results (`enforce`), or queues an
-/// advisory (`advise`). Returns `None` to let the call through.
+/// Answers a code search for words not looked up yet with graph and docs results (`enforce`), or
+/// queues an advisory (`advise`). Returns `None` to let the call through.
 pub fn check_search_guard(
     root: &Path,
     config: &AnvilConfig,
@@ -47,8 +48,8 @@ pub fn check_search_guard(
     }
     match detect::classify(root, input) {
         Call::Other => None,
-        Call::Consult => {
-            state::mark_consulted(root, input);
+        Call::Consult(terms) => {
+            state::record(root, input, &terms);
             None
         }
         Call::Search(call) => guard_search(root, config, input, mode, &call),
@@ -62,7 +63,8 @@ fn guard_search(
     mode: SearchCascadeMode,
     call: &SearchCall,
 ) -> Option<HookOutcome> {
-    if state::is_consulted(root, input) {
+    let words = detect::terms_of(&call.query);
+    if state::covers(root, input, &words) {
         return None;
     }
     if !store::default_bin_path(root).is_file() && !bundle::has_bundles(root) {
@@ -71,7 +73,7 @@ fn guard_search(
     let opts =
         CascadeOptions { code: CodeStage::Skip, max_tokens: GUARD_TOKENS, ..Default::default() };
     let report = cascade(root, config, &call.query, &opts);
-    state::mark_consulted(root, input);
+    state::record(root, input, &words);
     if report.found() == 0 {
         return None;
     }

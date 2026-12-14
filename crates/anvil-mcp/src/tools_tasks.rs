@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use anvil_core::config::AnvilConfig;
+use anvil_docs::followup;
 use anvil_tasks::{
     ProgressUpdate, TaskStatus, TaskTarget, activate_task_from_meta, begin_existing_task,
     build_resume_brief, clear_untracked_edits, collect_task_files, consolidate_repo_tasks,
@@ -202,14 +204,25 @@ fn handle_task_done(root: &Path, args: &Value) -> Result<Value> {
     )?;
     clear_untracked_edits(root);
     let memory = closed_task_memory(root, &author, &task, summary, evidence);
-    Ok(json!({
+    let mut result = json!({
         "task_id": task.task_id,
         "status": "done",
         "entry_id": entry.entry_id,
         "progress_file": task_progress_rel_path(&task.task_id),
         "files_touched": task.files_touched,
         "memory": memory,
-    }))
+    });
+    let config = AnvilConfig::load_or_default(root).unwrap_or_default();
+    let docs = followup::for_task(root, &config, &task.files_touched, Some(task.created_at));
+    if !docs.is_empty() {
+        result["docs"] = json!({
+            "refresh": docs.refresh,
+            "create": docs.create,
+            "no_bundle": docs.no_bundle,
+            "next_steps": docs.instructions(),
+        });
+    }
+    Ok(result)
 }
 
 fn handle_task_skip(root: &Path, args: &Value) -> Result<Value> {

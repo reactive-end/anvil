@@ -1,0 +1,1 @@
+{"id":"01M9TG26X66XZ8MNHJ29NZBRRW","topic_key":"gotcha:login-flow","kind":"gotcha","title":"login flow","what":"The login validates the JWT twice","why":"y","where":"src/auth.ts","learned":"l","related_files":["src/app.ts"],"related_symbols":[],"author":"reactive-end","created_at":1797259336614,"updated_at":1797259336614,"expires_at":null}

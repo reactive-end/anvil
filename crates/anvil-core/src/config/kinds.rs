@@ -32,6 +32,18 @@ impl AdapterTarget {
         }
     }
 
+    /// The config and `--adapter` spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::All => "all",
+            Self::Antigravity => "antigravity",
+            Self::Claude => "claude",
+            Self::Cursor => "cursor",
+            Self::Windsurf => "windsurf",
+            Self::Codex => "codex",
+        }
+    }
+
     pub fn includes_antigravity(self) -> bool {
         matches!(self, Self::All | Self::Antigravity)
     }

@@ -12,8 +12,7 @@ use tempfile::TempDir;
 const FORMATTERS: &str = "export function formatDate(d: Date): string {\n  return d.toISOString();\n}\n\nexport function formatMoney(n: number): string {\n  return n.toFixed(2);\n}\n\nexport function formatName(n: string): string {\n  return n.trim();\n}\n";
 const CONCEPT: &str = "---\ntype: Code Module\ntitle: Invoicing\ndescription: How invoices are totalled\n---\n# Invoicing\n\nInvoices are totalled by the ledger service.\n";
 const CONCEPT_PATH: &str = ".harness/docs/shop/invoicing/overview.md";
-const HINT: &str =
-    "Graph and docs were checked first; repeat the search if you still need the code.";
+const HINT: &str = "Graph and docs were checked first; repeat the search if you still need the code. Look a new name up with the anvil `search` or `graph_read_symbol` tool before grepping for it.";
 
 fn anvil(cwd: &Path, args: &[&str], stdin: Option<&str>) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_anvil"))

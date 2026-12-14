@@ -4,16 +4,16 @@ title: anvil-docs
 description: "Living project documentation as OKF v0.3 bundles in the format of the OKF reference tooling, kept in sync with the code."
 status: draft
 generated:
-  by: anvil/0.12.1
-  at: "2026-12-01T20:50:50.364Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T13:32:33.307Z"
 sources:
   - id: src
     resource: "../../../../crates/anvil-docs/src/"
     title: crates/anvil-docs/src/**
-    last_modified: "2026-12-01T12:02:11-04:00"
+    last_modified: "2026-12-14T09:32:22-04:00"
 x-anvil-paths:
   - crates/anvil-docs/src/**
-x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-commit: e2741eb0f9cb
 ---
 
 # Purpose
@@ -30,6 +30,7 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `upgrade`: brings a bundle an earlier Anvil wrote to this format (`anvil docs upgrade`).
 - `lang`: the docs language (`docs.language` of the repository, else the user's default, else English) and every text Anvil writes in it: section headings, hints, default descriptions, outline notes, log messages.
 - `validate`, `drift`, `trust`, `search`, `links`, `outline`: checks, staleness, trust tiers, BM25 search, link resolution, the generated outline block.
+- `followup`: the docs work a finished task leaves (concepts documenting its files not refreshed since it started, modules it changed with a new file or `WORTH_LINES` changed lines that no concept documents, grouped like `scaffold`, or starting the docs in a repository without a bundle), as instructions `task_done` returns; read-only, gated by `docs.suggest_on_task_done`.
 - Not responsible for deciding what a concept says: agents write the prose, people verify it.
 
 # Public interface
@@ -69,6 +70,12 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `function` `digest` - `crates/anvil-docs/src/drift.rs:97`
 - `function` `sync_state` - `crates/anvil-docs/src/drift.rs:115`
 - `function` `documenting` - `crates/anvil-docs/src/drift.rs:132`
+- `constant` `WORTH_LINES` - `crates/anvil-docs/src/followup.rs:25`
+- `class` `NewModule` - `crates/anvil-docs/src/followup.rs:29`
+- `class` `DocsFollowup` - `crates/anvil-docs/src/followup.rs:42`
+- `method` `is_empty` - `crates/anvil-docs/src/followup.rs:52`
+- `method` `instructions` - `crates/anvil-docs/src/followup.rs:57`
+- `function` `for_task` - `crates/anvil-docs/src/followup.rs:89`
 - `class` `FrontmatterError` - `crates/anvil-docs/src/frontmatter.rs:12`
 - `class` `Document` - `crates/anvil-docs/src/frontmatter.rs:35`
 - `method` `parse` - `crates/anvil-docs/src/frontmatter.rs:80`
@@ -89,13 +96,7 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `function` `resolve` - `crates/anvil-docs/src/lang.rs:22`
 - `function` `for_repo` - `crates/anvil-docs/src/lang.rs:33`
 - `function` `for_bundle` - `crates/anvil-docs/src/lang.rs:38`
-- `function` `sections` - `crates/anvil-docs/src/lang.rs:45`
-- `function` `hints` - `crates/anvil-docs/src/lang.rs:68`
-- `function` `no_graph_hint` - `crates/anvil-docs/src/lang.rs:88`
-- `function` `no_symbols` - `crates/anvil-docs/src/lang.rs:100`
-- `function` `more_symbols` - `crates/anvil-docs/src/lang.rs:125`
-- `function` `overview_of` - `crates/anvil-docs/src/lang.rs:134`
-- ... and 111 more exported symbols
+- ... and 117 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

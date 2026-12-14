@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-14
+
+* **Update**: Refreshed [anvil-memory/scoped](scoped/overview.md).
+
 ## 2026-12-12
 
 * **Creation**: Created [integrity](integrity/overview.md).

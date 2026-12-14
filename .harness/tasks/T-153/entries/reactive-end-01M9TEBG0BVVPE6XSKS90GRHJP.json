@@ -1,0 +1,25 @@
+{
+  "entry_id": "01M9TEBG0BVVPE6XSKS90GRHJP",
+  "task_id": "T-153",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "The task ledger (.harness/tasks/, tasks.json) is local to each clone via the `# anvil:local` .gitignore block unless `share.tasks: true`. Closed-task memory records are keyed `session:task:<id>@<author>` when tasks are local, so teammates' same-numbered tasks no longer overwrite each other in shared memory. README, CLAUDE.md/AGENTS.md templates, memory-hygiene skill, and the tasks/config concepts updated.",
+  "evidence": "cargo test -p anvil-mcp --test mcp_stdio (21 passed), -p anvil-cli --test local_files_e2e (2) and agent_guidelines_e2e (20) passed; clippy clean; anvil docs check 0 errors",
+  "files_touched": [
+    ".agents/skills/memory-hygiene/SKILL.md",
+    ".claude/skills/memory-hygiene/SKILL.md",
+    ".harness/docs/anvil-core/config/overview.md",
+    ".harness/docs/anvil-tasks/ledger/overview.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs",
+    "crates/anvil-mcp/src/task_memory.rs",
+    "crates/anvil-mcp/tests/mcp_stdio.rs",
+    "templates/AGENTS.md",
+    "templates/CLAUDE.md",
+    "templates/skills/memory-hygiene/SKILL.md"
+  ],
+  "timestamp": "2026-12-14T14:12:23.726874900Z"
+}

@@ -1,0 +1,25 @@
+{
+  "entry_id": "01M9TETGXV8SQ6NEVRJMYABXA0",
+  "task_id": "T-154",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "check_isolation resolves the session root from cwd and loads its config when the hook routed to another repository; new e2e a_sibling_project_that_runs_anvil_too_is_still_outside; concept invariant added.",
+  "files_touched": [
+    ".harness/docs/anvil-hooks/isolation/overview.md",
+    "crates/anvil-cli/tests/isolation_e2e.rs",
+    "crates/anvil-hooks/src/isolation.rs",
+    "crates/anvil-hooks/src/payload.rs"
+  ],
+  "done_steps": [
+    "check_isolation uses resolve_hook_root(root, cwd)",
+    "paths_equal pub(crate)",
+    "isolation_e2e 3/3 pass",
+    "verify3 on 4 scratch copies: isolation 6/6 each"
+  ],
+  "next_steps": [
+    "rerun hooks and cli suites",
+    "task_done"
+  ],
+  "timestamp": "2026-12-14T14:20:36.194564200Z"
+}

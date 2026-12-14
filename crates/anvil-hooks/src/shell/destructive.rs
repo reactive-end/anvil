@@ -9,7 +9,7 @@ use super::targets::is_dangerous;
 use super::worktree::holds_work;
 use super::{Risk, cloud, command_name};
 
-mod sql;
+pub mod sql;
 
 const FIND_FILTERS: &[&str] = &[
     "-name",
@@ -75,7 +75,7 @@ pub fn describe(root: &Path, inv: &Invocation) -> Option<Risk> {
     };
     local
         .or_else(|| describe_disk(inv).map(|d| Risk::new(GuardCategory::Disk, d)))
-        .or_else(|| describe_database(inv).map(|d| Risk::new(GuardCategory::Database, d)))
+        .or_else(|| describe_database(root, inv).map(|d| Risk::new(GuardCategory::Database, d)))
 }
 
 /// Describes destructive filesystem calls inside inline interpreter source.
@@ -86,9 +86,14 @@ pub fn describe_code(root: &Path, code: &str) -> Option<Risk> {
         .then_some(Risk::new(GuardCategory::Filesystem, "recursive deletion from inline code"))
 }
 
-/// Describes destructive SQL, MongoDB, or Redis text sent to a database tool (MCP SQL fields).
-pub fn describe_query(text: &str) -> Option<Risk> {
-    sql::describe_text(text, true).map(|d| Risk::new(GuardCategory::Database, d))
+/// Describes destructive SQL, MongoDB, or Redis text sent to an MCP tool's SQL field; for a
+/// database server (`database_tool`) also any write or schema change.
+pub fn describe_query(text: &str, database_tool: bool) -> Option<Risk> {
+    let write = || match sql::query_access(text) {
+        sql::access::Access::Write(what) if database_tool => Some(what),
+        _ => None,
+    };
+    sql::describe_text(text, true).or_else(write).map(|d| Risk::new(GuardCategory::Database, d))
 }
 
 /// Returns `true` when a git invocation disables hooks (`--no-verify`, `commit -n`, `core.hooksPath`).
@@ -325,7 +330,7 @@ fn describe_disk(inv: &Invocation) -> Option<&'static str> {
     (raw_device_write || formats).then_some("formatting or overwriting a disk device")
 }
 
-fn describe_database(inv: &Invocation) -> Option<&'static str> {
+fn describe_database(root: &Path, inv: &Invocation) -> Option<&'static str> {
     let has = |word: &str| inv.args.iter().any(|a| a.eq_ignore_ascii_case(word));
     if has("migrate:fresh") || has("db:wipe") {
         return Some("destructive database wipe (`migrate:fresh` / `db:wipe`)");
@@ -333,7 +338,7 @@ fn describe_database(inv: &Invocation) -> Option<&'static str> {
     if (inv.name == "prisma" || has("prisma")) && has("migrate") && has("reset") {
         return Some("destructive database reset (`prisma migrate reset`)");
     }
-    sql::describe_invocation(inv)
+    sql::describe_invocation(inv).or_else(|| sql::describe_client_write(root, inv))
 }
 
 #[cfg(test)]
@@ -384,9 +389,13 @@ mod tests {
     }
 
     #[test]
-    fn database_clients_pass_filtered_or_read_only_statements() {
+    fn database_clients_pass_read_only_statements_and_any_write_asks() {
+        assert_eq!(
+            category("psql -c \"DELETE FROM users WHERE id = 1\""),
+            Some(GuardCategory::Database),
+            "a filtered write still changes data"
+        );
         for cmd in [
-            "psql -c \"DELETE FROM users WHERE id = 1\"",
             "psql -c \"SELECT * FROM users\"",
             "redis-cli GET key",
             "mongosh --eval \"db.users.find()\"",

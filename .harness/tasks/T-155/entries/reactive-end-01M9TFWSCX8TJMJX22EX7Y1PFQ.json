@@ -1,0 +1,31 @@
+{
+  "entry_id": "01M9TFWSCX8TJMJX22EX7Y1PFQ",
+  "task_id": "T-155",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "orchestrator setup/on wire Claude Code (and Antigravity for an agy executor) when missing, refresh the local .gitignore block; sync pre-approves the anvil MCP in settings.local.json; setup message names /orchestrate for VS Code; README and three concepts updated.",
+  "files_touched": [
+    ".harness/docs/anvil-adapters/claude_code/overview.md",
+    ".harness/docs/anvil-adapters/sync/overview.md",
+    ".harness/docs/anvil-cli/commands/overview.md",
+    "README.md",
+    "crates/anvil-adapters/src/claude_code/config.rs",
+    "crates/anvil-adapters/src/sync.rs",
+    "crates/anvil-adapters/src/sync/local.rs",
+    "crates/anvil-cli/src/commands/orchestrator.rs",
+    "crates/anvil-cli/tests/local_files_e2e.rs",
+    "crates/anvil-cli/tests/orchestrator_setup_e2e.rs"
+  ],
+  "done_steps": [
+    "wire_for in orchestrator.rs",
+    "approve_anvil_mcp + sync_claude call",
+    "local block lists .claude/settings.local.json; refresh_local_files",
+    "orchestrator_setup_e2e (2) and approve unit test pass; adapters/cli/mcp suites 505 passed after one expected assertion update",
+    "scratch copies orch4 (antigravity-only) and orch5 (claude-only + agy executor) verified"
+  ],
+  "next_steps": [
+    "full workspace test, commit, push, PR body"
+  ],
+  "timestamp": "2026-12-14T14:39:18.977028800Z"
+}

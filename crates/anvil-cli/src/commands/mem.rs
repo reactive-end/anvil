@@ -19,14 +19,20 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
         _ => resolve_author_fast(root),
     }
     .unwrap_or_else(|_| "cli".to_owned());
-    let global = open_global_for(&sub, &author)?;
+    let global = open_global_for(root, &sub, &author)?;
     let mut mem = MemoryEngine::open_without_sync(root, author)?;
 
     match sub {
-        MemSubcmd::Save(args) if args.global => {
-            let mut global = global.context("global memory not open")?;
-            cmd_save(root, &mut global, *args)?;
-        }
+        MemSubcmd::Save(args) if args.global => match global_save_refusal(root, &args) {
+            Some(note) => {
+                println!("note: {note}");
+                cmd_save(root, &mut mem, *args)?;
+            }
+            None => {
+                let mut global = global.context("global memory not open")?;
+                cmd_save(root, &mut global, *args)?;
+            }
+        },
         MemSubcmd::Save(args) => cmd_save(root, &mut mem, *args)?,
         MemSubcmd::Search { query, kind, limit } => {
             let _ = mem.sync();
@@ -69,8 +75,23 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
     Ok(())
 }
 
+/// Why a `--global` save belongs to this repository instead (see `anvil_memory::project_bound_reason`).
+fn global_save_refusal(root: &Path, args: &MemSaveArgs) -> Option<String> {
+    let config = AnvilConfig::load_or_default(root).unwrap_or_default();
+    let view = anvil_core::isolation::Isolation::for_repo(root, &config);
+    let texts = [
+        args.title.as_str(),
+        args.what.as_str(),
+        args.why.as_str(),
+        args.location.as_str(),
+        args.learned.as_str(),
+    ];
+    anvil_memory::project_bound_reason(&args.files, !args.quotes.is_empty(), &texts, &view)
+        .map(|reason| anvil_memory::kept_in_repo_note(&reason))
+}
+
 /// The global memory a subcommand needs: created to write to it, only if it exists to read it.
-fn open_global_for(sub: &MemSubcmd, author: &str) -> Result<Option<MemoryEngine>> {
+fn open_global_for(root: &Path, sub: &MemSubcmd, author: &str) -> Result<Option<MemoryEngine>> {
     match sub {
         MemSubcmd::Save(args) if args.global => {
             let engine = MemoryEngine::open_global(author)?;
@@ -83,7 +104,10 @@ fn open_global_for(sub: &MemSubcmd, author: &str) -> Result<Option<MemoryEngine>
         MemSubcmd::Search { .. }
         | MemSubcmd::Timeline { .. }
         | MemSubcmd::Get { .. }
-        | MemSubcmd::Context { .. } => MemoryEngine::open_global_existing(author),
+        | MemSubcmd::Context { .. } => {
+            let config = AnvilConfig::load_or_default(root).unwrap_or_default();
+            MemoryEngine::open_global_existing_in(author, root, &config)
+        }
         _ => Ok(None),
     }
 }

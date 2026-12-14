@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 144,
-  "updated_at": "2026-12-12T23:10:16.712365600Z",
+  "task_count": 155,
+  "updated_at": "2026-12-14T14:43:31.366102200Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2680,6 +2680,215 @@
       "progress_file": ".harness/tasks/T-144/progress.md",
       "created_at": "2026-12-12T23:02:47.974773100Z",
       "updated_at": "2026-12-12T23:10:16.712365600Z"
+    },
+    {
+      "task_id": "T-145",
+      "request": "Search cascade guard per query with a fresh graph",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Search guard now enforces graph -> docs -> code per subject: per-agent looked-up terms replace the per-turn flag; searches of named files and sentence-like text pass; the cascade re-indexes changed files before answering; search, graph_read_symbol and graph_outline carry _meta anthropic/alwaysLoad so Claude Code loads them upfront.",
+      "evidence": "cargo test -p anvil-cli search_guard: 20 passed; cargo test -p anvil-mcp: all passed (new alwaysLoad test); clippy clean",
+      "entry_count": 3,
+      "files_count": 18,
+      "progress_file": ".harness/tasks/T-145/progress.md",
+      "created_at": "2026-12-14T13:06:44.200558100Z",
+      "updated_at": "2026-12-14T13:13:31.940883400Z"
+    },
+    {
+      "task_id": "T-146",
+      "request": "One ignore filter for every graph indexing path",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Graph indexing applies one ignore filter everywhere: is_indexable mirrors the walk (hidden paths, skipped/output dirs, .gitignore/.ignore/info exclude) for per-file updates, and ignore files apply outside git repositories (graph walk and docs file listing).",
+      "evidence": "cargo test -p anvil-graph (new ignore_rules: 3 passed), anvil-docs tests passed, clippy clean",
+      "entry_count": 3,
+      "files_count": 6,
+      "progress_file": ".harness/tasks/T-146/progress.md",
+      "created_at": "2026-12-14T13:13:54.110259Z",
+      "updated_at": "2026-12-14T13:16:09.677030700Z"
+    },
+    {
+      "task_id": "T-147",
+      "request": "Adapter auto-detection sees Claude Code on the machine; doctor flags a missing Claude wiring",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Adapter auto-detection keeps Claude Code wired when it is in use (CLAUDECODE=1, ~/.claude, claude CLI, IDE extension): .agents/ or AGENTS.md alone now yields `all` there. init/sync print the choice and reason; sync inside Claude Code and doctor flag a repo wired without Claude Code, with the `anvil sync --adapter all` fix.",
+      "evidence": "cargo test -p anvil-adapters (adapter_detection 4 + host 2), adapter_wiring_e2e 2 passed, clippy clean",
+      "entry_count": 3,
+      "files_count": 11,
+      "progress_file": ".harness/tasks/T-147/progress.md",
+      "created_at": "2026-12-14T13:16:29.310831800Z",
+      "updated_at": "2026-12-14T13:20:54.929640700Z"
+    },
+    {
+      "task_id": "T-148",
+      "request": "task_done tells the agent which living docs to refresh or create",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "task_done (MCP and CLI) returns the docs work a task left: stale concepts documenting its files (refresh), changed modules no concept documents with a new file or 30+ lines (exact `anvil docs new` command, scaffold naming), or starting docs in a repo without a bundle. Gated by docs.suggest_on_task_done (default true); the living-docs skill tells agents to act on it in the same turn.",
+      "evidence": "cargo test -p anvil-docs --test followup: 3 passed; clippy clean",
+      "entry_count": 3,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-148/progress.md",
+      "created_at": "2026-12-14T13:21:23.573806400Z",
+      "updated_at": "2026-12-14T13:24:49.335030900Z"
+    },
+    {
+      "task_id": "T-149",
+      "request": "Security guard: file tests on .harness/config.json are reads, not changes",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "`test`, `[` and `[[` join the security guard's readers, so testing that the guard config exists (or reading it in a loop) is no longer refused as a change; writes in the same command still are.",
+      "evidence": "cargo test -p anvil-hooks: 97 passed (new reading_or_testing_the_guard_config_is_not_a_change)",
+      "entry_count": 3,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-149/progress.md",
+      "created_at": "2026-12-14T13:25:50.419702700Z",
+      "updated_at": "2026-12-14T13:25:55.245377300Z"
+    },
+    {
+      "task_id": "T-150",
+      "request": "Project isolation: refuse reads outside the repository and keep other projects out of global memory",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Project isolation: a PreToolUse guard asks (refuses with safe mode off or isolation.mode deny) when file tools, path-taking shell commands or filesystem MCP tools reach outside the repository boundary (temp, ~/.claude minus other projects' memory, toolchain caches, system dirs, Claude additionalDirectories and isolation.allow stay inside). Global memory read from a repo hides records bound to repository files or other projects' folders, and global saves of repository facts ar...",
+      "evidence": "anvil-core isolation 4, anvil-hooks isolation 3, anvil-memory global_isolation 2, isolation_e2e 2 passed; core/hooks/memory/mcp suites pass; clippy clean",
+      "entry_count": 3,
+      "files_count": 20,
+      "progress_file": ".harness/tasks/T-150/progress.md",
+      "created_at": "2026-12-14T13:42:59.162560700Z",
+      "updated_at": "2026-12-14T13:55:12.346168600Z"
+    },
+    {
+      "task_id": "T-151",
+      "request": "Database reads pass without asking; writes and changes ask",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Database statements are classified per statement (SQL with psql/sqlite meta commands, Mongo, Redis). Writes and schema changes through clients (also docker exec), SQL files and database MCP servers are a database risk that asks; a call that only reads gets PermissionAction::Approve, which Claude Code receives as allow, so no prompt. security_guard.prompt_database_reads turns approval off.",
+      "evidence": "access 4, db_reads 2, database_writes_ask 1, database_guard_e2e 1 passed; clippy clean",
+      "entry_count": 3,
+      "files_count": 16,
+      "progress_file": ".harness/tasks/T-151/progress.md",
+      "created_at": "2026-12-14T13:55:24.590944900Z",
+      "updated_at": "2026-12-14T14:01:28.012928900Z"
+    },
+    {
+      "task_id": "T-152",
+      "request": "Anvil-generated skills and agents stay local: gitignored, untracked, restored at session start",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Anvil-generated skills (built-ins, .harness/skills copies, orchestrate skill and agents) stay local: `anvil sync` writes a managed `# anvil:local` .gitignore block and untracks committed copies (kept on disk); SessionStart writes the skills a fresh clone lacks (only missing files, only once the block exists); `share.skills: true` keeps them committed.",
+      "evidence": "cargo test -p anvil-cli --test local_files_e2e (2 passed), agent_guidelines_e2e (20 passed), clippy -D warnings clean",
+      "entry_count": 4,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-152/progress.md",
+      "created_at": "2026-12-14T14:02:33.375184Z",
+      "updated_at": "2026-12-14T14:11:31.106683500Z"
+    },
+    {
+      "task_id": "T-153",
+      "request": "Tasks stay local to each clone; their memory records name the author",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "The task ledger (.harness/tasks/, tasks.json) is local to each clone via the `# anvil:local` .gitignore block unless `share.tasks: true`. Closed-task memory records are keyed `session:task:<id>@<author>` when tasks are local, so teammates' same-numbered tasks no longer overwrite each other in shared memory. README, CLAUDE.md/AGENTS.md templates, memory-hygiene skill, and the tasks/config concepts updated.",
+      "evidence": "cargo test -p anvil-mcp --test mcp_stdio (21 passed), -p anvil-cli --test local_files_e2e (2) and agent_guidelines_e2e (20) passed; clippy clean; anvil docs check 0 errors",
+      "entry_count": 3,
+      "files_count": 13,
+      "progress_file": ".harness/tasks/T-153/progress.md",
+      "created_at": "2026-12-14T14:11:37.381013300Z",
+      "updated_at": "2026-12-14T14:12:23.726874900Z"
+    },
+    {
+      "task_id": "T-154",
+      "request": "Isolation judges calls from the session's repository, not the sibling a hook routes to",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "The isolation guard judges each call from the session's repository (payload cwd) and its config, so a Read/Grep of a sibling project that also runs Anvil is asked about or refused instead of passing through the umbrella file routing.",
+      "evidence": "anvil-hooks + anvil-cli suites 485 passed; isolation_e2e 3/3; clippy and fmt clean; scratch copies cashy, tests-anvil, agroapp, aws-ex: isolation 6/6 each",
+      "entry_count": 4,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-154/progress.md",
+      "created_at": "2026-12-14T14:20:21.741632400Z",
+      "updated_at": "2026-12-14T14:22:29.591202500Z"
+    },
+    {
+      "task_id": "T-155",
+      "request": "Orchestrator setup works where the boss runs it: wire Claude Code and agy, approve the Anvil MCP, keep the agents local",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/cascade-graph-adapter-docs"
+      ],
+      "summary": "Orchestrator setup/on now wire Claude Code (and Antigravity for an agy executor) when the repository lacks them, so roles are enforced and executors get Anvil's tools; sync pre-approves the project's anvil MCP servers in .claude/settings.local.json (a refusal is kept); the generated agents, orchestrate skill and settings.local.json stay in the local .gitignore block; setup says how to start in VS Code (/orchestrate) and notes when no picker can run.",
+      "evidence": "cargo test --workspace: 1284 passed, 0 failed; clippy -D warnings and fmt clean; orchestrator_setup_e2e 2/2; scratch copies: Antigravity-only repo gets adapters all, hooks, approved MCP and ignored agents; Claude-only repo with agy executor gets .agents/hooks.json; agy executor run SUCCESS inside scope",
+      "entry_count": 4,
+      "files_count": 10,
+      "progress_file": ".harness/tasks/T-155/progress.md",
+      "created_at": "2026-12-14T14:35:07.572569Z",
+      "updated_at": "2026-12-14T14:43:31.366102200Z"
     }
   ]
 }

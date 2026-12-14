@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-14
+
+* **Update**: Refreshed [anvil-tasks/ledger](ledger/overview.md).
+
 ## 2026-12-01
 
 * **Update**: Refreshed [anvil-tasks/files](files/overview.md).

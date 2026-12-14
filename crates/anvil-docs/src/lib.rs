@@ -8,6 +8,7 @@ pub mod bundle;
 pub mod concept;
 pub mod create;
 pub mod drift;
+pub mod followup;
 pub mod frontmatter;
 pub mod git;
 pub mod index;

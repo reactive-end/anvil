@@ -4,13 +4,13 @@ title: config
 description: "Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:06:00.687Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T14:12:07.798Z"
 sources:
   - id: config
     resource: "../../../../crates/anvil-core/src/config/"
     title: crates/anvil-core/src/config/**
-    last_modified: "2026-12-12T18:31:51-04:00"
+    last_modified: "2026-12-14T09:32:22-04:00"
   - id: config.rs
     resource: "../../../../crates/anvil-core/src/config.rs"
     title: crates/anvil-core/src/config.rs
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/config/**
   - crates/anvil-core/src/config.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: 9be4b643509a
+x-anvil-synced-digest: 8486cc582a95cb81
 ---
 
 # Purpose
@@ -28,8 +29,14 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 # Responsibilities
 
 - `config.rs`: `AnvilConfig`, loading, saving, and the derived values that are never serialized (detected root entries).
-- One file per section: `db`, `qa`, `docs`, `search`, `prereqs`, `architecture`, `orchestrator`, `security_guard`, `prompt_assist`, `self_update`, `issues`, `replies`, `rules`, `presets`, `guidance`, `kinds`, `detect`, and the serde `defaults`.
+- One file per section: `db`, `qa`, `docs`, `search`, `prereqs`, `architecture`, `orchestrator`, `security_guard`, `isolation`, `share`, `prompt_assist`, `self_update`, `issues`, `replies`, `rules`, `presets`, `guidance`, `kinds`, `detect`, and the serde `defaults`.
 - Not responsible for the user's global settings: `user_config` keeps those in `~/.anvil/config.json` (prompt assist, self-update, issue filing, brief replies, and the default `docs.language` a repository without its own falls back to).
+- `docs`: `remind_on_edit` and `suggest_on_task_done` (both on by default: reminders when a documented file is edited, docs steps returned by `task_done`), `project`, `language`.
+- `search.cascade`: `enforce` denies a code search for words not looked up yet this turn, `advise` queues a hint, `off`.
+- `kinds`: `AdapterTarget` with its `as_str` spelling (`all`, `claude`, `antigravity`, ...).
+- `isolation`: `mode` (`ask` by default, `deny`, `off`) and `allow` (extra folders a session may read); see [isolation](../isolation/overview.md).
+- `share`: `skills` and `tasks` (both off by default: the skills `anvil sync` writes and the task ledger stay local to each clone; on keeps them committed).
+- `security_guard.prompt_database_reads`: off by default, so read-only database queries pass without a prompt; on asks for them like any database call.
 - `hooks`: `fail_closed` (gating hooks block when they fail; on by default, off for teammates without Anvil) and `compress_output_lines` (shell output past it reaches the model shortened; `0` turns it off).
 
 # Public interface
@@ -39,31 +46,32 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `module` `db` - `crates/anvil-core/src/config.rs:4`
 - `module` `docs` - `crates/anvil-core/src/config.rs:5`
 - `module` `hooks` - `crates/anvil-core/src/config.rs:6`
-- `module` `issues` - `crates/anvil-core/src/config.rs:7`
-- `module` `orchestrator` - `crates/anvil-core/src/config.rs:8`
-- `module` `prereqs` - `crates/anvil-core/src/config.rs:9`
-- `module` `prompt_assist` - `crates/anvil-core/src/config.rs:10`
-- `module` `qa` - `crates/anvil-core/src/config.rs:11`
-- `module` `replies` - `crates/anvil-core/src/config.rs:12`
-- `module` `search` - `crates/anvil-core/src/config.rs:13`
-- `module` `security_guard` - `crates/anvil-core/src/config.rs:14`
-- `module` `self_update` - `crates/anvil-core/src/config.rs:15`
-- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:41`
-- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:54`
-- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:83`
-- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:91`
-- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:103`
-- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:114`
-- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:123`
-- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:133`
-- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:163`
-- `class` `DetectedRootEntries` - `crates/anvil-core/src/config.rs:197`
-- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:209`
-- `method` `duplication_window` - `crates/anvil-core/src/config.rs:323`
-- `method` `path` - `crates/anvil-core/src/config.rs:328`
-- `method` `load` - `crates/anvil-core/src/config.rs:333`
-- `method` `load_or_default` - `crates/anvil-core/src/config.rs:355`
-- `method` `save` - `crates/anvil-core/src/config.rs:364`
+- `module` `isolation` - `crates/anvil-core/src/config.rs:7`
+- `module` `issues` - `crates/anvil-core/src/config.rs:8`
+- `module` `orchestrator` - `crates/anvil-core/src/config.rs:9`
+- `module` `prereqs` - `crates/anvil-core/src/config.rs:10`
+- `module` `prompt_assist` - `crates/anvil-core/src/config.rs:11`
+- `module` `qa` - `crates/anvil-core/src/config.rs:12`
+- `module` `replies` - `crates/anvil-core/src/config.rs:13`
+- `module` `search` - `crates/anvil-core/src/config.rs:14`
+- `module` `security_guard` - `crates/anvil-core/src/config.rs:15`
+- `module` `self_update` - `crates/anvil-core/src/config.rs:16`
+- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:42`
+- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:55`
+- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:84`
+- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:92`
+- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:104`
+- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:115`
+- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:124`
+- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:134`
+- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:164`
+- `class` `DetectedRootEntries` - `crates/anvil-core/src/config.rs:198`
+- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:210`
+- `method` `duplication_window` - `crates/anvil-core/src/config.rs:328`
+- `method` `path` - `crates/anvil-core/src/config.rs:333`
+- `method` `load` - `crates/anvil-core/src/config.rs:338`
+- `method` `load_or_default` - `crates/anvil-core/src/config.rs:360`
+- `method` `save` - `crates/anvil-core/src/config.rs:369`
 - `module` `detect` - `crates/anvil-core/src/config/architecture.rs:11`
 - `module` `guidance` - `crates/anvil-core/src/config/architecture.rs:12`
 - `module` `presets` - `crates/anvil-core/src/config/architecture.rs:13`
@@ -94,8 +102,7 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `function` `architecture_lines` - `crates/anvil-core/src/config/architecture/guidance.rs:36`
 - `function` `expand` - `crates/anvil-core/src/config/architecture/presets.rs:52`
 - `constant` `RULE_PREFIX` - `crates/anvil-core/src/config/architecture/rules.rs:6`
-- `class` `ArchRule` - `crates/anvil-core/src/config/architecture/rules.rs:10`
-- ... and 134 more exported symbols
+- ... and 142 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

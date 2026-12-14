@@ -172,6 +172,52 @@ pub fn merge_mcp_config(repo_root: &Path) -> Result<bool> {
     merge_mcp_servers_json(&mcp_config_path(repo_root), ".mcp.json")
 }
 
+/// Approves this repository's Anvil MCP servers (`.mcp.json` entries that run `anvil`) for this
+/// person: their names go in `enabledMcpjsonServers` of `.claude/settings.local.json`, the answer
+/// Claude Code otherwise asks for on first use. A host that never shows that prompt leaves the
+/// server pending, and with it the task, review, and graph tools the orchestrator and executors
+/// rely on. A server the person refused (`disabledMcpjsonServers`) stays refused.
+pub fn approve_anvil_mcp(repo_root: &Path) -> Result<bool> {
+    let servers = read_json_object(&mcp_config_path(repo_root))?;
+    let names: Vec<String> = servers
+        .get("mcpServers")
+        .and_then(Value::as_object)
+        .map(|map| {
+            map.iter()
+                .filter(|(_, entry)| entry["command"].as_str() == Some("anvil"))
+                .map(|(name, _)| name.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    if names.is_empty() {
+        return Ok(false);
+    }
+    let path = super::agents::local_settings_path(repo_root);
+    let mut settings = read_json_object(&path)?;
+    if settings.get("enableAllProjectMcpServers") == Some(&Value::Bool(true)) {
+        return Ok(false);
+    }
+    let refused: Vec<String> = settings
+        .get("disabledMcpjsonServers")
+        .and_then(Value::as_array)
+        .map(|list| list.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+        .unwrap_or_default();
+    let approved = ensure_array_field(&mut settings, "enabledMcpjsonServers")?;
+    let mut changed = false;
+    for name in names {
+        if !refused.contains(&name) && !approved.iter().any(|v| v.as_str() == Some(&name)) {
+            approved.push(Value::String(name));
+            changed = true;
+        }
+    }
+    if !changed {
+        return Ok(false);
+    }
+    let formatted = serde_json::to_string_pretty(&Value::Object(settings))
+        .context("failed to serialize .claude/settings.local.json")?;
+    write_if_changed(&path, &format!("{formatted}\n"))
+}
+
 /// Non-destructively merges per-subrepo `anvil-<slug>` MCP entries into `.mcp.json` for Thin Umbrella roots.
 pub fn merge_umbrella_mcp_config(root: &Path, subrepos: &[(String, PathBuf)]) -> Result<bool> {
     merge_umbrella_mcp_servers_json(&mcp_config_path(root), ".mcp.json", subrepos)
@@ -280,6 +326,25 @@ mod tests {
     use tempfile::tempdir;
 
     use super::*;
+
+    #[test]
+    fn the_anvil_mcp_server_is_approved_once_and_a_refusal_is_kept() {
+        let dir = tempdir().expect("tempdir");
+        let root = dir.path();
+        merge_mcp_config(root).expect("mcp");
+        assert!(approve_anvil_mcp(root).expect("approve"));
+        assert!(!approve_anvil_mcp(root).expect("again"), "idempotent");
+        let local = super::super::agents::local_settings_path(root);
+        let settings: Value =
+            serde_json::from_str(&std::fs::read_to_string(&local).expect("read")).expect("json");
+        assert_eq!(settings["enabledMcpjsonServers"], json!(["anvil"]));
+
+        std::fs::write(&local, r#"{ "disabledMcpjsonServers": ["anvil"], "agent": "x" }"#)
+            .expect("write");
+        assert!(!approve_anvil_mcp(root).expect("refused"), "the person said no");
+        let kept = std::fs::read_to_string(&local).expect("read");
+        assert!(!kept.contains("enabledMcpjsonServers") && kept.contains("\"agent\""), "{kept}");
+    }
 
     fn read(root: &Path) -> Value {
         let raw = std::fs::read_to_string(settings_config_path(root)).expect("read settings");

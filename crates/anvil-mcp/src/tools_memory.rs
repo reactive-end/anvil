@@ -1,6 +1,10 @@
 //! MCP tool handlers for `anvil-memory`: save, search, timeline, get, and context.
 
-use anvil_memory::{MemoryKind, ObservationInput, merge_hits};
+use anvil_core::config::AnvilConfig;
+use anvil_core::isolation::Isolation;
+use anvil_memory::{
+    MemoryKind, ObservationInput, kept_in_repo_note, merge_hits, project_bound_reason,
+};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
@@ -58,6 +62,8 @@ fn handle_save(server: &mut McpServer, args: &Value) -> Result<Value> {
             "invalid `scope` `{other}`: use `repo` (this repository, shared through Git) or              `global` (this machine, every repository)"
         ),
     };
+    let note = global.then(|| global_refusal(server, &input)).flatten();
+    let global = global && note.is_none();
     let saved = if global {
         let global = server.global_memory(true)?.context("no home directory for global memory")?;
         global.save(input)?
@@ -69,10 +75,29 @@ fn handle_save(server: &mut McpServer, args: &Value) -> Result<Value> {
         }
         saved
     };
-    Ok(json!({
+    let mut result = json!({
         "saved": true,
         "observation": saved,
-    }))
+    });
+    if let Some(note) = note {
+        result["note"] = json!(note);
+    }
+    Ok(result)
+}
+
+/// Why a `scope: global` save belongs to this repository instead, as the note returned with it.
+fn global_refusal(server: &McpServer, input: &ObservationInput) -> Option<String> {
+    let config = AnvilConfig::load_or_default(server.repo_root()).unwrap_or_default();
+    let view = Isolation::for_repo(server.repo_root(), &config);
+    let texts = [
+        input.title.as_str(),
+        input.what.as_str(),
+        input.why.as_str(),
+        input.location.as_str(),
+        input.learned.as_str(),
+    ];
+    project_bound_reason(&input.related_files, !input.quotes.is_empty(), &texts, &view)
+        .map(|reason| kept_in_repo_note(&reason))
 }
 
 fn handle_search(server: &mut McpServer, args: &Value) -> Result<Value> {

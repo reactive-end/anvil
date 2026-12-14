@@ -215,7 +215,9 @@ fn different_claude_failures_do_not_trip_the_breaker_and_reset_runs_after_a_cd()
     assert_eq!(edit_dec, json!("deny"));
     assert!(edit_reason.contains("`anvil circuit reset` asks the user"), "{edit_reason}");
 
-    let cd_status = json!({ "command": "cd \"/c/repo\" && anvil circuit status 2>&1" });
+    // Into this repository: `cd` to a folder outside it is the isolation guard's to ask about.
+    let cd_status =
+        json!({ "command": format!("cd \"{}\" && anvil circuit status 2>&1", root.display()) });
     assert_eq!(pre_tool_decision(root, "Bash", cd_status).0, json!("none"));
     let cd_reset = json!({ "command": "Set-Location C:\\repo; anvil circuit reset" });
     assert_eq!(pre_tool_decision(root, "PowerShell", cd_reset).0, json!("ask"));

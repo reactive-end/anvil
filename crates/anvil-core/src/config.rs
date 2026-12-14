@@ -4,6 +4,7 @@ pub mod architecture;
 pub mod db;
 pub mod docs;
 pub mod hooks;
+pub mod isolation;
 pub mod issues;
 pub mod orchestrator;
 pub mod prereqs;
@@ -13,6 +14,7 @@ pub mod replies;
 pub mod search;
 pub mod security_guard;
 pub mod self_update;
+pub mod share;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -261,6 +263,12 @@ pub struct AnvilConfig {
     /// What the agent hooks do when they fail and with long shell output.
     #[serde(default, skip_serializing_if = "hooks::HooksConfig::is_default")]
     pub hooks: hooks::HooksConfig,
+    /// How strictly the agent is kept inside this repository.
+    #[serde(default, skip_serializing_if = "isolation::IsolationConfig::is_default")]
+    pub isolation: isolation::IsolationConfig,
+    /// Which Anvil-generated files (skills, tasks) are committed for the team; none by default.
+    #[serde(default, skip_serializing_if = "share::ShareConfig::is_default")]
+    pub share: share::ShareConfig,
     /// Living documentation (OKF bundles under `.harness/docs/`).
     #[serde(default)]
     pub docs: DocsConfig,
@@ -308,6 +316,8 @@ impl Default for AnvilConfig {
             security_guard: SecurityGuardConfig::default(),
             search: SearchConfig::default(),
             hooks: hooks::HooksConfig::default(),
+            isolation: isolation::IsolationConfig::default(),
+            share: share::ShareConfig::default(),
             docs: DocsConfig::default(),
             prerequisites: PrerequisitesConfig::default(),
             orchestrator: None,

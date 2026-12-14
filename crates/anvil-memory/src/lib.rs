@@ -23,7 +23,9 @@ pub use model::{
     SourceQuote, StalenessUpdate, SyncStats, TimelineEntry,
 };
 use model::{derive_topic_key, normalize_rel_path};
-pub use scoped::{global_memory_dir, merge_hits};
+pub use scoped::{
+    belongs_elsewhere, global_memory_dir, kept_in_repo_note, merge_hits, project_bound_reason,
+};
 use store::MemoryStore;
 
 const DEFAULT_SESSION_TTL_SECONDS: i64 = 7 * 24 * 60 * 60;
@@ -38,6 +40,9 @@ pub struct MemoryEngine {
     /// The repository whose files source quotes name; `None` when the chunks do not live in a
     /// repository's `.harness/memory/chunks`.
     project_root: Option<PathBuf>,
+    /// For the global memory read from a repository: that repository's boundary, so memories of
+    /// other projects stay out of its searches and context (see [`scoped::belongs_elsewhere`]).
+    view: Option<anvil_core::isolation::Isolation>,
 }
 
 impl MemoryEngine {
@@ -84,6 +89,7 @@ impl MemoryEngine {
             last_sync: SyncStats::default(),
             scope: MemoryScope::Repo,
             project_root,
+            view: None,
         })
     }
 
@@ -274,7 +280,34 @@ impl MemoryEngine {
         for hit in &mut hits {
             hit.scope = self.scope;
         }
+        if let Some(view) = &self.view {
+            hits.retain(|hit| {
+                query::get(self.store.conn(), &hit.id)
+                    .ok()
+                    .flatten()
+                    .is_none_or(|obs| !scoped::belongs_elsewhere(&obs, view))
+            });
+        }
         hits
+    }
+
+    /// [`MemoryEngine::open_global_existing`] read from the repository at `root`: the memories of
+    /// other projects stay out (see [`MemoryEngine::restrict_to`]).
+    pub fn open_global_existing_in(
+        author: impl Into<String>,
+        root: &Path,
+        config: &anvil_core::config::AnvilConfig,
+    ) -> Result<Option<Self>> {
+        Ok(Self::open_global_existing(author)?.map(|mut engine| {
+            engine.restrict_to(anvil_core::isolation::Isolation::for_repo(root, config));
+            engine
+        }))
+    }
+
+    /// Reads this (global) memory from the repository `view` is the boundary of: searches,
+    /// session context, and linked records leave out the memories of other projects.
+    pub fn restrict_to(&mut self, view: anvil_core::isolation::Isolation) {
+        self.view = Some(view);
     }
 
     /// Deletes the observation with this id or topic key from SQLite and from every chunk file.

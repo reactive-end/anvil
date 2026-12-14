@@ -1,5 +1,11 @@
 # Bundle history
 
+## 2026-12-14
+
+* **Update**: Refreshed [anvil-core/config](config/overview.md).
+* **Creation**: Created [isolation](isolation/overview.md).
+* **Update**: Refreshed [anvil-core/isolation](isolation/overview.md).
+
 ## 2026-12-12
 
 * **Update**: Refreshed [anvil-core/orchestrator_mode](orchestrator_mode/overview.md).

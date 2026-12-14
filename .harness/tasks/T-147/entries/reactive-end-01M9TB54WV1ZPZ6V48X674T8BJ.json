@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M9TB54WV1ZPZ6V48X674T8BJ",
+  "task_id": "T-147",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "Started task: Adapter auto-detection sees Claude Code on the machine; doctor flags a missing Claude wiring",
+  "files_touched": [],
+  "timestamp": "2026-12-14T13:16:30.019274400Z"
+}

@@ -202,6 +202,7 @@ fn render_pre_tool_use(outcome: &HookOutcome) -> Value {
         PermissionAction::Overwrite => None,
         PermissionAction::Deny => Some("deny"),
         PermissionAction::Ask => Some("ask"),
+        PermissionAction::Approve => Some("allow"),
     };
     specific.insert("hookEventName".to_owned(), Value::String("PreToolUse".to_owned()));
     if let Some(decision) = decision {

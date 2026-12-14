@@ -42,7 +42,8 @@ impl SearchBackend {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SearchCascadeMode {
-    /// Deny the first code search of a turn (per agent) with the graph and docs results attached.
+    /// Deny a code search for words the agent has not looked up yet this turn, with the graph and docs
+    /// results attached.
     #[default]
     Enforce,
     /// Never block; queue a one-line advisory with the graph and docs hits instead.

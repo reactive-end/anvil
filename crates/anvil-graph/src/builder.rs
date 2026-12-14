@@ -16,7 +16,7 @@ use rustc_hash::FxHashSet;
 use crate::model::CodeGraph;
 use crate::resolvers::{ResolutionContext, ResolvedEdge, http_routes, resolve_file_edges};
 
-pub use collect::collect_source_files;
+pub use collect::{collect_source_files, is_indexable};
 
 /// Summary of changes applied during an incremental graph refresh.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -141,7 +141,7 @@ fn update_one_file(
 ) -> Result<bool> {
     let rel = rel.to_owned();
     let abs = repo_root.join(&rel);
-    if !abs.is_file() || !collect::is_supported_source(&abs) {
+    if !abs.is_file() || !collect::is_indexable(repo_root, &rel) {
         let (removed, unused) = walker::remove_file_incremental(graph, &rel);
         walker::finalize_unused_slots(graph, unused);
         if removed {

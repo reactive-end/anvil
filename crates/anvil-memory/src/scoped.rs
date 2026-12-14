@@ -2,12 +2,57 @@
 
 use std::path::PathBuf;
 
-use crate::model::SearchHit;
+use anvil_core::isolation::Isolation;
+
+use crate::model::{Observation, SearchHit};
 
 /// `<home>/.anvil/memory` (`$ANVIL_HOME/memory` when set): memories about the machine and the
 /// person (installed tools, preferences) that every repository should see.
 pub fn global_memory_dir() -> Option<PathBuf> {
     anvil_core::user_config::anvil_dir().map(|dir| dir.join("memory"))
+}
+
+/// A global memory that belongs to one project rather than to the machine or the person: it names
+/// files of a repository (`related_files`, source quotes) or a folder outside `view`'s boundary.
+/// Read from another repository it would lead the agent into a project it was not opened in.
+pub fn belongs_elsewhere(observation: &Observation, view: &Isolation) -> bool {
+    if !observation.related_files.is_empty() || !observation.quotes.is_empty() {
+        return true;
+    }
+    [
+        &observation.title,
+        &observation.what,
+        &observation.why,
+        &observation.location,
+        &observation.learned,
+    ]
+    .iter()
+    .any(|text| !view.foreign_paths_in(text).is_empty())
+}
+
+/// Why a memory about to be saved globally belongs to this repository instead, or `None` when it
+/// is a fact about the machine or the person: it names repository files or quotes them, or it
+/// names a folder outside `view`'s boundary (another project).
+pub fn project_bound_reason(
+    files: &[String],
+    has_quotes: bool,
+    texts: &[&str],
+    view: &Isolation,
+) -> Option<String> {
+    if !files.is_empty() || has_quotes {
+        return Some("it names files of this repository".to_owned());
+    }
+    texts
+        .iter()
+        .find_map(|text| view.foreign_paths_in(text).into_iter().next())
+        .map(|path| format!("it names `{}`, a folder of another project", path.display()))
+}
+
+/// The note returned when a global save is kept in the repository.
+pub fn kept_in_repo_note(reason: &str) -> String {
+    format!(
+        "Saved to this repository's memory instead of the global one: {reason}. Global memory holds facts about the machine and the person (installed tools, preferences) that every repository may see, never one project's code."
+    )
 }
 
 /// Merges repository and global hits into at most `limit`, keeping each list's own ranking.

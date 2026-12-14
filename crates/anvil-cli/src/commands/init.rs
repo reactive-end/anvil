@@ -211,5 +211,6 @@ fn init_single_repo(
         prereqs: &prereqs_line,
         architecture: &architecture_line,
     });
+    crate::commands::sync::print_notes(&report.notes);
     Ok(config)
 }

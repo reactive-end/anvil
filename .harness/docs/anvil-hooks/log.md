@@ -1,5 +1,12 @@
 # Bundle history
 
+## 2026-12-14
+
+* **Update**: Refreshed [anvil-hooks/security_guard](security_guard/overview.md).
+* **Creation**: Created [isolation](isolation/overview.md).
+* **Update**: Refreshed [anvil-hooks/isolation](isolation/overview.md).
+* **Update**: Refreshed [anvil-hooks/shell](shell/overview.md).
+
 ## 2026-12-12
 
 * **Update**: Refreshed [anvil-hooks/roles](roles/overview.md).

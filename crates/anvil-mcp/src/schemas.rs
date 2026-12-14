@@ -15,8 +15,19 @@ pub fn tool_definitions() -> Vec<Value> {
     tools.push(review_log_schema());
     tools.extend(review_gate_schemas());
     tools.push(issue_report_schema());
+    for tool in &mut tools {
+        if tool["name"].as_str().is_some_and(|name| ALWAYS_LOADED.contains(&name)) {
+            tool["_meta"] = json!({ ALWAYS_LOAD_KEY: true });
+        }
+    }
     tools
 }
+
+/// The lookup tools the graph -> docs -> code order starts with: Claude Code loads these upfront
+/// instead of deferring them behind its tool search, so they cost no more to reach than `Grep`.
+const ALWAYS_LOADED: &[&str] = &["search", "graph_read_symbol", "graph_outline"];
+/// Claude Code's per-tool `_meta` key for tools to load upfront.
+const ALWAYS_LOAD_KEY: &str = "anthropic/alwaysLoad";
 
 fn check_schema() -> Value {
     tool_schema(

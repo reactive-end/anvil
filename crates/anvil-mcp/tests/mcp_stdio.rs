@@ -100,6 +100,22 @@ fn mcp_tools_list_includes_full_task_lifecycle_tools() {
     assert!(tools.iter().any(|t| t["name"] == "task_skip"));
 }
 
+#[test]
+fn only_the_lookup_tools_ask_claude_code_to_load_them_upfront() {
+    let repo = setup_sample_repo();
+    let mut server = McpServer::new(repo.path()).unwrap();
+    let resps =
+        run_session(&mut server, &[json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" })]);
+    let tools = resps[0].result.as_ref().unwrap()["tools"].as_array().unwrap();
+    let mut upfront: Vec<&str> = tools
+        .iter()
+        .filter(|t| t["_meta"]["anthropic/alwaysLoad"] == json!(true))
+        .filter_map(|t| t["name"].as_str())
+        .collect();
+    upfront.sort_unstable();
+    assert_eq!(upfront, ["graph_outline", "graph_read_symbol", "search"]);
+}
+
 fn call_req(id: i64, name: &str, arguments: Value) -> Value {
     json!({
         "jsonrpc": "2.0",
@@ -398,6 +414,12 @@ fn mcp_mem_save_before_read_still_syncs_preexisting_external_chunk() {
     );
 }
 
+/// The memory record `mem_get` returns for `key`.
+fn work_record(server: &mut McpServer, key: &str) -> Value {
+    let got = run_session(server, &[call_req(6, "mem_get", json!({ "id": key }))]);
+    parse_tool_json(&got[0])["observation"].clone()
+}
+
 #[test]
 fn mcp_task_lifecycle_start_update_resume_and_done() {
     let repo = setup_sample_repo();
@@ -436,7 +458,6 @@ fn mcp_task_lifecycle_start_update_resume_and_done() {
                 }),
             ),
             call_req(5, "task_list", json!({ "group": "core", "limit": 5 })),
-            call_req(6, "mem_get", json!({ "id": "session:task:core/F010" })),
         ],
     );
 
@@ -457,9 +478,14 @@ fn mcp_task_lifecycle_start_update_resume_and_done() {
     assert_eq!(parse_tool_json(&resps[4])["tasks"][0]["status"], json!("done"));
 
     let memory = &parse_tool_json(&resps[3])["memory"];
-    assert_eq!(memory["recorded"], json!("session:task:core/F010"), "{memory}");
     assert!(memory["hint"].as_str().unwrap().contains("mem_save"), "{memory}");
-    let record = &parse_tool_json(&resps[5])["observation"];
+    assert_work_record(&mut server, memory["recorded"].as_str().unwrap_or_default());
+}
+
+/// Local tasks name the author in their memory key; the record holds the summary and evidence.
+fn assert_work_record(server: &mut McpServer, key: &str) {
+    assert!(key.starts_with("session:task:core/F010@"), "{key}");
+    let record = &work_record(server, key);
     assert_eq!(record["kind"], json!("session"), "{record}");
     assert_eq!(record["what"], json!("Módulo y filtros verificados"), "{record}");
     assert!(record["learned"].as_str().unwrap().contains("Tests verdes"), "{record}");
@@ -630,7 +656,8 @@ fn mcp_task_start_refuses_a_second_open_task_and_task_update_done_records_the_wo
     assert!(refused["content"][0]["text"].as_str().unwrap().contains("T-001 is still in progress"));
     let closed = parse_tool_json(&resps[2]);
     assert_eq!(closed["status"], json!("done"));
-    assert_eq!(closed["memory"]["recorded"], json!("session:task:T-001"), "{closed}");
+    let recorded = closed["memory"]["recorded"].as_str().unwrap_or_default();
+    assert!(recorded.starts_with("session:task:T-001@"), "{closed}");
     assert_eq!(parse_tool_json(&resps[3])["task_id"], json!("T-002"));
 }
 

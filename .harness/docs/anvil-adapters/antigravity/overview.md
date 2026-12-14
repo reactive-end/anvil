@@ -4,8 +4,8 @@ title: antigravity
 description: "Antigravity adapter: translates its hook JSON to Anvil's contract and generates `.agents/hooks.json` and `.agents/mcp_config.json` without overwriting user entries."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:05:59.262Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T14:23:21.177Z"
 sources:
   - id: antigravity
     resource: "../../../../crates/anvil-adapters/src/antigravity/"
@@ -14,11 +14,11 @@ sources:
   - id: antigravity.rs
     resource: "../../../../crates/anvil-adapters/src/antigravity.rs"
     title: crates/anvil-adapters/src/antigravity.rs
-    last_modified: "2026-12-12T18:31:51-04:00"
+    last_modified: "2026-12-14T10:23:04-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/antigravity/**
   - crates/anvil-adapters/src/antigravity.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: e2b983e23bb3
 ---
 
 # Purpose
@@ -29,6 +29,7 @@ Antigravity calls hooks with its own JSON shapes and reads its own config files;
 
 - Hook translation between Antigravity's JSON and the shared hook contract (`crate::contract`).
 - `config`: non-destructive generation and merging of `.agents/hooks.json` and `.agents/mcp_config.json`.
+- Renders the contract's `PermissionAction::Approve` (a read-only database query) as an allow, the same as a call no guard spoke about.
 - Not responsible for what a hook decides: `anvil-hooks` does.
 
 # Public interface

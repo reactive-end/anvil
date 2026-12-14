@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9TAK9V8XVJTV0Q0AFKV5MQP",
+  "task_id": "T-145",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "Replace the per-turn consulted flag with per-agent consulted terms; let searches scoped to explicit files and literal text through; refresh the graph (mtime fast path) before the cascade answers; name the exact MCP tools in the denial.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-cli search_guard",
+  "timestamp": "2026-12-14T13:06:45.268692500Z"
+}

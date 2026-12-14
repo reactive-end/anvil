@@ -4,8 +4,8 @@ title: claude_code
 description: "Claude Code adapter: hook JSON translation, non-destructive `.claude/settings.json` and `.mcp.json` merging, the orchestrator/executor agent files, and the embedded `anvil-mode` mod."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:05:59.612Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T14:39:02.953Z"
 sources:
   - id: claude_code
     resource: "../../../../crates/anvil-adapters/src/claude_code/"
@@ -14,11 +14,12 @@ sources:
   - id: claude_code.rs
     resource: "../../../../crates/anvil-adapters/src/claude_code.rs"
     title: crates/anvil-adapters/src/claude_code.rs
-    last_modified: "2026-12-12T18:55:10-04:00"
+    last_modified: "2026-12-14T10:23:04-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/claude_code/**
   - crates/anvil-adapters/src/claude_code.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: 9347e2f6b8c7
+x-anvil-synced-digest: 588c8d678557a5ba
 ---
 
 # Purpose
@@ -28,11 +29,12 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 # Responsibilities
 
 - Hook payload translation for Claude Code.
-- `config`: merges `.claude/settings.json` and `.mcp.json` without dropping the user's entries.
+- `config`: merges `.claude/settings.json` and `.mcp.json` without dropping the user's entries. `approve_anvil_mcp` adds the `.mcp.json` servers that run `anvil` to `enabledMcpjsonServers` in `.claude/settings.local.json` (skipped when the person refused one in `disabledMcpjsonServers` or approves every project server), so a host that never shows Claude Code's approval prompt still loads them.
 - `agents`: the orchestrator and executor agent definitions, one file each because a model picker row holds a single model and effort.
 - `plugin`: the `anvil-mode` mod embedded in the binary and the Anvil-owned folder it is served from.
 - `mcp_servers`: the MCP servers Claude Code would start in a repository, read from its config files (servers the desktop app adds itself are accepted by name).
 - Reads the fields only some events carry into `HookDetails`: the session's model and context window, the skill behind a `PreSkillShellCommand`, who stopped an `Interrupt` and why, and how a `SessionStart` began (`startup`, `resume`, `clear`, `compact`).
+- Renders `PermissionAction::Approve` as `permissionDecision: "allow"`, which skips Claude Code's own permission prompt (used for read-only database queries); a plain allow renders nothing, so Claude Code's own rules still apply.
 - Renders `PreSkillShellCommand` (it can only refuse: a guard that asks refuses with its reason, a rewrite is dropped because any `updatedInput` would refuse the command), `Interrupt` (`{}`, Claude Code ignores its output) and `updatedToolOutput` on `PostToolUse` when the hook shortened a shell result.
 
 # Public interface
@@ -56,8 +58,9 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 - `function` `merge_settings_config` - `crates/anvil-adapters/src/claude_code/config.rs:119`
 - `function` `merge_settings_with_guard` - `crates/anvil-adapters/src/claude_code/config.rs:125`
 - `function` `merge_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:171`
-- `function` `merge_umbrella_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:176`
-- `function` `guard_permission_rules` - `crates/anvil-adapters/src/claude_code/config.rs:220`
+- `function` `approve_anvil_mcp` - `crates/anvil-adapters/src/claude_code/config.rs:180`
+- `function` `merge_umbrella_mcp_config` - `crates/anvil-adapters/src/claude_code/config.rs:222`
+- `function` `guard_permission_rules` - `crates/anvil-adapters/src/claude_code/config.rs:266`
 - `class` `McpServer` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:13`
 - `method` `tool_pattern` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:22`
 - `function` `tool_pattern` - `crates/anvil-adapters/src/claude_code/mcp_servers.rs:28`

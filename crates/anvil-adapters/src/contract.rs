@@ -176,6 +176,9 @@ pub enum PermissionAction {
     Deny,
     Ask,
     Overwrite,
+    /// Allows the call and tells the host it needs no permission prompt of its own (Claude Code
+    /// `permissionDecision: "allow"`); kept for calls Anvil inspected and found read-only.
+    Approve,
 }
 
 /// Adapter-agnostic outcome returned by `anvil hook` handlers.
@@ -218,6 +221,11 @@ impl HookOutcome {
     /// Prompts the user for confirmation on a `PreToolUse` invocation.
     pub fn ask(reason: impl Into<String>) -> Self {
         Self { action: PermissionAction::Ask, reason: Some(reason.into()), ..Self::allow() }
+    }
+
+    /// Approves a `PreToolUse` invocation Anvil inspected, so the host skips its own prompt.
+    pub fn approve(reason: impl Into<String>) -> Self {
+        Self { action: PermissionAction::Approve, reason: Some(reason.into()), ..Self::allow() }
     }
 
     /// Overwrites the `PreToolUse` tool input (for example wrapping a command with `anvil run`).

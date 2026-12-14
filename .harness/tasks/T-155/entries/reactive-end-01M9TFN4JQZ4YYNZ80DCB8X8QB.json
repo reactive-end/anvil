@@ -1,0 +1,10 @@
+{
+  "entry_id": "01M9TFN4JQZ4YYNZ80DCB8X8QB",
+  "task_id": "T-155",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/cascade-graph-adapter-docs",
+  "summary": "Started task: Orchestrator setup works where the boss runs it: wire Claude Code and agy, approve the Anvil MCP, keep the agents local",
+  "files_touched": [],
+  "timestamp": "2026-12-14T14:35:08.285468600Z"
+}

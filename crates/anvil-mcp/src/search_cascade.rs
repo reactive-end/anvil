@@ -1,8 +1,9 @@
 //! Lookup cascade behind `anvil search`, the MCP `search` tool, and the PreToolUse search guard:
 //! code graph first, then the living docs, then the code itself (grep) only when it is needed.
 //!
-//! Every stage is read-only and never builds anything: a missing graph or docs bundle is reported in
-//! one line inside its section, never as an error.
+//! No stage builds anything: a missing graph or docs bundle is reported in one line inside its
+//! section, never as an error. An existing graph is brought up to date first (files whose size or
+//! mtime changed, e.g. through the shell or git), so the answer matches the code on disk.
 
 mod literal;
 mod render;
@@ -11,8 +12,10 @@ use std::path::Path;
 
 use anvil_core::config::AnvilConfig;
 use anvil_core::diff_grep::{GrepOptions, GrepReport, grep_with_backend};
+use anvil_core::fs_util::with_file_lock;
 use anvil_docs::bundle;
 use anvil_docs::search::{SearchHit as DocHit, search_repo};
+use anvil_graph::builder::update_incremental;
 use anvil_graph::model::CodeGraph;
 use anvil_graph::query::{QueryHit, annotate_grep_report, query};
 use anvil_graph::store;
@@ -34,6 +37,9 @@ const MIN_CODE_TOKENS: usize = 100;
 const CHARS_PER_TOKEN: usize = 4;
 const CODE_MAX_MATCHES: usize = 30;
 const CODE_MAX_PER_FILE: usize = 3;
+const GRAPH_LOCK: &str = ".harness/.state/graph.lock";
+/// The cascade also runs in the `PreToolUse` hook: saving the refreshed graph never waits longer.
+const REFRESH_LOCK_MS: u64 = 300;
 
 /// Whether the code (grep) stage runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -129,14 +135,15 @@ impl CascadeReport {
     }
 }
 
-/// Runs the cascade, loading the cached graph from disk (never building one).
+/// Runs the cascade, loading the cached graph from disk and refreshing the files changed since it
+/// was saved (never building one).
 pub fn cascade(
     root: &Path,
     config: &AnvilConfig,
     query_text: &str,
     opts: &CascadeOptions,
 ) -> CascadeReport {
-    let graph = load_cached_graph(root);
+    let graph = load_fresh_graph(root, config);
     cascade_with_graph(root, config, graph.as_ref(), query_text, opts)
 }
 
@@ -182,12 +189,21 @@ fn skipped_note(code: CodeStage) -> String {
     }
 }
 
-fn load_cached_graph(root: &Path) -> Option<CodeGraph> {
+/// The cached graph with the files whose size or mtime changed re-indexed; the refreshed graph is
+/// saved when its lock is free within [`REFRESH_LOCK_MS`] (else the next lookup refreshes again).
+fn load_fresh_graph(root: &Path, config: &AnvilConfig) -> Option<CodeGraph> {
     let bin_path = store::default_bin_path(root);
     if !bin_path.is_file() {
         return None;
     }
-    store::load_binary(&bin_path).ok()
+    let mut graph = store::load_binary(&bin_path).ok()?;
+    if let Ok(stats) = update_incremental(&mut graph, root, config)
+        && stats.added + stats.modified + stats.removed > 0
+    {
+        let lock = root.join(GRAPH_LOCK);
+        let _ = with_file_lock(&lock, REFRESH_LOCK_MS, || store::save_binary(&graph, &bin_path));
+    }
+    Some(graph)
 }
 
 fn graph_section(graph: Option<&CodeGraph>, text: &str, limit: usize) -> Section<QueryHit> {

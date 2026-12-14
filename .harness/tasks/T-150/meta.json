@@ -1,0 +1,6 @@
+{
+  "task_id": "T-150",
+  "created_by": "reactive-end",
+  "request": "Project isolation: refuse reads outside the repository and keep other projects out of global memory",
+  "created_at": "2026-12-14T13:42:59.162560700Z"
+}

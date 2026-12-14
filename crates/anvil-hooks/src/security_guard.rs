@@ -150,7 +150,12 @@ fn find_risks(root: &Path, input: &NormalizedHookInput, texts: &[GuardText<'_>])
     for text in texts {
         let risks = match text.kind {
             TextKind::Shell => describe_shell(root, text.text, shell_of(input)),
-            TextKind::Query => destructive::describe_query(text.text).into_iter().collect(),
+            TextKind::Query => destructive::describe_query(
+                text.text,
+                destructive::sql::is_database_tool(input.tool_name.as_deref()),
+            )
+            .into_iter()
+            .collect(),
         };
         let subject = snippet(text.text);
         found.extend(risks.into_iter().map(|risk| Found { risk, subject: subject.clone() }));
@@ -282,7 +287,7 @@ fn is_godot_generated_file(rel: &str) -> bool {
     lower.starts_with(".godot/") || lower.contains("/.godot/") || lower.ends_with(".import")
 }
 
-mod inputs;
+pub mod inputs;
 pub mod probes;
 
 #[cfg(test)]
