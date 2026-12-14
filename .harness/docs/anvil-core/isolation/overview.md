@@ -5,19 +5,20 @@ description: "The project boundary: which paths outside the repository an agent 
 status: draft
 generated:
   by: anvil/0.14.0
-  at: "2026-12-14T13:53:14.211Z"
+  at: "2026-12-14T14:23:21.926Z"
 sources:
   - id: isolation.rs
     resource: "../../../../crates/anvil-core/src/isolation.rs"
     title: crates/anvil-core/src/isolation.rs
+    last_modified: "2026-12-14T10:23:04-04:00"
   - id: isolation.rs-2
     resource: "../../../../crates/anvil-core/src/config/isolation.rs"
     title: crates/anvil-core/src/config/isolation.rs
+    last_modified: "2026-12-14T10:23:04-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/isolation.rs
   - crates/anvil-core/src/config/isolation.rs
-x-anvil-synced-commit: 9be4b643509a
-x-anvil-synced-digest: 0e3237faaa7b1946
+x-anvil-synced-commit: e2b983e23bb3
 ---
 
 # Purpose

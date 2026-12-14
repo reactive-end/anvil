@@ -5,25 +5,25 @@ description: "PreToolUse security guard: asks before destructive shell commands,
 status: draft
 generated:
   by: anvil/0.14.0
-  at: "2026-12-14T14:01:10.477Z"
+  at: "2026-12-14T14:23:22.185Z"
 sources:
   - id: security_guard
     resource: "../../../../crates/anvil-hooks/src/security_guard/"
     title: crates/anvil-hooks/src/security_guard/**
-    last_modified: "2026-12-14T09:32:22-04:00"
+    last_modified: "2026-12-14T10:23:04-04:00"
   - id: security_guard.rs
     resource: "../../../../crates/anvil-hooks/src/security_guard.rs"
     title: crates/anvil-hooks/src/security_guard.rs
-    last_modified: "2026-12-12T18:42:17-04:00"
+    last_modified: "2026-12-14T10:23:04-04:00"
   - id: db_reads.rs
     resource: "../../../../crates/anvil-hooks/src/db_reads.rs"
     title: crates/anvil-hooks/src/db_reads.rs
+    last_modified: "2026-12-14T10:23:04-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/security_guard/**
   - crates/anvil-hooks/src/security_guard.rs
   - crates/anvil-hooks/src/db_reads.rs
-x-anvil-synced-commit: 9be4b643509a
-x-anvil-synced-digest: eb39e75229b1aa26
+x-anvil-synced-commit: e2b983e23bb3
 ---
 
 # Purpose
@@ -39,7 +39,7 @@ Agents run shell commands quickly and sometimes destructively; the guard stops t
 # Public interface
 
 <!-- anvil:outline:start -->
-- `function` `read_only_reason` - `crates/anvil-hooks/src/db_reads.rs:24`
+- `function` `read_only_reason` - `crates/anvil-hooks/src/db_reads.rs:42`
 - `class` `Verdict` - `crates/anvil-hooks/src/security_guard.rs:20`
 - `function` `check_security_guard` - `crates/anvil-hooks/src/security_guard.rs:45`
 - `function` `outcome_for` - `crates/anvil-hooks/src/security_guard.rs:56`

@@ -4,8 +4,8 @@ title: claude_code
 description: "Claude Code adapter: hook JSON translation, non-destructive `.claude/settings.json` and `.mcp.json` merging, the orchestrator/executor agent files, and the embedded `anvil-mode` mod."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:05:59.612Z"
+  by: anvil/0.14.0
+  at: "2026-12-14T14:23:21.433Z"
 sources:
   - id: claude_code
     resource: "../../../../crates/anvil-adapters/src/claude_code/"
@@ -14,11 +14,11 @@ sources:
   - id: claude_code.rs
     resource: "../../../../crates/anvil-adapters/src/claude_code.rs"
     title: crates/anvil-adapters/src/claude_code.rs
-    last_modified: "2026-12-12T18:55:10-04:00"
+    last_modified: "2026-12-14T10:23:04-04:00"
 x-anvil-paths:
   - crates/anvil-adapters/src/claude_code/**
   - crates/anvil-adapters/src/claude_code.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: e2b983e23bb3
 ---
 
 # Purpose
@@ -33,6 +33,7 @@ Claude Code is Anvil's main host; this module writes everything it needs to run 
 - `plugin`: the `anvil-mode` mod embedded in the binary and the Anvil-owned folder it is served from.
 - `mcp_servers`: the MCP servers Claude Code would start in a repository, read from its config files (servers the desktop app adds itself are accepted by name).
 - Reads the fields only some events carry into `HookDetails`: the session's model and context window, the skill behind a `PreSkillShellCommand`, who stopped an `Interrupt` and why, and how a `SessionStart` began (`startup`, `resume`, `clear`, `compact`).
+- Renders `PermissionAction::Approve` as `permissionDecision: "allow"`, which skips Claude Code's own permission prompt (used for read-only database queries); a plain allow renders nothing, so Claude Code's own rules still apply.
 - Renders `PreSkillShellCommand` (it can only refuse: a guard that asks refuses with its reason, a rewrite is dropped because any `updatedInput` would refuse the command), `Interrupt` (`{}`, Claude Code ignores its output) and `updatedToolOutput` on `PostToolUse` when the hook shortened a shell result.
 
 # Public interface

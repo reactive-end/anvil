@@ -5,12 +5,12 @@ description: "Shell command inspection shared by the hook guards: a quote-aware 
 status: draft
 generated:
   by: anvil/0.14.0
-  at: "2026-12-14T14:01:10.910Z"
+  at: "2026-12-14T14:23:22.478Z"
 sources:
   - id: shell
     resource: "../../../../crates/anvil-hooks/src/shell/"
     title: crates/anvil-hooks/src/shell/**
-    last_modified: "2026-12-12T18:42:17-04:00"
+    last_modified: "2026-12-14T10:23:04-04:00"
   - id: shell.rs
     resource: "../../../../crates/anvil-hooks/src/shell.rs"
     title: crates/anvil-hooks/src/shell.rs
@@ -18,8 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/shell/**
   - crates/anvil-hooks/src/shell.rs
-x-anvil-synced-commit: 9be4b643509a
-x-anvil-synced-digest: ab720bbfc2153eac
+x-anvil-synced-commit: e2b983e23bb3
 ---
 
 # Purpose

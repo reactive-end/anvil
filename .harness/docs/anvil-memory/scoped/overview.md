@@ -5,16 +5,15 @@ description: "The user's global memory: machine-wide facts shared by every repos
 status: draft
 generated:
   by: anvil/0.14.0
-  at: "2026-12-14T13:53:14.975Z"
+  at: "2026-12-14T14:23:22.724Z"
 sources:
   - id: scoped.rs
     resource: "../../../../crates/anvil-memory/src/scoped.rs"
     title: crates/anvil-memory/src/scoped.rs
-    last_modified: "2026-11-30T10:00:41-04:00"
+    last_modified: "2026-12-14T10:23:04-04:00"
 x-anvil-paths:
   - crates/anvil-memory/src/scoped.rs
-x-anvil-synced-commit: 9be4b643509a
-x-anvil-synced-digest: 3fb57b924284b56a
+x-anvil-synced-commit: e2b983e23bb3
 ---
 
 # Purpose
@@ -36,8 +35,8 @@ Repository memory lives in `.harness/memory` and only reaches sessions in that r
 - `function` `global_memory_dir` - `crates/anvil-memory/src/scoped.rs:11`
 - `function` `belongs_elsewhere` - `crates/anvil-memory/src/scoped.rs:18`
 - `function` `project_bound_reason` - `crates/anvil-memory/src/scoped.rs:36`
-- `function` `kept_in_repo_note` - `crates/anvil-memory/src/scoped.rs:51`
-- `function` `merge_hits` - `crates/anvil-memory/src/scoped.rs:60`
+- `function` `kept_in_repo_note` - `crates/anvil-memory/src/scoped.rs:52`
+- `function` `merge_hits` - `crates/anvil-memory/src/scoped.rs:61`
 <!-- anvil:outline:end -->
 
 # Invariants
