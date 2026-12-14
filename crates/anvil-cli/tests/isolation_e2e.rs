@@ -14,9 +14,20 @@ struct Layout {
     base: TempDir,
 }
 
+/// Outside every folder the boundary opens to all sessions: on Linux and macOS `/tmp` and `/var/tmp`
+/// are, so the projects go in the home folder there; Windows' temp is overridden per test.
+fn base_dir() -> TempDir {
+    if cfg!(unix)
+        && let Some(home) = std::env::var_os("HOME")
+    {
+        return TempDir::new_in(home).expect("base");
+    }
+    TempDir::new().expect("base")
+}
+
 impl Layout {
     fn new() -> Self {
-        let layout = Self { base: TempDir::new().expect("base") };
+        let layout = Self { base: base_dir() };
         for dir in ["shop/src", "billing/src", "home", "tmp"] {
             std::fs::create_dir_all(layout.base.path().join(dir)).expect("mkdir");
         }

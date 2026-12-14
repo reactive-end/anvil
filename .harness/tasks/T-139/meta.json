@@ -1,6 +1,0 @@
-{
-  "task_id": "T-139",
-  "created_by": "reactive-end",
-  "request": "anvil doctor --security: ten mechanisms and attack probes; close the Node homedir deletion blind spot",
-  "created_at": "2026-12-12T22:42:01.425580400Z"
-}
