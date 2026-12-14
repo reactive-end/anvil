@@ -217,7 +217,9 @@ fn is_identifier_shaped(word: &str) -> bool {
 
 /// A path naming an existing file (not a folder) inside the repository.
 fn is_existing_file(root: &Path, raw: &str) -> bool {
-    let cleaned = raw.trim().trim_matches(['"', '\'']);
+    // `findstr ... src\a.ts` names a file on every platform the hook runs on.
+    let unified = raw.trim().trim_matches(['"', '\'']).replace('\\', "/");
+    let cleaned = unified.as_str();
     let path =
         if Path::new(cleaned).is_absolute() { PathBuf::from(cleaned) } else { root.join(cleaned) };
     !cleaned.contains(['*', '?']) && path.is_file()
