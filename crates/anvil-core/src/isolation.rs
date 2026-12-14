@@ -54,7 +54,7 @@ const HOME_TOOL_DIRS: &[&str] = &[
     "AppData/Local/Programs",
     "AppData/Roaming/npm",
 ];
-/// System folders on Unix-like systems (also how Git Bash names `/dev/null` and `/tmp`).
+/// System folders on Unix-like systems (also how Git Bash names `/dev/null`).
 const UNIX_SYSTEM_DIRS: &[&str] = &[
     "/usr",
     "/opt",
@@ -66,8 +66,6 @@ const UNIX_SYSTEM_DIRS: &[&str] = &[
     "/proc",
     "/sys",
     "/dev",
-    "/tmp",
-    "/var/tmp",
     "/var/lib",
     "/nix",
     "/snap",
@@ -75,6 +73,8 @@ const UNIX_SYSTEM_DIRS: &[&str] = &[
     "/System",
     "/Applications",
 ];
+/// Unix scratch folders open to every session, next to the OS temp folder (`TMPDIR`, `%TEMP%`).
+const UNIX_TEMP_DIRS: &[&str] = &["/tmp", "/var/tmp"];
 /// Environment variables naming Windows system folders.
 const WINDOWS_SYSTEM_VARS: &[&str] =
     &["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "SystemRoot", "ProgramData"];
@@ -92,9 +92,12 @@ pub struct Isolation {
 impl Isolation {
     /// The boundary of `root`, with the machine's folders and the repository's settings.
     pub fn for_repo(root: &Path, config: &AnvilConfig) -> Self {
-        let temp = std::env::temp_dir();
-        let mut temps = vec![temp.clone()];
-        temps.extend(temp.canonicalize().ok());
+        // Shared scratch folders agents write to whatever the OS temp folder is (Git Bash has them
+        // on Windows too).
+        let mut temps = vec![std::env::temp_dir()];
+        temps.extend(UNIX_TEMP_DIRS.iter().map(PathBuf::from));
+        let resolved: Vec<PathBuf> = temps.iter().filter_map(|t| t.canonicalize().ok()).collect();
+        temps.extend(resolved);
         Self::with_machine(root, config, home_dir(), &temps)
     }
 

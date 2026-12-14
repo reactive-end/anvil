@@ -14,8 +14,9 @@ struct Layout {
     base: TempDir,
 }
 
-/// Outside every folder the boundary opens to all sessions: on Linux and macOS `/tmp` and `/var/tmp`
-/// are, so the projects go in the home folder there; Windows' temp is overridden per test.
+/// Outside every folder the boundary opens to all sessions: the binary also opens `/tmp` and
+/// `/var/tmp` on Linux and macOS, so the projects go in the home folder there; the OS temp folder
+/// is overridden per test.
 fn base_dir() -> TempDir {
     if cfg!(unix)
         && let Some(home) = std::env::var_os("HOME")
