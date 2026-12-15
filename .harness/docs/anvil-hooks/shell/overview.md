@@ -4,8 +4,8 @@ title: shell
 description: "Shell command inspection shared by the hook guards: a quote-aware lexer, wrapper expansion, and the rules for destructive, cloud, infrastructure, container, SQL, and secret-file operations."
 status: draft
 generated:
-  by: anvil/0.14.0
-  at: "2026-12-14T14:23:22.478Z"
+  by: anvil/0.14.1
+  at: "2026-12-15T03:31:51.249Z"
 sources:
   - id: shell
     resource: "../../../../crates/anvil-hooks/src/shell/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/shell/**
   - crates/anvil-hooks/src/shell.rs
-x-anvil-synced-commit: e2b983e23bb3
+x-anvil-synced-commit: 0527e2e6a3fa
+x-anvil-synced-digest: 6305155c6a9b210c
 ---
 
 # Purpose

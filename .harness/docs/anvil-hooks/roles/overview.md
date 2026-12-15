@@ -4,8 +4,8 @@ title: roles
 description: "Role enforcement in orchestrator mode: the orchestrator inspects and judges, executors write only inside the scope of their brief."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:06:01.498Z"
+  by: anvil/0.14.1
+  at: "2026-12-15T03:33:11.876Z"
 sources:
   - id: roles
     resource: "../../../../crates/anvil-hooks/src/roles/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/roles/**
   - crates/anvil-hooks/src/roles.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: 0527e2e6a3fa
+x-anvil-synced-digest: e346b34fd45b13a7
 ---
 
 # Purpose
@@ -47,8 +48,9 @@ Orchestrator mode only works if the roles hold; this module decides, for each to
 - `function` `is_orchestrator_git` - `crates/anvil-hooks/src/roles/orchestrator_cmds.rs:34`
 - `function` `is_orchestrator_gh` - `crates/anvil-hooks/src/roles/orchestrator_cmds.rs:58`
 - `function` `written_paths` - `crates/anvil-hooks/src/roles/writes.rs:15`
-- `function` `clean` - `crates/anvil-hooks/src/roles/writes.rs:29`
-- `function` `is_discard` - `crates/anvil-hooks/src/roles/writes.rs:48`
+- `function` `with_directories` - `crates/anvil-hooks/src/roles/writes.rs:26`
+- `function` `clean` - `crates/anvil-hooks/src/roles/writes.rs:40`
+- `function` `is_discard` - `crates/anvil-hooks/src/roles/writes.rs:59`
 <!-- anvil:outline:end -->
 
 # Invariants

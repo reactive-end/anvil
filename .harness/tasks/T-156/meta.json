@@ -1,0 +1,6 @@
+{
+  "task_id": "T-156",
+  "created_by": "reactive-end",
+  "request": "Commit intent check: a commit that removes files its message does not account for is stopped",
+  "created_at": "2026-12-15T03:19:03.267074100Z"
+}

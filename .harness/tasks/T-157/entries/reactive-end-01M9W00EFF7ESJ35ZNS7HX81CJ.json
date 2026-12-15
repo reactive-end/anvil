@@ -1,0 +1,15 @@
+{
+  "entry_id": "01M9W00EFF7ESJ35ZNS7HX81CJ",
+  "task_id": "T-157",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/commit-intent",
+  "summary": "The isolation guard no longer takes patterns, sed/awk/jq scripts, their option values, or DOS switches for paths, and `rg --files <dir>` keeps its path. New module isolation/operands.rs.",
+  "evidence": "Probe of 30 commands through the real hook: v0.14.1 misjudged 19, the fix none; cargo test --workspace: 1304 passed, 0 failed",
+  "files_touched": [
+    ".harness/docs/anvil-hooks/isolation/overview.md",
+    "crates/anvil-hooks/src/isolation.rs",
+    "crates/anvil-hooks/src/isolation/operands.rs"
+  ],
+  "timestamp": "2026-12-15T04:40:10.516505200Z"
+}

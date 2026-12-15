@@ -79,7 +79,7 @@ pub(super) fn sync_local_files(
     let untracked = untrack(repo_root, &paths);
     if untracked > 0 {
         report.notes.push(format!(
-            "stopped tracking {untracked} Anvil-generated file(s) in git (kept on disk, listed in .gitignore): commit this change once; each clone's `anvil sync` or session start writes its own."
+            "stopped tracking {untracked} Anvil-generated file(s) in git (kept on disk, listed in .gitignore): commit this change once, saying so (`chore: stop tracking {untracked} Anvil-generated files`); each clone's `anvil sync` or session start writes its own."
         ));
     }
     Ok(())

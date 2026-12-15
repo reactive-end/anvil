@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9VZH0XT06MGNZNAV13ESQEG",
+  "task_id": "T-157",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/commit-intent",
+  "summary": "`sed -n '/^# A/,/^# B/p' file` is refused as outside the project: the guard reads the script as an absolute path. Searchers already skip their pattern operand; sed and awk need the same, with `-e`/`-f` (and sed's `--expression`) giving the script instead.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-hooks --lib isolation",
+  "timestamp": "2026-12-15T04:31:45.120762100Z"
+}

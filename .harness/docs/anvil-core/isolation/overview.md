@@ -4,13 +4,13 @@ title: isolation
 description: "The project boundary: which paths outside the repository an agent may still reach, for the isolation guard and the global memory filter."
 status: draft
 generated:
-  by: anvil/0.14.0
-  at: "2026-12-14T15:05:24.809Z"
+  by: anvil/0.14.1
+  at: "2026-12-15T03:33:11.622Z"
 sources:
   - id: isolation.rs
     resource: "../../../../crates/anvil-core/src/isolation.rs"
     title: crates/anvil-core/src/isolation.rs
-    last_modified: "2026-12-14T11:04:43-04:00"
+    last_modified: "2026-12-14T11:13:50-04:00"
   - id: isolation.rs-2
     resource: "../../../../crates/anvil-core/src/config/isolation.rs"
     title: crates/anvil-core/src/config/isolation.rs
@@ -18,7 +18,7 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/isolation.rs
   - crates/anvil-core/src/config/isolation.rs
-x-anvil-synced-commit: 648b01f92863
+x-anvil-synced-commit: 0527e2e6a3fa
 ---
 
 # Purpose
@@ -42,15 +42,15 @@ A session opened in one repository must not read or change other projects, and m
 - `method` `is_default` - `crates/anvil-core/src/config/isolation.rs:41`
 - `class` `Isolation` - `crates/anvil-core/src/isolation.rs:84`
 - `method` `for_repo` - `crates/anvil-core/src/isolation.rs:94`
-- `method` `with_machine` - `crates/anvil-core/src/isolation.rs:102`
-- `method` `root` - `crates/anvil-core/src/isolation.rs:135`
-- `method` `home` - `crates/anvil-core/src/isolation.rs:140`
-- `method` `allows` - `crates/anvil-core/src/isolation.rs:145`
-- `method` `resolve` - `crates/anvil-core/src/isolation.rs:167`
-- `method` `foreign_paths_in` - `crates/anvil-core/src/isolation.rs:173`
-- `function` `claude_project_name` - `crates/anvil-core/src/isolation.rs:195`
-- `function` `resolve` - `crates/anvil-core/src/isolation.rs:226`
-- `function` `normalize` - `crates/anvil-core/src/isolation.rs:247`
+- `method` `with_machine` - `crates/anvil-core/src/isolation.rs:105`
+- `method` `root` - `crates/anvil-core/src/isolation.rs:138`
+- `method` `home` - `crates/anvil-core/src/isolation.rs:143`
+- `method` `allows` - `crates/anvil-core/src/isolation.rs:148`
+- `method` `resolve` - `crates/anvil-core/src/isolation.rs:170`
+- `method` `foreign_paths_in` - `crates/anvil-core/src/isolation.rs:176`
+- `function` `claude_project_name` - `crates/anvil-core/src/isolation.rs:198`
+- `function` `resolve` - `crates/anvil-core/src/isolation.rs:229`
+- `function` `normalize` - `crates/anvil-core/src/isolation.rs:250`
 <!-- anvil:outline:end -->
 
 # Invariants

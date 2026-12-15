@@ -1,6 +1,7 @@
 //! `anvil check`: diff-classified Tier 0 / Tier 1 / Tier 2 verification.
 
 mod api_tier;
+pub mod commit_msg;
 mod docs;
 mod tier1;
 mod tier2;

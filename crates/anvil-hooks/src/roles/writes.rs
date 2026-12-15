@@ -13,16 +13,27 @@ use super::cmdlets::powershell_writes;
 /// resolved. Operands that hold an unexpanded variable, or follow a `cd` to an unknown directory,
 /// cannot be checked statically and are left out.
 pub fn written_paths(cmd: &str) -> Vec<String> {
-    let mut dirs = WorkingDirs::default();
+    let invocations = expand(cmd).invocations;
     let mut paths = Vec::new();
-    for inv in &expand(cmd).invocations {
-        let base = dirs.enter(inv.depth);
+    for (inv, base) in with_directories(&invocations) {
         paths.extend(invocation_writes(inv).iter().filter_map(|raw| resolve(base.as_deref(), raw)));
+    }
+    paths
+}
+
+/// Each invocation with the directory it runs in, relative to the session's (empty: the session's
+/// own) or absolute; `None` after a `cd` whose target only the shell knows.
+pub fn with_directories(invocations: &[Invocation]) -> Vec<(&Invocation, Option<String>)> {
+    let mut dirs = WorkingDirs::default();
+    let mut out = Vec::with_capacity(invocations.len());
+    for inv in invocations {
+        let base = dirs.enter(inv.depth);
         if let Some(target) = change_directory(inv) {
             dirs.set(inv.depth, target.and_then(|dir| resolve(base.as_deref(), &dir)));
         }
+        out.push((inv, base));
     }
-    paths
+    out
 }
 
 /// Removes `.` and `..` segments without touching the filesystem.

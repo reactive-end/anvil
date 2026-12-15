@@ -1,0 +1,22 @@
+{
+  "entry_id": "01M9VW5XS20ZH8SNYWANG3EQ6S",
+  "task_id": "T-156",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "feat/commit-intent",
+  "summary": "A commit that removes 20+ files, or stops tracking 5+ that are still on disk without changing a .gitignore, is stopped until its message states how many. Judged by the `commit-msg` git hook (`anvil check --commit-msg`, installed with pre-commit and brought by `anvil sync` where pre-commit exists) and, without that hook, by PreToolUse on the agent's `git commit`. Moves, merges, reverts, cherry-picks and rebases pass. The `docs:`-touches-code idea was left out: the diff classifier cannot tell comments from logic.",
+  "evidence": "cargo test --workspace: 1301 passed, 0 failed; commit_intent_e2e 4/4; clippy and fmt clean; anvil eval run 14/14; replaying e9625a0 is refused by both paths in 0.2 s; of 259 commits in this repository's history only e9625a0 removes 20+ files",
+  "files_touched": [
+    ".harness/docs/anvil-core/commit_intent/overview.md",
+    "README.md",
+    "crates/anvil-cli/src/commands/check/commit_msg.rs",
+    "crates/anvil-cli/src/commands/hook/git_install.rs",
+    "crates/anvil-cli/src/commands/sync.rs",
+    "crates/anvil-cli/tests/commit_intent_e2e.rs",
+    "crates/anvil-core/src/commit_intent.rs",
+    "crates/anvil-core/src/commit_intent/tests.rs",
+    "crates/anvil-core/src/config/commit_intent.rs",
+    "crates/anvil-hooks/src/commit_intent.rs"
+  ],
+  "timestamp": "2026-12-15T03:33:15.720026800Z"
+}

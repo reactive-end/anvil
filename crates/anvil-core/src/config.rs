@@ -1,6 +1,7 @@
 //! Schema and persistence for `.harness/config.json`.
 
 pub mod architecture;
+pub mod commit_intent;
 pub mod db;
 pub mod docs;
 pub mod hooks;
@@ -266,6 +267,9 @@ pub struct AnvilConfig {
     /// How strictly the agent is kept inside this repository.
     #[serde(default, skip_serializing_if = "isolation::IsolationConfig::is_default")]
     pub isolation: isolation::IsolationConfig,
+    /// When a commit must say how many files it removes.
+    #[serde(default, skip_serializing_if = "commit_intent::CommitIntentConfig::is_default")]
+    pub commit_intent: commit_intent::CommitIntentConfig,
     /// Which Anvil-generated files (skills, tasks) are committed for the team; none by default.
     #[serde(default, skip_serializing_if = "share::ShareConfig::is_default")]
     pub share: share::ShareConfig,
@@ -317,6 +321,7 @@ impl Default for AnvilConfig {
             search: SearchConfig::default(),
             hooks: hooks::HooksConfig::default(),
             isolation: isolation::IsolationConfig::default(),
+            commit_intent: commit_intent::CommitIntentConfig::default(),
             share: share::ShareConfig::default(),
             docs: DocsConfig::default(),
             prerequisites: PrerequisitesConfig::default(),

@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 155,
-  "updated_at": "2026-12-14T14:43:31.366102200Z",
+  "task_count": 157,
+  "updated_at": "2026-12-15T04:40:10.516505200Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2889,6 +2889,45 @@
       "progress_file": ".harness/tasks/T-155/progress.md",
       "created_at": "2026-12-14T14:35:07.572569Z",
       "updated_at": "2026-12-14T14:43:31.366102200Z"
+    },
+    {
+      "task_id": "T-156",
+      "request": "Commit intent check: a commit that removes files its message does not account for is stopped",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop",
+        "feat/commit-intent"
+      ],
+      "summary": "A commit that removes 20+ files, or stops tracking 5+ that are still on disk without changing a .gitignore, is stopped until its message states how many. Judged by the `commit-msg` git hook (`anvil check --commit-msg`, installed with pre-commit and brought by `anvil sync` where pre-commit exists) and, without that hook, by PreToolUse on the agent's `git commit`. Moves, merges, reverts, cherry-picks and rebases pass. The `docs:`-touches-code idea was left out: the diff classif...",
+      "evidence": "cargo test --workspace: 1301 passed, 0 failed; commit_intent_e2e 4/4; clippy and fmt clean; anvil eval run 14/14; replaying e9625a0 is refused by both paths in 0.2 s; of 259 commits in this repository's history only e9625a0 removes 20+ files",
+      "entry_count": 4,
+      "files_count": 14,
+      "progress_file": ".harness/tasks/T-156/progress.md",
+      "created_at": "2026-12-15T03:19:03.267074100Z",
+      "updated_at": "2026-12-15T03:33:15.720026800Z"
+    },
+    {
+      "task_id": "T-157",
+      "request": "Isolation: the script of sed and awk is not a path",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "feat/commit-intent"
+      ],
+      "summary": "The isolation guard no longer takes patterns, sed/awk/jq scripts, their option values, or DOS switches for paths, and `rg --files <dir>` keeps its path. New module isolation/operands.rs.",
+      "evidence": "Probe of 30 commands through the real hook: v0.14.1 misjudged 19, the fix none; cargo test --workspace: 1304 passed, 0 failed",
+      "entry_count": 4,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-157/progress.md",
+      "created_at": "2026-12-15T04:31:40.323072400Z",
+      "updated_at": "2026-12-15T04:40:10.516505200Z"
     }
   ]
 }

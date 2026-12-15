@@ -1,5 +1,10 @@
 # Bundle history
 
+## 2026-12-15
+
+* **Update**: Refreshed [anvil-cli/commands](commands/overview.md).
+* **Update**: Refreshed [anvil-cli/cli](cli/overview.md).
+
 ## 2026-12-14
 
 * **Update**: Refreshed [anvil-cli/commands](commands/overview.md).

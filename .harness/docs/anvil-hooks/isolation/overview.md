@@ -4,16 +4,21 @@ title: isolation
 description: "PreToolUse isolation guard: a tool call whose path leaves the repository asks the user, or is refused with safe mode off."
 status: draft
 generated:
-  by: anvil/0.14.0
-  at: "2026-12-14T14:20:35.584Z"
+  by: anvil/0.14.1
+  at: "2026-12-15T04:41:25.459Z"
 sources:
   - id: isolation.rs
     resource: "../../../../crates/anvil-hooks/src/isolation.rs"
     title: crates/anvil-hooks/src/isolation.rs
+    last_modified: "2026-12-14T10:23:04-04:00"
+  - id: isolation
+    resource: "../../../../crates/anvil-hooks/src/isolation/"
+    title: crates/anvil-hooks/src/isolation/**
 x-anvil-paths:
   - crates/anvil-hooks/src/isolation.rs
-x-anvil-synced-commit: 9be4b643509a
-x-anvil-synced-digest: 5f941a140d2b67c8
+  - crates/anvil-hooks/src/isolation/**
+x-anvil-synced-commit: 0527e2e6a3fa
+x-anvil-synced-digest: de3cc99b84d41b21
 ---
 
 # Purpose
@@ -30,13 +35,15 @@ Asked to build a login, an agent may go looking in a sibling project for one to 
 # Public interface
 
 <!-- anvil:outline:start -->
-- `function` `check_isolation` - `crates/anvil-hooks/src/isolation.rs:135`
+- `function` `check_isolation` - `crates/anvil-hooks/src/isolation.rs:137`
+- `function` `takes_pattern` - `crates/anvil-hooks/src/isolation/operands.rs:43`
+- `function` `operands` - `crates/anvil-hooks/src/isolation/operands.rs:48`
 <!-- anvil:outline:end -->
 
 # Invariants
 
 - Commands and operands the guard cannot resolve (variables, piped file lists) pass, as in the other guards.
-- Searchers' first operand is their pattern, not a path, unless the pattern comes with `-e`, `-f`, or `-Pattern`.
+- `operands` decides which words are paths. The first operand of a searcher, `sed`, `awk`, or `jq` is its pattern or script, unless an option gives it (`-e`, `-f`, `-Pattern`, `findstr /c:`, or `rg --files`, which has none). Values of their other options (`-A 3`, `-F :`, `--arg a b`) and DOS switches (`/s`, `/MIR`) are not paths either. Getting one wrong refuses ordinary commands, or drops the real path and lets it through.
 - The refusal names the folder and says how the user allows it (`isolation.allow`).
 - The boundary is the session's repository, resolved from the payload's `cwd`, with that repository's `isolation` settings. A hook routes a call on a file to the initialized repository holding the file (umbrella workspaces), so `root` alone would let a read of a sibling project that also runs Anvil through.
 

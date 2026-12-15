@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9VVBY4FKQHX3JSS4ADN7GAK",
+  "task_id": "T-156",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "e9625a0 said `test(isolation)` and dropped 655 files from the index that were still on disk; `anvil check --staged` passed it because the pre-commit hook never sees the message. Plan: a `commit-msg` git hook (installed with the pre-commit one by init, sync and install-git) runs `anvil check --commit-msg <file>`, which compares the staged effect with the message. Unexplained mass deletions, and files untracked but still on disk, stop the commit until the message states how many files it removes (language-independent). Merges, reverts, cherry-picks and rebases pass.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-core --lib commit_intent && cargo test -p anvil-cli --test commit_intent_e2e",
+  "timestamp": "2026-12-15T03:19:04.116474900Z"
+}

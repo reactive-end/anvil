@@ -146,10 +146,23 @@ pub fn dispatch(cli: Cli) -> Result<()> {
 
 /// `anvil check`, kept out of [`dispatch`] for its many flags.
 fn run_check(root: &Path, command: Command) -> Result<()> {
-    let Command::Check { full, tier, no_tests, no_cache, staged, sonar, no_sonar, scope } = command
+    let Command::Check {
+        full,
+        tier,
+        no_tests,
+        no_cache,
+        staged,
+        sonar,
+        no_sonar,
+        scope,
+        commit_msg,
+    } = command
     else {
         return Ok(());
     };
+    if let Some(message_file) = commit_msg {
+        return check::commit_msg::execute(root, &message_file);
+    }
     let tier_override = tier;
     let opts =
         check::CheckOptions { full, tier_override, no_tests, no_cache, staged, sonar, no_sonar };
