@@ -131,6 +131,15 @@ pub fn expand_posix(cmd: &str) -> Expansion {
     expand_top(cmd, parse_posix(cmd), Dialect::Any)
 }
 
+/// [`expand`] for the shell the tool named `tool` runs its commands in.
+pub fn expand_for_tool(tool: &str, cmd: &str) -> Expansion {
+    match tool {
+        "Bash" => expand_posix(cmd),
+        "PowerShell" => expand_powershell(cmd),
+        _ => expand(cmd),
+    }
+}
+
 /// [`expand`] for a command line PowerShell runs (Claude Code's `PowerShell` tool).
 pub fn expand_powershell(cmd: &str) -> Expansion {
     let mut out = expand_top(cmd, parse(cmd), Dialect::PowerShell);

@@ -3,6 +3,8 @@
 //! whose path falls outside the project boundary ([`anvil_core::isolation`]) asks the user, or is
 //! refused while safe mode is off (Anvil then never asks) or `isolation.mode` is `deny`.
 
+mod operands;
+
 use std::path::{Path, PathBuf};
 
 use anvil_adapters::contract::{HookOutcome, NormalizedHookInput};
@@ -12,11 +14,13 @@ use anvil_core::isolation::Isolation;
 use anvil_core::safe_mode;
 use serde_json::Value;
 
+use operands::{operands, takes_pattern};
+
 use crate::payload::{
-    extract_command_field, is_within_root, paths_equal, resolve_hook_root, strip_tool_namespace,
+    extract_command_field, paths_equal, resolve_hook_root, strip_tool_namespace, working_dir,
 };
 use crate::shell::command_name;
-use crate::shell::expand::{Expansion, Invocation, expand, expand_posix, expand_powershell};
+use crate::shell::expand::{Expansion, Invocation, expand_for_tool};
 
 /// File tools of Claude Code and Antigravity that take a path.
 const FILE_TOOLS: &[&str] = &[
@@ -68,7 +72,6 @@ const PATH_COMMANDS: &[&str] = &[
     "more",
     "bat",
     "wc",
-    "jq",
     "nl",
     "od",
     "xxd",
@@ -77,8 +80,6 @@ const PATH_COMMANDS: &[&str] = &[
     "stat",
     "diff",
     "cmp",
-    "sed",
-    "awk",
     "ls",
     "dir",
     "gci",
@@ -127,11 +128,6 @@ const PATH_COMMANDS: &[&str] = &[
     "pwsh",
     "powershell",
 ];
-/// Searchers whose first operand is the pattern, not a path.
-const PATTERN_FIRST: &[&str] =
-    &["grep", "rg", "egrep", "fgrep", "ag", "ack", "tgrep", "findstr", "select-string", "sls"];
-/// Options whose value is the pattern (the operands are then all paths).
-const PATTERN_OPTIONS: &[&str] = &["-e", "--regexp", "-f", "--file", "-pattern"];
 
 /// Asks, refuses, or lets the call through (`None`) by where its paths lead.
 ///
@@ -185,16 +181,6 @@ fn decide(
     })
 }
 
-/// The hook's working directory when it lies inside the repository, else the repository root.
-fn working_dir(root: &Path, input: &NormalizedHookInput) -> PathBuf {
-    input
-        .cwd
-        .as_deref()
-        .map(PathBuf::from)
-        .filter(|cwd| is_within_root(root, cwd))
-        .unwrap_or_else(|| root.to_path_buf())
-}
-
 /// Raw path operands of the call: tool path fields, or the operands of path-taking shell programs.
 fn candidate_paths(input: &NormalizedHookInput) -> Vec<String> {
     let name = input.tool_name.as_deref().unwrap_or_default();
@@ -212,16 +198,8 @@ fn candidate_paths(input: &NormalizedHookInput) -> Vec<String> {
         return path_fields(tool_input);
     }
     match extract_command_field(tool_input) {
-        Some((_, cmd)) => shell_paths(&expansion(bare, cmd)),
+        Some((_, cmd)) => shell_paths(&expand_for_tool(bare, cmd)),
         None => Vec::new(),
-    }
-}
-
-fn expansion(tool: &str, cmd: &str) -> Expansion {
-    match tool {
-        "Bash" => expand_posix(cmd),
-        "PowerShell" => expand_powershell(cmd),
-        _ => expand(cmd),
     }
 }
 
@@ -253,7 +231,7 @@ fn shell_paths(expansion: &Expansion) -> Vec<String> {
         let name = command_name(&inv.name);
         if name == "git" {
             out.extend(git_dirs(inv));
-        } else if PATH_COMMANDS.contains(&name.as_str()) || PATTERN_FIRST.contains(&name.as_str()) {
+        } else if PATH_COMMANDS.contains(&name.as_str()) || takes_pattern(&name) {
             out.extend(operands(&name, inv).into_iter().filter(|arg| looks_like_path(arg)));
         }
     }
@@ -263,17 +241,6 @@ fn shell_paths(expansion: &Expansion) -> Vec<String> {
 /// The folders `git -C <dir>` works in.
 fn git_dirs(inv: &Invocation) -> Vec<String> {
     inv.args.windows(2).filter(|w| w[0] == "-C").map(|w| w[1].clone()).collect()
-}
-
-/// Non-option arguments, without a searcher's pattern.
-fn operands(name: &str, inv: &Invocation) -> Vec<String> {
-    let mut words: Vec<String> = inv.args.iter().filter(|a| !a.starts_with('-')).cloned().collect();
-    let pattern_in_option =
-        inv.args.iter().any(|a| PATTERN_OPTIONS.contains(&a.to_ascii_lowercase().as_str()));
-    if PATTERN_FIRST.contains(&name) && !pattern_in_option && !words.is_empty() {
-        words.remove(0);
-    }
-    words
 }
 
 /// Text that names a file or folder rather than a word, flag value, or URL.
@@ -339,6 +306,9 @@ mod tests {
             call(&root, "Bash", json!({ "command": "grep -rn login ../billing/src" })),
             call(&root, "Bash", json!({ "command": "ls .. && cd ../billing && cat src/login.ts" })),
             call(&root, "Bash", json!({ "command": "git -C ../billing log --oneline" })),
+            call(&root, "Bash", json!({ "command": "sed -n '/a/p' ../billing/src/login.ts" })),
+            call(&root, "Bash", json!({ "command": "jq . ../billing/package.json" })),
+            call(&root, "Bash", json!({ "command": "rg --files ../billing" })),
             call(
                 &root,
                 "PowerShell",
@@ -361,6 +331,11 @@ mod tests {
             call(&root, "Bash", json!({ "command": "curl -s https://example.com/a/b" })),
             call(&root, "Bash", json!({ "command": "cat \"$HOME/notes.txt\"" })),
             call(&root, "Bash", json!({ "command": "npm run build" })),
+            call(&root, "Bash", json!({ "command": "sed -n '/^# A/,/^# B/p' notes.md" })),
+            call(&root, "Bash", json!({ "command": "awk -F : '/root/{n++} END{print n}' x" })),
+            call(&root, "Bash", json!({ "command": "grep -rn -A 3 '/api' src" })),
+            call(&root, "PowerShell", json!({ "command": "findstr /s /i login *.ts" })),
+            call(&root, "PowerShell", json!({ "command": "cmd /c \"dir /s /b src\"" })),
             call(&root, "mcp__github__get_file_contents", json!({ "path": "/docs/x.md" })),
         ] {
             assert!(outside(&root, &input).is_empty(), "{input:?}: {:?}", outside(&root, &input));

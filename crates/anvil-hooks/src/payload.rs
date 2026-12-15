@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use anvil_adapters::contract::NormalizedHookInput;
 use anvil_core::fs_util::relativize_path;
 use anvil_core::git;
 use anvil_graph::model::CodeGraph;
@@ -42,6 +43,16 @@ pub fn resolve_hook_targets(
 
 fn find_existing_ancestor(path: &Path) -> Option<&Path> {
     path.ancestors().find(|p| p.is_dir())
+}
+
+/// The hook's working directory when it lies inside the repository, else the repository root.
+pub fn working_dir(root: &Path, input: &NormalizedHookInput) -> PathBuf {
+    input
+        .cwd
+        .as_deref()
+        .map(PathBuf::from)
+        .filter(|cwd| is_within_root(root, cwd))
+        .unwrap_or_else(|| root.to_path_buf())
 }
 
 /// Resolves the effective repository root from a hook's `cwd` field, supporting non-git umbrella
