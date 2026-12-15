@@ -30,9 +30,9 @@ pub use active::{
 pub use builder::{build_root_tasks_json, consolidate_repo_tasks, read_single_task};
 pub use curate::{
     TaskTarget, clear_skipped_active_task, clear_untracked_edits,
-    is_conversational_or_trivial_prompt, load_untracked_edits, record_curated_task,
-    record_curated_task_in_group, record_curated_task_with_id, record_session_edit,
-    record_task_skip, untracked_edits_path, validate_curated_task_title,
+    is_conversational_or_trivial_prompt, load_first_untracked_edit_at, load_untracked_edits,
+    record_curated_task, record_curated_task_in_group, record_curated_task_with_id,
+    record_session_edit, record_task_skip, untracked_edits_path, validate_curated_task_title,
 };
 pub use files::{collect_task_files, is_git_ignored, is_project_file, without_ignored};
 pub use identity::{resolve_author, resolve_author_fast};

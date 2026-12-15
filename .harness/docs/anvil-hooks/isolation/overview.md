@@ -4,21 +4,21 @@ title: isolation
 description: "PreToolUse isolation guard: a tool call whose path leaves the repository asks the user, or is refused with safe mode off."
 status: draft
 generated:
-  by: anvil/0.14.1
-  at: "2026-12-15T04:41:25.459Z"
+  by: anvil/0.14.2
+  at: "2026-12-15T13:51:45.707Z"
 sources:
   - id: isolation.rs
     resource: "../../../../crates/anvil-hooks/src/isolation.rs"
     title: crates/anvil-hooks/src/isolation.rs
-    last_modified: "2026-12-14T10:23:04-04:00"
+    last_modified: "2026-12-15T00:41:29-04:00"
   - id: isolation
     resource: "../../../../crates/anvil-hooks/src/isolation/"
     title: crates/anvil-hooks/src/isolation/**
+    last_modified: "2026-12-15T00:41:29-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/isolation.rs
   - crates/anvil-hooks/src/isolation/**
-x-anvil-synced-commit: 0527e2e6a3fa
-x-anvil-synced-digest: de3cc99b84d41b21
+x-anvil-synced-commit: 0dea5e6a86b8
 ---
 
 # Purpose

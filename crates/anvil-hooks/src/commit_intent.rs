@@ -64,6 +64,19 @@ pub fn check_commit_intent(
     unexplained(&removal, &message, &config.commit_intent).map(HookOutcome::deny)
 }
 
+/// `true` when the tool call ran `git commit`.
+pub fn runs_commit(input: &NormalizedHookInput) -> bool {
+    let Some((_, cmd)) = extract_command_field(input.tool_input.as_ref()) else {
+        return false;
+    };
+    let tool = strip_tool_namespace(input.tool_name.as_deref()).unwrap_or_default();
+    cmd.contains("commit")
+        && expand_for_tool(tool, cmd).invocations.iter().any(|inv| {
+            inv.name == "git"
+                && split_git_subcommand(&inv.args).is_some_and(|(sub, _)| sub == "commit")
+        })
+}
+
 /// The first commit of a command line.
 struct Commit {
     repo: PathBuf,

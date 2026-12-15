@@ -13,12 +13,13 @@ use anvil_tasks::{
     ImportedFeatureList, ProgressUpdate, TaskStatus, TaskTarget, activate_task_from_meta,
     begin_existing_task, build_resume_brief, build_root_tasks_json, collect_task_files,
     consolidate_repo_tasks, export_feature_list, import_feature_list_in_group, list_task_groups,
-    migrate_legacy_task_ids, parse_feature_list_json, read_single_task,
-    record_active_command_outcome, record_curated_task_in_group, record_task_progress,
-    record_task_skip, resolve_author, resolve_merge, sanitize_group_name, start_task_in_group,
-    task_progress_rel_path, validate_curated_task_title, write_task_plan,
+    load_first_untracked_edit_at, migrate_legacy_task_ids, parse_feature_list_json,
+    read_single_task, record_active_command_outcome, record_curated_task_in_group,
+    record_task_progress, record_task_skip, resolve_author, resolve_merge, sanitize_group_name,
+    start_task_in_group, task_progress_rel_path, validate_curated_task_title, write_task_plan,
 };
 use anyhow::{Context, Result, bail};
+use chrono::{DateTime, Utc};
 
 use crate::cli::subcmds::TasksSubcmd;
 use crate::commands::ExitCodeError;
@@ -175,6 +176,8 @@ fn cmd_record(
     target: TaskTarget<'_>,
     files: &[String],
 ) -> Result<()> {
+    // Recording the task forgets the edits it covers, and with them when the work began.
+    let since = load_first_untracked_edit_at(root);
     let (meta, entry) = record_curated_task_in_group(root, title, summary, status, files, target)?;
     println!(
         "recorded task {} [{}] \"{}\" files={}",
@@ -183,7 +186,18 @@ fn cmd_record(
         meta.request,
         entry.files_touched.len()
     );
+    if entry.status == TaskStatus::Done {
+        print_docs_steps(root, &entry.files_touched, since);
+    }
     Ok(())
+}
+
+/// Prints the docs work finished work on `files` left, one step per line.
+fn print_docs_steps(root: &Path, files: &[String], since: Option<DateTime<Utc>>) {
+    let config = AnvilConfig::load_or_default(root).unwrap_or_default();
+    for line in anvil_docs::followup::for_task(root, &config, files, since).instructions() {
+        println!("{line}");
+    }
 }
 
 fn cmd_migrate_ids(root: &Path) -> Result<()> {
@@ -234,16 +248,7 @@ fn cmd_append(
         println!(
             "memory-hint: if this task settled a decision, a non-obvious root cause, or a constraint, save it with `anvil mem save` (or MCP `mem_save`) with --topic-key and --files."
         );
-        let config = AnvilConfig::load_or_default(root).unwrap_or_default();
-        let docs = anvil_docs::followup::for_task(
-            root,
-            &config,
-            &task.files_touched,
-            Some(task.created_at),
-        );
-        for line in docs.instructions() {
-            println!("{line}");
-        }
+        print_docs_steps(root, &task.files_touched, Some(task.created_at));
     }
     Ok(())
 }

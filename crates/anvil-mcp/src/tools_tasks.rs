@@ -7,10 +7,12 @@ use anvil_docs::followup;
 use anvil_tasks::{
     ProgressUpdate, TaskStatus, TaskTarget, activate_task_from_meta, begin_existing_task,
     build_resume_brief, clear_untracked_edits, collect_task_files, consolidate_repo_tasks,
-    read_single_task, record_curated_task_in_group, record_task_progress, record_task_skip,
-    resolve_author_fast, start_task_in_group, task_progress_rel_path, validate_curated_task_title,
+    load_first_untracked_edit_at, read_single_task, record_curated_task_in_group,
+    record_task_progress, record_task_skip, resolve_author_fast, start_task_in_group,
+    task_progress_rel_path, validate_curated_task_title,
 };
 use anyhow::{Result, bail};
+use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 
 use crate::{McpServer, task_memory};
@@ -157,6 +159,8 @@ fn handle_task_record(root: &Path, args: &Value) -> Result<Value> {
     let group = opt_str(args, "group");
     let explicit_id = opt_str(args, "task_id");
     let explicit_files = opt_string_vec(args, "files");
+    // Recording the task forgets the edits it covers, and with them when the work began.
+    let since = load_first_untracked_edit_at(root);
     let (meta, entry) = record_curated_task_in_group(
         root,
         title,
@@ -178,6 +182,7 @@ fn handle_task_record(root: &Path, args: &Value) -> Result<Value> {
     {
         let author = resolve_author_fast(root).unwrap_or_else(|_| "mcp".to_owned());
         out["memory"] = closed_task_memory(root, &author, &task, summary, None);
+        add_docs_steps(root, &mut out, &entry.files_touched, since);
     }
     Ok(out)
 }
@@ -212,17 +217,23 @@ fn handle_task_done(root: &Path, args: &Value) -> Result<Value> {
         "files_touched": task.files_touched,
         "memory": memory,
     });
+    add_docs_steps(root, &mut result, &task.files_touched, Some(task.created_at));
+    Ok(result)
+}
+
+/// Adds the docs work finished work on `files` left, when there is some, as `docs`.
+fn add_docs_steps(root: &Path, result: &mut Value, files: &[String], since: Option<DateTime<Utc>>) {
     let config = AnvilConfig::load_or_default(root).unwrap_or_default();
-    let docs = followup::for_task(root, &config, &task.files_touched, Some(task.created_at));
+    let docs = followup::for_task(root, &config, files, since);
     if !docs.is_empty() {
         result["docs"] = json!({
             "refresh": docs.refresh,
+            "fill": docs.fill,
             "create": docs.create,
             "no_bundle": docs.no_bundle,
             "next_steps": docs.instructions(),
         });
     }
-    Ok(result)
 }
 
 fn handle_task_skip(root: &Path, args: &Value) -> Result<Value> {

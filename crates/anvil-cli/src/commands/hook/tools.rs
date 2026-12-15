@@ -132,6 +132,9 @@ pub(super) fn handle_post_tool_use(
     config: &AnvilConfig,
     input: &NormalizedHookInput,
 ) -> HookOutcome {
+    if anvil_hooks::commit_intent::runs_commit(input) {
+        note_commit(root, config, input);
+    }
     if !root.join(".harness").is_dir() {
         return HookOutcome::allow();
     }
@@ -186,6 +189,16 @@ pub(super) fn handle_post_tool_use(
     let mut outcome = HookOutcome::with_messages(messages);
     outcome.updated_tool_output = shortened_shell_output(root, config, input);
     outcome
+}
+
+/// The commit may belong to a subrepo (`cd api && git commit`): each one keeps its own window, and
+/// looks up which commits are its own.
+fn note_commit(root: &Path, config: &AnvilConfig, input: &NormalizedHookInput) {
+    let session = input.session_id.as_deref();
+    docs_gate::note_commit(root, session);
+    for rel in collect_subrepo_stop_paths(root, config) {
+        docs_gate::note_commit(&root.join(rel), session);
+    }
 }
 
 /// Most files one call recalls memories for, so a wide outline does not flood the context.

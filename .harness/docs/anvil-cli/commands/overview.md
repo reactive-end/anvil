@@ -4,22 +4,22 @@ title: commands
 description: "One module per `anvil` subcommand plus the hook entry points: thin wiring from parsed arguments to the domain crates."
 status: draft
 generated:
-  by: anvil/0.14.1
-  at: "2026-12-15T03:31:50.873Z"
+  by: anvil/0.14.2
+  at: "2026-12-15T14:16:06.498Z"
 sources:
   - id: commands
     resource: "../../../../crates/anvil-cli/src/commands/"
     title: crates/anvil-cli/src/commands/**
-    last_modified: "2026-12-14T10:45:28-04:00"
+    last_modified: "2026-12-15T00:41:45-04:00"
   - id: commands.rs
     resource: "../../../../crates/anvil-cli/src/commands.rs"
     title: crates/anvil-cli/src/commands.rs
-    last_modified: "2026-12-12T19:02:30-04:00"
+    last_modified: "2026-12-15T00:41:45-04:00"
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: 0527e2e6a3fa
-x-anvil-synced-digest: ac76a5924c60cb3f
+x-anvil-synced-commit: 0dea5e6a86b8
+x-anvil-synced-digest: 8352d51cc044a02e
 ---
 
 # Purpose
@@ -40,7 +40,8 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `hook/session`: `SessionStart` first writes the local skills a clone lacks (`anvil_adapters::sync::restore_local_skills`), then reports drift. Every `SessionStart` puts the repository's pins back in front of the agent; after a compaction it also restates safe mode, orchestrator mode and the working rules.
 - `doctor`: also warns when Claude Code is in use on the machine (`anvil_adapters::host`) but the repository's adapters leave it out, with the `anvil sync --adapter all` fix; `init` and `sync` print the adapter auto-detection chose and why, and the same warning.
 - `hook/search_guard`: the graph -> docs -> code order per subject: a code search for words the agent (main thread or subagent) has not looked up this turn is answered once with the cascade's graph and docs hits; searches of files it names and sentence-like text pass.
-- `tasks done` prints the docs steps `anvil_docs::followup` finds for the task's files (`Docs:` lines), as the MCP `task_done` returns them.
+- `tasks done` and `tasks record` print the docs steps `anvil_docs::followup` finds for the task's files (`Docs:` lines), as the MCP `task_done` and `task_record` return them.
+- `hook/docs_gate`: the `Stop` gate for undocumented work. Each session has a window (`.harness/.state/sessions/<session>.docs.json`): when its unsettled work began, whether it ran `git commit` since, what it was already asked to document, and the line fingerprints of the files it documented. `Stop` judges the session's files written during the window, dirty or in the user's own commits of it (a turn that only commits earlier work asks for nothing), and holds for what `followup::for_turn` finds and was not asked yet. It is the only gate that also runs on a continued `Stop`, because each question is recorded before it is asked: no record, no hold, so it cannot loop. An open or just blocked task keeps the window open; a `Stop` that passes closes it.
 - `doctor/security`: `anvil doctor --security`, the ten agent security mechanisms from Claude Code's settings and Anvil's, then the guard's attack probes; a probe the guard misses exits 1.
 - `eval`: `anvil eval run`, built-in hook cases in both directions on a fresh scratch repository, the project's `.harness/evals/*.json` cases, and the injected-context footprint against `.harness/evals/baseline.json`.
 - `loops`: `anvil loop init|run|stop|status|list`, an agent run again and again toward a goal until `done_when` (and the verifier) pass, halting on budgets, repeated identical failures, iterations that change nothing, a failing agent or the kill switch, with a trace and report under `.harness/.state/loops/<name>/`.
@@ -98,8 +99,8 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `method` `silent` - `crates/anvil-cli/src/commands.rs:65`
 - `method` `with_message` - `crates/anvil-cli/src/commands.rs:69`
 - `function` `dispatch` - `crates/anvil-cli/src/commands.rs:86`
-- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:160`
-- `function` `print_switch` - `crates/anvil-cli/src/commands.rs:177`
+- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:173`
+- `function` `print_switch` - `crates/anvil-cli/src/commands.rs:190`
 - `function` `execute` - `crates/anvil-cli/src/commands/agy.rs:20`
 - `typealias` `Snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:13`
 - `function` `snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:16`
@@ -109,7 +110,7 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `class` `AgyFamily` - `crates/anvil-cli/src/commands/agy/models.rs:30`
 - `method` `executor_value` - `crates/anvil-cli/src/commands/agy/models.rs:38`
 - `function` `available_models` - `crates/anvil-cli/src/commands/agy/models.rs:51`
-- ... and 337 more exported symbols
+- ... and 346 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

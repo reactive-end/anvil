@@ -1,6 +1,7 @@
 //! User-facing `Stop` texts in the user's language.
 
 use anvil_core::locale::Lang;
+use anvil_docs::followup::DocsFollowup;
 
 /// How far the pending change reaches.
 pub fn impact(lang: Lang, files: usize, tests: usize) -> String {
@@ -71,6 +72,70 @@ pub fn curation_prompt(lang: Lang, file_count: usize, last: Option<(&str, &str)>
             )
         }
     }
+}
+
+/// Large changes nobody documented, in `subrepo` when given.
+pub fn docs_missing(lang: Lang, subrepo: Option<&str>, missing: &DocsFollowup) -> String {
+    let place = subrepo.map(|sub| format!(" (`{sub}`)")).unwrap_or_default();
+    let mut text = match lang {
+        Lang::En => {
+            format!("This work is not documented yet{place}. Write it now, before finishing:")
+        }
+        Lang::Es => {
+            format!(
+                "Este trabajo aún no está documentado{place}. Documéntalo ahora, antes de terminar:"
+            )
+        }
+    };
+    let mut item = |line: String| {
+        text.push_str("\n- ");
+        text.push_str(&line);
+    };
+    if missing.no_bundle {
+        item(match lang {
+            Lang::En if missing.create.is_empty() => "The repository has no living docs: run `anvil docs init` and `anvil docs scaffold`, then write the concepts of the modules you changed.".to_owned(),
+            Lang::En => "The repository has no living docs: run `anvil docs init` first.".to_owned(),
+            Lang::Es if missing.create.is_empty() => "El repositorio no tiene documentación viva: ejecuta `anvil docs init` y `anvil docs scaffold`, y escribe los conceptos de los módulos que cambiaste.".to_owned(),
+            Lang::Es => "El repositorio no tiene documentación viva: ejecuta primero `anvil docs init`.".to_owned(),
+        });
+    }
+    for module in &missing.create {
+        let (name, lines, key) = (&module.module, module.changed_lines, module.key());
+        let create = module.create_command();
+        item(match lang {
+            Lang::En => format!(
+                "`{name}` ({lines} lines, no document): `{create}`, replace every hint with real text about the code, then `anvil docs refresh {key}`."
+            ),
+            Lang::Es => format!(
+                "`{name}` ({lines} líneas, sin documento): `{create}`, sustituye cada indicación por texto real sobre el código y ejecuta `anvil docs refresh {key}`."
+            ),
+        });
+    }
+    for key in &missing.fill {
+        item(match lang {
+            Lang::En => format!(
+                "`{key}` still has template hints: replace them with real text about the code, then run `anvil docs refresh {key}`."
+            ),
+            Lang::Es => format!(
+                "`{key}` conserva indicaciones de la plantilla: sustitúyelas por texto real sobre el código y ejecuta `anvil docs refresh {key}`."
+            ),
+        });
+    }
+    for key in &missing.refresh {
+        item(match lang {
+            Lang::En => format!(
+                "`{key}` documents code that changed a lot: correct its text, then run `anvil docs refresh {key}`."
+            ),
+            Lang::Es => format!(
+                "`{key}` documenta código que cambió mucho: corrige su texto y ejecuta `anvil docs refresh {key}`."
+            ),
+        });
+    }
+    text.push_str(lang.pick(
+        "\nIf one of these does not deserve a document, say why in your reply and finish; it is asked once.",
+        "\nSi algo de esto no merece documento, di por qué en tu respuesta y termina; solo se pide una vez.",
+    ));
+    text
 }
 
 #[cfg(test)]
