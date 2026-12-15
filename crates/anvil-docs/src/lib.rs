@@ -5,6 +5,7 @@
 //! documentation that drifted from the code it describes, searches it, and writes the generated parts.
 
 pub mod bundle;
+pub mod changes;
 pub mod concept;
 pub mod create;
 pub mod drift;

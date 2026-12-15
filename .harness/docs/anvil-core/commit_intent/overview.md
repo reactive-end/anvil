@@ -4,28 +4,33 @@ title: commit_intent
 description: "Compares the files a commit removes with what its message says, in the `commit-msg` git hook and before an agent's `git commit`."
 status: draft
 generated:
-  by: anvil/0.14.1
-  at: "2026-12-15T03:31:49.915Z"
+  by: anvil/0.14.2
+  at: "2026-12-15T13:51:45.213Z"
 sources:
   - id: commit_intent.rs
     resource: "../../../../crates/anvil-core/src/commit_intent.rs"
     title: crates/anvil-core/src/commit_intent.rs
+    last_modified: "2026-12-15T00:41:45-04:00"
   - id: commit_intent
     resource: "../../../../crates/anvil-core/src/commit_intent/"
     title: crates/anvil-core/src/commit_intent/**
+    last_modified: "2026-12-15T00:41:45-04:00"
   - id: commit_intent.rs-2
     resource: "../../../../crates/anvil-core/src/config/commit_intent.rs"
     title: crates/anvil-core/src/config/commit_intent.rs
+    last_modified: "2026-12-15T00:41:45-04:00"
   - id: commit_intent.rs-3
     resource: "../../../../crates/anvil-hooks/src/commit_intent.rs"
     title: crates/anvil-hooks/src/commit_intent.rs
+    last_modified: "2026-12-15T00:41:45-04:00"
   - id: commit_msg.rs
     resource: "../../../../crates/anvil-cli/src/commands/check/commit_msg.rs"
     title: crates/anvil-cli/src/commands/check/commit_msg.rs
+    last_modified: "2026-12-15T00:41:45-04:00"
   - id: git_install.rs
     resource: "../../../../crates/anvil-cli/src/commands/hook/git_install.rs"
     title: crates/anvil-cli/src/commands/hook/git_install.rs
-    last_modified: "2026-11-26T09:03:34-04:00"
+    last_modified: "2026-12-15T00:41:45-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/commit_intent.rs
   - crates/anvil-core/src/commit_intent/**
@@ -33,8 +38,8 @@ x-anvil-paths:
   - crates/anvil-hooks/src/commit_intent.rs
   - crates/anvil-cli/src/commands/check/commit_msg.rs
   - crates/anvil-cli/src/commands/hook/git_install.rs
-x-anvil-synced-commit: 0527e2e6a3fa
-x-anvil-synced-digest: 0d1ea8fd9aa00410
+x-anvil-synced-commit: 0dea5e6a86b8
+x-anvil-synced-digest: a1ccc6214be23e25
 ---
 
 # Purpose
@@ -44,7 +49,7 @@ Tests and linters judge the code a commit adds, so files it quietly drops go unn
 # Responsibilities
 
 - `anvil_core::commit_intent`: `pending_removal` lists what a commit made now would remove (the staged deletions, plus what the given `Staging` would add), and `unexplained` says why a message does not account for it.
-- `anvil_hooks::commit_intent`: finds the first `git commit` of an agent's shell command (through `cd`, `git -C`, nested shells, and heredoc messages) and refuses it before it runs.
+- `anvil_hooks::commit_intent`: `runs_commit` tells whether a tool call ran `git commit` (the docs gate asks). `check_commit_intent` finds the first `git commit` of an agent's shell command (through `cd`, `git -C`, nested shells, and heredoc messages) and refuses it before it runs.
 - `check/commit_msg`: `anvil check --commit-msg <file>`, what the `commit-msg` git hook runs. Silent when the commit is fine.
 - `hook/git_install`: installs the `pre-commit` and `commit-msg` snippets next to what the user wrote. `refresh_git_hooks` (run by `anvil sync`) adds missing ones only where `pre-commit` is already Anvil's, since git hooks are opt-in.
 - Not responsible for the kind of change: a `docs:` commit that touches code passes, because the diff classifier cannot tell comments from logic.
@@ -52,7 +57,19 @@ Tests and linters judge the code a commit adds, so files it quietly drops go unn
 # Public interface
 
 <!-- anvil:outline:start -->
-- `function` `install_pre_commit_hook` - `crates/anvil-cli/src/commands/hook/git_install.rs:15`
+- `function` `execute` - `crates/anvil-cli/src/commands/check/commit_msg.rs:14`
+- `function` `install_git_hooks` - `crates/anvil-cli/src/commands/hook/git_install.rs:36`
+- `function` `refresh_git_hooks` - `crates/anvil-cli/src/commands/hook/git_install.rs:59`
+- `constant` `COMMIT_MSG_HOOK_START` - `crates/anvil-core/src/commit_intent.rs:19`
+- `class` `Staging` - `crates/anvil-core/src/commit_intent.rs:40`
+- `class` `Removal` - `crates/anvil-core/src/commit_intent.rs:52`
+- `function` `pending_removal` - `crates/anvil-core/src/commit_intent.rs:62`
+- `function` `unexplained` - `crates/anvil-core/src/commit_intent.rs:84`
+- `function` `clean_message` - `crates/anvil-core/src/commit_intent.rs:111`
+- `function` `hook_installed` - `crates/anvil-core/src/commit_intent.rs:120`
+- `class` `CommitIntentConfig` - `crates/anvil-core/src/config/commit_intent.rs:12`
+- `method` `is_default` - `crates/anvil-core/src/config/commit_intent.rs:27`
+- `function` `check_commit_intent` - `crates/anvil-hooks/src/commit_intent.rs:43`
 <!-- anvil:outline:end -->
 
 # Invariants

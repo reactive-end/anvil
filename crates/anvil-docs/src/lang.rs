@@ -84,6 +84,14 @@ pub fn hints(lang: DocsLanguage) -> [&'static str; 5] {
     }
 }
 
+/// `true` when `text` still holds a hint, in any language, where an author should have written.
+pub fn has_hints(text: &str) -> bool {
+    [DocsLanguage::En, DocsLanguage::Es]
+        .into_iter()
+        .flat_map(hints)
+        .any(|hint| text.lines().any(|line| line.trim() == hint))
+}
+
 /// Outline text while no code graph exists.
 pub fn no_graph_hint(lang: DocsLanguage) -> &'static str {
     match lang {

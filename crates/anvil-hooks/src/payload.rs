@@ -121,12 +121,9 @@ pub fn is_continuation_active(raw_json: &str) -> bool {
         .any(|k| val.get(*k).and_then(Value::as_bool) == Some(true))
 }
 
-/// Returns `true` when `Stop` should immediately allow without running blocking gates
-/// (loop guards, Antigravity `TERMINAL_STEP_TYPE`, or non-idle `fullyIdle == false` turns).
-pub fn should_bypass_stop(raw_json: &str) -> bool {
-    if is_continuation_active(raw_json) {
-        return true;
-    }
+/// Returns `true` when the turn has not really ended, so no `Stop` gate applies (Antigravity's
+/// `TERMINAL_STEP_TYPE`, or non-idle `fullyIdle == false` turns).
+pub fn is_unfinished_stop(raw_json: &str) -> bool {
     let Ok(val) = serde_json::from_str::<Value>(raw_json) else {
         return false;
     };

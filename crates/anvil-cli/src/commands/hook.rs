@@ -1,6 +1,7 @@
 //! `anvil hook`: unified Antigravity & Claude Code hook dispatcher.
 
 mod backend_db;
+mod docs_gate;
 mod docs_watch;
 mod gates;
 pub mod git_install;
@@ -53,7 +54,7 @@ use payload::{
     extract_command_field, extract_rel_file, extract_target_file_path, is_circuit_reset_command,
     is_circuit_status_command, is_inspection_command, is_machine_install_command,
     is_mutating_file_tool, is_read_only_tool, is_within_root, resolve_hook_targets,
-    should_bypass_stop, should_wrap_with_anvil_run,
+    should_wrap_with_anvil_run,
 };
 
 mod interrupt;
@@ -214,8 +215,7 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
             handle_post_tool_use(&effective_root, &config, &input)
         }
         HookEvent::Stop => {
-            let bypass = should_bypass_stop(raw_stdin);
-            handle_stop(&effective_root, &config, &input, bypass, adapter)
+            handle_stop(&effective_root, &config, &input, StopCall::of(raw_stdin), adapter)
         }
         HookEvent::PreSkillShellCommand => check_skill_shell(&effective_root, &config, &input),
         HookEvent::Interrupt => record_interrupt(&effective_root, &input),
@@ -340,21 +340,28 @@ fn capture_session_baselines(root: &Path, config: &AnvilConfig, input: &Normaliz
     }
     let session = input.session_id.as_deref();
     session_scope::ensure_baseline(root, session, fresh_prompt);
+    docs_gate::begin(root, session);
     for rel_sub in collect_subrepo_stop_paths(root, config) {
         let sub_dir = root.join(rel_sub);
         if sub_dir.join(".git").exists() {
             session_scope::ensure_baseline(&sub_dir, session, fresh_prompt);
+            docs_gate::begin(&sub_dir, session);
         }
+    }
+}
+
+/// The dirty files this session changed.
+fn session_changes(root: &Path, input: &NormalizedHookInput) -> Vec<String> {
+    let changed = git::changed_files(root, DiffScope::WorkingTree).unwrap_or_default();
+    match session_scope::load_baseline(root, input.session_id.as_deref()) {
+        Some(baseline) => baseline.changed_since(root, changed),
+        None => changed,
     }
 }
 
 /// Returns the dirty files `Stop` must judge, or an empty list when the turn has nothing to gate.
 fn files_to_gate(root: &Path, input: &NormalizedHookInput) -> Vec<String> {
-    let changed = git::changed_files(root, DiffScope::WorkingTree).unwrap_or_default();
-    let scoped = match session_scope::load_baseline(root, input.session_id.as_deref()) {
-        Some(baseline) => baseline.changed_since(root, changed),
-        None => changed,
-    };
+    let scoped = session_changes(root, input);
     if task_auto::should_skip_readonly_stop(root, &scoped) {
         return Vec::new();
     }

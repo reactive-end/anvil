@@ -64,14 +64,22 @@ fn sessions_dir(root: &Path) -> PathBuf {
 }
 
 fn baseline_path(root: &Path, session_id: Option<&str>) -> PathBuf {
+    sessions_dir(root).join(format!("{}.json", session_key(session_id)))
+}
+
+/// Another state file of the session, next to its baseline and pruned with it.
+pub fn session_file(root: &Path, session_id: Option<&str>, kind: &str) -> PathBuf {
+    sessions_dir(root).join(format!("{}.{kind}.json", session_key(session_id)))
+}
+
+fn session_key(session_id: Option<&str>) -> String {
     let key: String = session_id
         .unwrap_or("default")
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
         .take(64)
         .collect();
-    let name = if key.is_empty() { "default" } else { &key };
-    sessions_dir(root).join(format!("{name}.json"))
+    if key.is_empty() { "default".to_owned() } else { key }
 }
 
 fn fingerprint(path: &Path) -> String {

@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9WYK878FWZ7DP1PRW40TBTM",
+  "task_id": "T-158",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "task_done only advises. Commit before closing, task_record, task_skip and work without a task give no docs steps at all. Count changes since the work started and hold Stop once for what is left undocumented.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-docs -p anvil-cli -p anvil-mcp",
+  "timestamp": "2026-12-15T13:34:43.982067500Z"
+}

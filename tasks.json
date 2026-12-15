@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 157,
-  "updated_at": "2026-12-15T04:40:10.516505200Z",
+  "task_count": 158,
+  "updated_at": "2026-12-15T14:20:19.376636700Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2928,6 +2928,25 @@
       "progress_file": ".harness/tasks/T-157/progress.md",
       "created_at": "2026-12-15T04:31:40.323072400Z",
       "updated_at": "2026-12-15T04:40:10.516505200Z"
+    },
+    {
+      "task_id": "T-158",
+      "request": "Docs: hold Stop once while new code has no living doc",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Stop holds the agent once per module and session while a large change (30+ lines) has no document, a stale one, or one left as a template, with or without a task and committed or not. Changes are counted from the last commit before the work began, and not again once documented. task_record returns the docs steps too. docs.require_on_stop turns it off.",
+      "evidence": "cargo test --workspace: 1318 passed, 0 failed; clippy -D warnings and fmt clean; anvil check PASS; the 7 scratch scenarios (5 silent in v0.14.2) are all held, also through the Antigravity adapter",
+      "entry_count": 4,
+      "files_count": 24,
+      "progress_file": ".harness/tasks/T-158/progress.md",
+      "created_at": "2026-12-15T13:34:43.036212800Z",
+      "updated_at": "2026-12-15T14:20:19.376636700Z"
     }
   ]
 }

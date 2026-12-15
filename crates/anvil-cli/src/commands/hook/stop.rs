@@ -2,46 +2,65 @@
 
 use super::*;
 
+/// Where in the turn a `Stop` comes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum StopCall {
+    /// The agent wants to finish.
+    First,
+    /// The agent wants to finish after a gate already held it. The gates do not run again (the
+    /// loop guard); only the docs gate does, which asks for each thing once.
+    Continuation,
+    /// The turn has not really ended.
+    Unfinished,
+}
+
+impl StopCall {
+    pub(super) fn of(raw_json: &str) -> Self {
+        if payload::is_unfinished_stop(raw_json) {
+            Self::Unfinished
+        } else if payload::is_continuation_active(raw_json) {
+            Self::Continuation
+        } else {
+            Self::First
+        }
+    }
+}
+
 pub(super) fn handle_stop(
     root: &Path,
     config: &AnvilConfig,
     input: &NormalizedHookInput,
-    bypass_stop: bool,
+    call: StopCall,
     adapter: AdapterKind,
 ) -> HookOutcome {
     // The reports this turn made are filed now, whether or not a gate keeps the turn going.
     crate::commands::issue::after_turn();
-    if bypass_stop {
-        return HookOutcome::allow();
-    }
     let lang = Lang::detect(config);
+    match call {
+        StopCall::Unfinished => return HookOutcome::allow(),
+        StopCall::Continuation => {
+            return hold_for_docs(root, config, input, lang).unwrap_or_else(HookOutcome::allow);
+        }
+        StopCall::First => {}
+    }
     let agy_run = adapter == AdapterKind::Antigravity && roles::agy_scope().is_some();
     let has_root_harness = root.join(".harness").is_dir();
     if has_root_harness {
         task_auto::refresh_tasks_json_if_changed(root);
-        match CircuitBreaker::new(root, config.circuit_breaker_limit).status() {
-            Ok(st) if st.is_open() => {
-                let msg = texts::circuit_open(lang, None);
-                return HookOutcome::with_messages(vec![InboxMessage::new(
-                    "circuit-breaker",
-                    MessageLevel::Error,
-                    msg,
-                    None,
-                )]);
-            }
-            Ok(_) => {}
-            Err(err) => error_log::log_hook_error(root, "stop:circuit", &err),
+        if let Some(open) = open_circuit(root, config, lang) {
+            return open;
         }
     }
     if let Some(sub_block) = check_subrepo_stop_gates(root, config, input, lang, agy_run) {
         return sub_block;
     }
     if !has_root_harness {
-        return HookOutcome::allow();
+        return hold_for_docs(root, config, input, lang).unwrap_or_else(HookOutcome::allow);
     }
     let changed = files_to_gate(root, input);
     if changed.is_empty() {
-        return HookOutcome::allow();
+        // Nothing is left to check, but work committed during the turn may lack its document.
+        return hold_for_docs(root, config, input, lang).unwrap_or_else(HookOutcome::allow);
     }
     let errs = collect_changed_gate_errors(root, &changed, config);
     if !errs.is_empty() {
@@ -51,14 +70,16 @@ pub(super) fn handle_stop(
         // An `anvil agy run` executor: the orchestrator owns tasks, reviews, and advisories.
         return HookOutcome::allow();
     }
-    let executors_running = orchestrator_mode::is_enabled(root)
-        && executors::any_running(input.transcript_path.as_deref(), input.session_id.as_deref());
+    let executors_running = has_running_executors(root, input);
     if let Some(block) =
         task_auto::check_pending_task_summary(root, &changed, lang, executors_running)
     {
         return block;
     }
     if let Some(block) = backend_db::stop_block(root, config, &changed, lang) {
+        return block;
+    }
+    if let Some(block) = hold_for_docs(root, config, input, lang) {
         return block;
     }
     let mut messages = Vec::new();
@@ -71,6 +92,73 @@ pub(super) fn handle_stop(
     }
     task_auto::mark_stop_completed(root);
     HookOutcome::with_messages(messages)
+}
+
+/// An open circuit breaker ends the turn with a message for the person, before any gate.
+fn open_circuit(root: &Path, config: &AnvilConfig, lang: Lang) -> Option<HookOutcome> {
+    match CircuitBreaker::new(root, config.circuit_breaker_limit).status() {
+        Ok(st) if st.is_open() => Some(HookOutcome::with_messages(vec![InboxMessage::new(
+            "circuit-breaker",
+            MessageLevel::Error,
+            texts::circuit_open(lang, None),
+            None,
+        )])),
+        Ok(_) => None,
+        Err(err) => {
+            error_log::log_hook_error(root, "stop:circuit", &err);
+            None
+        }
+    }
+}
+
+/// The docs gate for the repository and its subrepos.
+fn hold_for_docs(
+    root: &Path,
+    config: &AnvilConfig,
+    input: &NormalizedHookInput,
+    lang: Lang,
+) -> Option<HookOutcome> {
+    if !docs_are_due(root, input) {
+        return None;
+    }
+    let subrepos = collect_subrepo_stop_paths(root, config);
+    hold_repo_for_docs(root, config, input, lang, None).or_else(|| {
+        subrepos.iter().find_map(|rel| {
+            let dir = root.join(rel);
+            let own = AnvilConfig::load_or_default(&dir).unwrap_or_else(|_| config.clone());
+            hold_repo_for_docs(&dir, &own, input, lang, Some(rel))
+        })
+    })
+}
+
+/// `false` for an `anvil agy run` executor (its orchestrator owns the docs) and while the
+/// session's executors are still at work.
+fn docs_are_due(root: &Path, input: &NormalizedHookInput) -> bool {
+    roles::agy_scope().is_none() && !has_running_executors(root, input)
+}
+
+fn has_running_executors(root: &Path, input: &NormalizedHookInput) -> bool {
+    orchestrator_mode::is_enabled(root)
+        && executors::any_running(input.transcript_path.as_deref(), input.session_id.as_deref())
+}
+
+/// The docs gate of one repository. An open circuit breaker would refuse the edits it asks for.
+fn hold_repo_for_docs(
+    dir: &Path,
+    config: &AnvilConfig,
+    input: &NormalizedHookInput,
+    lang: Lang,
+    place: Option<&str>,
+) -> Option<HookOutcome> {
+    if !dir.join(".harness").is_dir() {
+        return None;
+    }
+    let breaker = CircuitBreaker::new(dir, config.circuit_breaker_limit);
+    if breaker.status().is_ok_and(|st| st.is_open()) {
+        return None;
+    }
+    // Not only this turn's files: a task parked earlier may close in a turn without edits.
+    docs_gate::stop_block(dir, config, input, &session_changes(dir, input), lang, place)
 }
 
 /// Sources of end-of-turn advisories that ask the agent to do something.
@@ -202,6 +290,11 @@ pub(super) fn check_subrepo_stop_gates(
         }
         if let Some(block) =
             task_auto::check_pending_task_summary(&sub_dir, &sub_changed, lang, false)
+        {
+            return Some(block);
+        }
+        if docs_are_due(root, input)
+            && let Some(block) = hold_repo_for_docs(&sub_dir, &sub_cfg, input, lang, Some(&rel_sub))
         {
             return Some(block);
         }

@@ -1,0 +1,40 @@
+{
+  "entry_id": "01M9WZ70BBSF0RE3G65W5ZTC07",
+  "task_id": "T-158",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Implemented: changes counted from the last commit before the work began (anvil-docs changes.rs, git.rs), template hints detected, docs gate at Stop per session window (hook/docs_gate.rs), docs steps on recorded tasks, config docs.require_on_stop.",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/docs_gate.rs",
+    "crates/anvil-cli/src/commands/hook/stop.rs",
+    "crates/anvil-cli/src/commands/hook/texts.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs",
+    "crates/anvil-cli/src/commands/tasks.rs",
+    "crates/anvil-core/src/config/docs.rs",
+    "crates/anvil-docs/src/changes.rs",
+    "crates/anvil-docs/src/followup.rs",
+    "crates/anvil-docs/src/git.rs",
+    "crates/anvil-docs/src/lang.rs",
+    "crates/anvil-docs/src/lib.rs",
+    "crates/anvil-docs/tests/followup.rs",
+    "crates/anvil-hooks/src/commit_intent.rs",
+    "crates/anvil-hooks/src/payload.rs",
+    "crates/anvil-hooks/src/session_scope.rs",
+    "crates/anvil-mcp/src/tools_tasks.rs",
+    "crates/anvil-tasks/src/lib.rs"
+  ],
+  "done_steps": [
+    "Count changes since the work started",
+    "Hold Stop once for missing docs",
+    "Docs steps for recorded tasks (CLI and MCP)"
+  ],
+  "next_steps": [
+    "End-to-end tests",
+    "README, living-docs skill and concepts",
+    "cargo test --workspace, clippy, fmt",
+    "Re-run the seven scenarios"
+  ],
+  "timestamp": "2026-12-15T13:45:31.281979200Z"
+}

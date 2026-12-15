@@ -39,7 +39,7 @@ When a hook says a concept documents a file you edited:
 **Language.** Write titles, descriptions, prose, and log messages in the docs language (`anvil docs language` prints it: the repository's `docs.language`, else the user's default, else English); with `es`, Anvil scaffolds `# Propósito`, `# Responsabilidades`, ... and Spanish hints. OKF's machine tokens stay English in every language: frontmatter keys, `status` values, `type`, `index.md`/`log.md`, the bold log kinds, `# Subdirectories`.
 3. Run `anvil docs check` before finishing: errors (missing `type`, broken links, globs matching nothing, missing `okf_version`) must be fixed; stale warnings should be cleared.
 
-**After `task_done`.** Its result (`docs.next_steps`, or the `Docs:` lines of `anvil tasks done`) lists the docs the task left: concepts to refresh and changed modules no concept documents yet, with the `anvil docs new` command to run. Do them in the same turn, before you finish: create the concept, write real prose for every section, refresh it, and run `anvil docs check`.
+**After finished work.** The result of `task_done` and `task_record` (`docs.next_steps`, or the `Docs:` lines of `anvil tasks done|record`) lists the docs the work left: concepts to refresh, concepts that still hold template hints, and changed modules no concept documents yet, with the `anvil docs new` command to run. Do them in the same turn, before you finish: create the concept, write real prose for every section, refresh it, and run `anvil docs check`. `Stop` holds you once for a large change (30+ lines in a module) left undocumented, with or without a task; if a module really needs no document, say why in your reply and finish.
 
 ## 5. Refresh vs Verify
 

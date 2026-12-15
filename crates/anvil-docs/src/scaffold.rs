@@ -144,6 +144,41 @@ pub fn plan(graph: &CodeGraph, bundle: &Bundle, depth: Option<usize>) -> Vec<Mod
     groups.into_iter().map(|(module, group)| finish(bundle, module, &group, &exported)).collect()
 }
 
+/// File names that start a package instead of naming what is inside them.
+const ENTRY_STEMS: &[&str] = &["index", "main", "lib", "mod", "__init__", "__main__"];
+
+/// The module of a file [`plan`] leaves out because it sits right in a source root, next to module
+/// folders (`src/login.ts` beside `src/orders/`): its own, named after the file, or the package's
+/// for an entry point. `None` for a file inside a folder, in another bundle, or of configuration.
+pub fn loose_module(bundle: &Bundle, file: &str) -> Option<(String, String)> {
+    let rel = match bundle.code_root.as_str() {
+        "" => file,
+        root => file.strip_prefix(root)?.strip_prefix('/')?,
+    };
+    if bundle.nested.iter().any(|nested| file.starts_with(&format!("{nested}/"))) {
+        return None;
+    }
+    let mut dirs: Vec<&str> = rel.split('/').collect();
+    let name = dirs.pop()?;
+    let level = logical(&dirs);
+    if level.names.len() > usize::from(level.packaged) {
+        return None;
+    }
+    let (stem, rest) = name.split_once('.')?;
+    if rest.contains('.') {
+        // `vite.config.ts`, `globals.d.ts`: how the project is built, not what it does.
+        return None;
+    }
+    let own = (!ENTRY_STEMS.contains(&stem)).then(|| safe_segment(stem));
+    let module = match (level.names.first().map(|package| safe_segment(package)), own) {
+        (Some(package), Some(own)) => format!("{package}/{own}"),
+        (Some(package), None) => package,
+        (None, Some(own)) => own,
+        (None, None) => package_name(bundle),
+    };
+    (!module.split('/').any(str::is_empty)).then(|| (bundle.project.clone(), module))
+}
+
 /// Name of the module holding a package's own files: the last folder of the bundle's code root, or
 /// the project for a root bundle.
 fn package_name(bundle: &Bundle) -> String {
