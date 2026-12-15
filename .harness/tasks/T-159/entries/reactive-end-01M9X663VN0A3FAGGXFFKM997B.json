@@ -1,0 +1,11 @@
+{
+  "entry_id": "01M9X663VN0A3FAGGXFFKM997B",
+  "task_id": "T-159",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "On Windows, git rewrites LF files as CRLF after a commit and checkout, so the fingerprint taken at `docs refresh` no longer matches and a current concept shows as stale.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-docs",
+  "timestamp": "2026-12-15T15:47:22.142471300Z"
+}
