@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 158,
-  "updated_at": "2026-12-15T14:20:19.376636700Z",
+  "task_count": 159,
+  "updated_at": "2026-12-15T15:57:24.103733100Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2947,6 +2947,25 @@
       "progress_file": ".harness/tasks/T-158/progress.md",
       "created_at": "2026-12-15T13:34:43.036212800Z",
       "updated_at": "2026-12-15T14:20:19.376636700Z"
+    },
+    {
+      "task_id": "T-159",
+      "request": "Docs: line endings do not make a concept stale",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "The docs fingerprint counts CRLF as LF, so the rewrite Git for Windows does on commit and checkout no longer marks a current concept as stale. Fingerprints recorded by 0.14.3 and earlier still match while their bytes do.",
+      "evidence": "cargo test --workspace: 1320 passed, 0 failed; clippy and fmt clean; anvil check PASS; refresh, commit and checkout with mixed line endings and core.autocrlf=true stays fresh, and a real change is stale",
+      "entry_count": 3,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-159/progress.md",
+      "created_at": "2026-12-15T15:47:20.970932Z",
+      "updated_at": "2026-12-15T15:57:24.103733100Z"
     }
   ]
 }

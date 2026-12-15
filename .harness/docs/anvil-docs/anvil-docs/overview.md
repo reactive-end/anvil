@@ -4,17 +4,17 @@ title: anvil-docs
 description: "Living project documentation as OKF v0.3 bundles in the format of the OKF reference tooling, kept in sync with the code."
 status: draft
 generated:
-  by: anvil/0.14.2
-  at: "2026-12-15T14:16:06.191Z"
+  by: anvil/0.14.3
+  at: "2026-12-15T15:57:08.515Z"
 sources:
   - id: src
     resource: "../../../../crates/anvil-docs/src/"
     title: crates/anvil-docs/src/**
-    last_modified: "2026-12-14T09:32:22-04:00"
+    last_modified: "2026-12-15T10:30:06-04:00"
 x-anvil-paths:
   - crates/anvil-docs/src/**
-x-anvil-synced-commit: 0dea5e6a86b8
-x-anvil-synced-digest: cf66392761fb446f
+x-anvil-synced-commit: 14db5514fc39
+x-anvil-synced-digest: 3895e02249c40f5d
 ---
 
 # Purpose
@@ -30,7 +30,7 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `sources`: one `sources` entry per `x-anvil-paths` glob (static prefix, path relative to the concept, git's last change date).
 - `upgrade`: brings a bundle an earlier Anvil wrote to this format (`anvil docs upgrade`).
 - `lang`: the docs language (`docs.language` of the repository, else the user's default, else English) and every text Anvil writes in it: section headings, hints, default descriptions, outline notes, log messages.
-- `validate`, `drift`, `trust`, `search`, `links`, `outline`: checks, staleness, trust tiers, BM25 search, link resolution, the generated outline block.
+- `validate`, `drift`, `trust`, `search`, `links`, `outline`: checks, staleness, trust tiers, BM25 search, link resolution, the generated outline block. The fingerprint `drift` records for uncommitted code counts CRLF as LF, because Git for Windows swaps them on commit and checkout; fingerprints Anvil 0.14.3 and earlier took of the raw bytes still match while the bytes do.
 - `changes`: what work changed, counted from the last commit on this line of history made before it began (`git::commit_at`), so work already committed still counts; with no such commit everything is new. `Documented` keeps the line fingerprints of files whose concept was refreshed, so uncommitted work an earlier turn documented is not counted again.
 - `followup`: the docs work finished work leaves: concepts of its files not refreshed since it started (`refresh`), concepts still holding template hints (`fill`), changed modules no concept documents, grouped like `scaffold`, or a large loose file `scaffold` leaves out (`scaffold::loose_module`) as a module of its own (`create`), and a repository without a bundle (`no_bundle`, with the modules the first bundle would get). `for_task` answers a closed task with every one of them, a new file being enough for `create`; `for_turn` answers the `Stop` gate with only those of `WORTH_LINES` changed lines or more. Read-only, gated by `docs.suggest_on_task_done`; files no hook indexed are added to the graph in memory.
 - Not responsible for deciding what a concept says: agents write the prose, people verify it.
@@ -48,10 +48,13 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `function` `existing` - `crates/anvil-docs/src/bundle.rs:119`
 - `function` `has_bundles` - `crates/anvil-docs/src/bundle.rs:146`
 - `function` `project_of_doc_path` - `crates/anvil-docs/src/bundle.rs:156`
-- `class` `Changes` - `crates/anvil-docs/src/changes.rs:14`
-- `method` `since` - `crates/anvil-docs/src/changes.rs:24`
-- `method` `is_new` - `crates/anvil-docs/src/changes.rs:38`
-- `method` `lines` - `crates/anvil-docs/src/changes.rs:43`
+- `typealias` `Documented` - `crates/anvil-docs/src/changes.rs:14`
+- `function` `line_prints` - `crates/anvil-docs/src/changes.rs:17`
+- `class` `Changes` - `crates/anvil-docs/src/changes.rs:42`
+- `method` `since` - `crates/anvil-docs/src/changes.rs:52`
+- `method` `is_new` - `crates/anvil-docs/src/changes.rs:66`
+- `method` `lines` - `crates/anvil-docs/src/changes.rs:71`
+- `method` `undocumented_lines` - `crates/anvil-docs/src/changes.rs:76`
 - `class` `Concept` - `crates/anvil-docs/src/concept.rs:13`
 - `method` `key` - `crates/anvil-docs/src/concept.rs:25`
 - `method` `full_id` - `crates/anvil-docs/src/concept.rs:31`
@@ -73,18 +76,18 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `class` `Drift` - `crates/anvil-docs/src/drift.rs:35`
 - `method` `new` - `crates/anvil-docs/src/drift.rs:41`
 - `method` `check` - `crates/anvil-docs/src/drift.rs:54`
-- `function` `digest` - `crates/anvil-docs/src/drift.rs:97`
-- `function` `sync_state` - `crates/anvil-docs/src/drift.rs:115`
-- `function` `documenting` - `crates/anvil-docs/src/drift.rs:132`
+- `function` `digest` - `crates/anvil-docs/src/drift.rs:102`
+- `function` `sync_state` - `crates/anvil-docs/src/drift.rs:133`
+- `function` `documenting` - `crates/anvil-docs/src/drift.rs:150`
 - `constant` `WORTH_LINES` - `crates/anvil-docs/src/followup.rs:28`
 - `class` `NewModule` - `crates/anvil-docs/src/followup.rs:32`
 - `method` `key` - `crates/anvil-docs/src/followup.rs:45`
 - `method` `create_command` - `crates/anvil-docs/src/followup.rs:50`
 - `class` `DocsFollowup` - `crates/anvil-docs/src/followup.rs:63`
-- `method` `is_empty` - `crates/anvil-docs/src/followup.rs:75`
-- `method` `instructions` - `crates/anvil-docs/src/followup.rs:80`
-- `function` `for_task` - `crates/anvil-docs/src/followup.rs:126`
-- `function` `for_turn` - `crates/anvil-docs/src/followup.rs:137`
+- `method` `is_empty` - `crates/anvil-docs/src/followup.rs:78`
+- `method` `instructions` - `crates/anvil-docs/src/followup.rs:83`
+- `function` `for_task` - `crates/anvil-docs/src/followup.rs:129`
+- `function` `for_turn` - `crates/anvil-docs/src/followup.rs:140`
 - `class` `FrontmatterError` - `crates/anvil-docs/src/frontmatter.rs:12`
 - `class` `Document` - `crates/anvil-docs/src/frontmatter.rs:35`
 - `method` `parse` - `crates/anvil-docs/src/frontmatter.rs:80`
@@ -95,10 +98,7 @@ Keeps each project's documentation next to its code as an Open Knowledge Format 
 - `method` `set_body` - `crates/anvil-docs/src/frontmatter.rs:124`
 - `method` `render` - `crates/anvil-docs/src/frontmatter.rs:129`
 - `function` `read_head` - `crates/anvil-docs/src/frontmatter.rs:142`
-- `function` `head_short` - `crates/anvil-docs/src/git.rs:16`
-- `function` `commit_exists` - `crates/anvil-docs/src/git.rs:22`
-- `function` `changed_since` - `crates/anvil-docs/src/git.rs:31`
-- ... and 131 more exported symbols
+- ... and 135 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

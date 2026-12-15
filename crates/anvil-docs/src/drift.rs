@@ -77,7 +77,11 @@ impl<'a> Drift<'a> {
             ));
         };
         let hits: Vec<String> = changed.iter().filter(|f| matcher.is_match(f)).cloned().collect();
-        if hits.is_empty() || doc.synced_digest() == Some(digest(self.root, &hits).as_str()) {
+        let synced = |recorded: &str| {
+            // Anvil 0.14.3 and earlier fingerprinted the bytes as they were.
+            recorded == digest(self.root, &hits) || recorded == raw_digest(self.root, &hits)
+        };
+        if hits.is_empty() || doc.synced_digest().is_some_and(synced) {
             return Freshness::Fresh;
         }
         Freshness::Stale(describe(&hits, commit))
@@ -93,8 +97,22 @@ fn describe(hits: &[String], commit: &str) -> String {
     format!("{} file(s) changed since {commit}: {names}", hits.len())
 }
 
-/// Fingerprint of the content of `files` (path and bytes; a missing file counts as deleted).
+/// Fingerprint of the content of `files` (path and bytes; a missing file counts as deleted). CRLF
+/// counts as LF: Git for Windows swaps them on commit and checkout, and the code stays the same.
 pub fn digest(root: &Path, files: &[String]) -> String {
+    digest_of(root, files, unix_lines)
+}
+
+fn raw_digest(root: &Path, files: &[String]) -> String {
+    digest_of(root, files, |bytes| bytes)
+}
+
+fn unix_lines(bytes: Vec<u8>) -> Vec<u8> {
+    let ends_line = |at: usize| bytes[at] == b'\r' && bytes.get(at + 1) == Some(&b'\n');
+    (0..bytes.len()).filter(|at| !ends_line(*at)).map(|at| bytes[at]).collect()
+}
+
+fn digest_of(root: &Path, files: &[String], content: fn(Vec<u8>) -> Vec<u8>) -> String {
     let mut sorted: Vec<&String> = files.iter().collect();
     sorted.sort();
     let mut hasher = blake3::Hasher::new();
@@ -102,7 +120,7 @@ pub fn digest(root: &Path, files: &[String]) -> String {
         hasher.update(rel.as_bytes());
         hasher.update(&[0]);
         match fs::read(root.join(rel)) {
-            Ok(bytes) => hasher.update(&bytes),
+            Ok(bytes) => hasher.update(&content(bytes)),
             Err(_) => hasher.update(b"\0deleted"),
         };
         hasher.update(&[0]);

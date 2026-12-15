@@ -102,6 +102,39 @@ fn refresh_resyncs_dirty_code_until_it_changes_again() {
     assert!(log.contains("Refreshed [shop/orders](orders/overview.md)."), "{log}");
 }
 
+/// Git for Windows writes files back with CRLF after a commit and a checkout: the code is the same.
+#[test]
+fn line_endings_do_not_make_a_concept_stale() {
+    let dir = repo();
+    let root = dir.path();
+    let bundle = documented(root);
+    let unix = "export function createOrder() {\n  return 4\n}\n";
+    let windows = unix.replace('\n', "\r\n");
+    for (documented_as, checked_out_as) in [(unix, windows.as_str()), (windows.as_str(), unix)] {
+        write(root, "src/orders/service.ts", documented_as);
+        refresh_concept(root, &bundle, &load(root, &bundle), None).expect("refresh");
+        write(root, "src/orders/service.ts", checked_out_as);
+        assert_eq!(freshness(root, &bundle), Freshness::Fresh);
+    }
+    write(root, "src/orders/service.ts", &windows.replace('4', "5"));
+    assert!(freshness(root, &bundle).is_stale(), "a real change still counts");
+}
+
+/// Anvil 0.14.3 and earlier recorded the bytes as they were, CRLF included.
+#[test]
+fn a_fingerprint_recorded_with_crlf_by_an_earlier_anvil_still_matches() {
+    let dir = repo();
+    let root = dir.path();
+    let bundle = documented(root);
+    let (file, text) = ("src/orders/service.ts", "export const A = 1;\r\n");
+    write(root, file, text);
+    let bytes = [file.as_bytes(), b"\0", text.as_bytes(), b"\0"].concat();
+    let recorded = blake3::hash(&bytes).to_hex().as_str()[..16].to_owned();
+    let mut concept = load(root, &bundle);
+    concept.doc.set_str("x-anvil-synced-digest", &recorded);
+    assert_eq!(Drift::new(root).check(&concept), Freshness::Fresh);
+}
+
 #[test]
 fn verify_records_a_human_review() {
     let dir = repo();

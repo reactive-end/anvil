@@ -1,0 +1,14 @@
+{
+  "entry_id": "01M9X6RFPXWYR1NKD9FAZ3XEBQ",
+  "task_id": "T-159",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "The docs fingerprint counts CRLF as LF, so the rewrite Git for Windows does on commit and checkout no longer marks a current concept as stale. Fingerprints recorded by 0.14.3 and earlier still match while their bytes do.",
+  "evidence": "cargo test --workspace: 1320 passed, 0 failed; clippy and fmt clean; anvil check PASS; refresh, commit and checkout with mixed line endings and core.autocrlf=true stays fresh, and a real change is stale",
+  "files_touched": [
+    "crates/anvil-docs/src/drift.rs",
+    "crates/anvil-docs/tests/okf/drift_and_refresh.rs"
+  ],
+  "timestamp": "2026-12-15T15:57:24.103733100Z"
+}
