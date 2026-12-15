@@ -4,6 +4,7 @@ okf_version: "0.3"
 
 # Subdirectories
 
+* [commit_intent](commit_intent/index.md) - Compares the files a commit removes with what its message says, in the `commit-msg` git hook and before an agent's `git commit`.
 * [compressor](compressor/index.md) - Token-bounded compression of build, test, and lint output for `anvil run`: one line on success, a capped failure summary otherwise, raw log archived.
 * [config](config/index.md) - Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard.
 * [diff_classifier](diff_classifier/index.md) - Classifies the changed files and hunks of a diff (docs, style, config, logic, contracts, UI, deps) to pick the verification tier `anvil check` runs.

@@ -1,0 +1,33 @@
+{
+  "entry_id": "01M9VVRYSZPH8H488WGDRARRKV",
+  "task_id": "T-156",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/commit-intent",
+  "summary": "Core check, PreToolUse guard, commit-msg hook, `anvil check --commit-msg`, and sync refresh are in; now replaying e9625a0 and scanning real histories for false positives.",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/check/commit_msg.rs",
+    "crates/anvil-cli/src/commands/hook/git_install.rs",
+    "crates/anvil-cli/tests/commit_intent_e2e.rs",
+    "crates/anvil-core/src/commit_intent.rs",
+    "crates/anvil-core/src/commit_intent/tests.rs",
+    "crates/anvil-core/src/config/commit_intent.rs",
+    "crates/anvil-hooks/src/commit_intent.rs",
+    "crates/anvil-hooks/src/isolation.rs",
+    "crates/anvil-hooks/src/payload.rs",
+    "crates/anvil-hooks/src/roles/writes.rs",
+    "crates/anvil-hooks/src/shell/expand.rs"
+  ],
+  "done_steps": [
+    "anvil_core::commit_intent (9 unit tests)",
+    "anvil_hooks::commit_intent: the agent's git commit judged before it runs, skipped where the commit-msg hook is installed (4 tests)",
+    "git_install installs pre-commit and commit-msg; anvil sync refreshes them only where pre-commit was accepted",
+    "commit_intent_e2e: 4 pass"
+  ],
+  "next_steps": [
+    "replay e9625a0",
+    "history scan for false positives",
+    "README, concepts, full suite"
+  ],
+  "timestamp": "2026-12-15T03:26:10.791068200Z"
+}

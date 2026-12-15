@@ -87,6 +87,10 @@ pub(super) fn handle_pre_tool_use(
                 "Forbidden `--no-verify` bypass flag detected (git hooks must run).",
             );
         }
+        if let Some(refused) = anvil_hooks::commit_intent::check_commit_intent(root, config, input)
+        {
+            return refused;
+        }
         let wrapped = format!("anvil run -- {cmd}");
         if should_wrap_with_anvil_run(cmd)
             && keeps_permission(root, adapter, cmd, &wrapped)

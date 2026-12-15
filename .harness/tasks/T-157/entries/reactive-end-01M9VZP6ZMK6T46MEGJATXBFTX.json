@@ -1,0 +1,22 @@
+{
+  "entry_id": "01M9VZP6ZMK6T46MEGJATXBFTX",
+  "task_id": "T-157",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "feat/commit-intent",
+  "summary": "New isolation/operands.rs decides which words are paths: patterns and scripts (grep family, sed, awk, jq), their option values, and DOS switches are not. A probe against v0.14.1 showed 18 of 20 ordinary commands refused and `rg --files ../other` let through.",
+  "files_touched": [
+    "crates/anvil-hooks/src/isolation.rs",
+    "crates/anvil-hooks/src/isolation/operands.rs"
+  ],
+  "done_steps": [
+    "isolation/operands.rs with 3 unit tests",
+    "guard-level cases for sed, awk, grep -A, findstr, dir, rg --files"
+  ],
+  "next_steps": [
+    "probe with the new binary",
+    "full suite, clippy",
+    "commit, push, PR"
+  ],
+  "timestamp": "2026-12-15T04:34:35.165589500Z"
+}

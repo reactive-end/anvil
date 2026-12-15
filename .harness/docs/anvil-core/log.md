@@ -1,5 +1,12 @@
 # Bundle history
 
+## 2026-12-15
+
+* **Creation**: Created [commit_intent](commit_intent/overview.md).
+* **Update**: Refreshed [anvil-core/commit_intent](commit_intent/overview.md).
+* **Update**: Refreshed [anvil-core/config](config/overview.md).
+* **Update**: Refreshed [anvil-core/isolation](isolation/overview.md).
+
 ## 2026-12-14
 
 * **Update**: Refreshed [anvil-core/config](config/overview.md).

@@ -4,6 +4,7 @@ pub mod allow_marker;
 pub mod brief_mode;
 pub mod check_cache;
 pub mod circuit_breaker;
+pub mod commit_intent;
 pub mod compressor;
 pub mod config;
 pub mod diff_classifier;

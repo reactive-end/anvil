@@ -129,7 +129,8 @@ pub enum Command {
         /// Target AI adapter (`auto`, `all`, `antigravity`, `claude`).
         #[arg(long, default_value = "auto")]
         adapter: String,
-        /// Install a non-destructive `.git/hooks/pre-commit` runner (`anvil check --staged --tier 0`).
+        /// Install the git hooks without touching yours: `pre-commit` (`anvil check --staged --tier 0`)
+        /// and `commit-msg` (`anvil check --commit-msg`).
         #[arg(long)]
         git_hooks: bool,
         /// Enable opt-in local SonarQube integration (`auto` prompts interactively, or `yes` / `no`).
@@ -160,7 +161,7 @@ pub enum Command {
         #[arg(long, requires = "security")]
         json: bool,
     },
-    /// Execute an Antigravity or Claude Code lifecycle hook (`install-git` installs pre-commit hook).
+    /// Execute an Antigravity or Claude Code lifecycle hook (`install-git` installs the `pre-commit` and `commit-msg` git hooks).
     Hook {
         /// Hook event name (`session-start`, `user-prompt-submit`, `pre-tool-use`, `post-tool-use`, `pre-invocation`, `stop`, `install-git`).
         event: String,
@@ -200,6 +201,10 @@ pub enum Command {
         /// Check only changes inside these files or directories (an executor's `SCOPE:`).
         #[arg(long, value_delimiter = ',')]
         scope: Vec<String>,
+        /// Only compare the staged change with this commit message file: a commit that removes many
+        /// files must say how many (what the `commit-msg` git hook runs).
+        #[arg(long, value_name = "FILE", conflicts_with_all = ["full", "tier", "staged", "scope"])]
+        commit_msg: Option<PathBuf>,
     },
     /// Analyze reverse-BFS blast radius and upstream origin via `anvil-graph`.
     Impact {

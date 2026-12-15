@@ -184,10 +184,10 @@ fn init_single_repo(
         "skipped (no .git)"
     };
     let pre_commit_status = if git_hooks {
-        if crate::commands::hook::git_install::install_pre_commit_hook(dir)? {
-            "installed"
-        } else {
+        if crate::commands::hook::git_install::install_git_hooks(dir)?.is_empty() {
             "unchanged/skipped"
+        } else {
+            "installed"
         }
     } else {
         "not requested"

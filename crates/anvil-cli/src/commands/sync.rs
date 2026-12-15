@@ -6,6 +6,7 @@ use anvil_adapters::sync;
 use anvil_core::config::{AdapterTarget, AnvilConfig};
 use anyhow::Result;
 
+use crate::commands::hook::git_install::refresh_git_hooks;
 use crate::ui;
 
 /// Synchronizes adapters, skills, and stack tools in `root` and initialized subprojects.
@@ -21,6 +22,7 @@ pub fn execute(root: &Path, adapter_raw: &str) -> Result<()> {
             for sub in &umbrella_subs {
                 let sub_report = sync::sync_repo_with_adapter(&sub.abs_path, explicit_adapter)?;
                 report.written_files.extend(sub_report.written_files);
+                report.written_files.extend(refresh_git_hooks(&sub.abs_path)?);
                 report.preserved_skills.extend(sub_report.preserved_skills);
                 report.notes.extend(sub_report.notes);
             }
@@ -30,6 +32,7 @@ pub fn execute(root: &Path, adapter_raw: &str) -> Result<()> {
     }
 
     report = sync::sync_repo_with_adapter(root, explicit_adapter)?;
+    report.written_files.extend(refresh_git_hooks(root)?);
     let cfg = AnvilConfig::load_or_default(root)?;
 
     for sub in &cfg.subrepos {
@@ -40,6 +43,7 @@ pub fn execute(root: &Path, adapter_raw: &str) -> Result<()> {
         if sub_dir.join(".harness").is_dir() {
             let sub_report = sync::sync_repo_with_adapter(&sub_dir, explicit_adapter)?;
             report.written_files.extend(sub_report.written_files);
+            report.written_files.extend(refresh_git_hooks(&sub_dir)?);
             report.preserved_skills.extend(sub_report.preserved_skills);
             report.notes.extend(sub_report.notes);
         }

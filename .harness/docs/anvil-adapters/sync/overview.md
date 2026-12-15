@@ -4,17 +4,17 @@ title: sync
 description: "Non-destructive `anvil init` and `anvil sync`: managed blocks in agent docs, built-in skills, `.gitignore` entries, umbrella workspaces, and drift detection."
 status: draft
 generated:
-  by: anvil/0.14.0
-  at: "2026-12-14T14:39:03.379Z"
+  by: anvil/0.14.1
+  at: "2026-12-15T03:31:51.972Z"
 sources:
   - id: sync
     resource: "../../../../crates/anvil-adapters/src/sync/"
     title: crates/anvil-adapters/src/sync/**
-    last_modified: "2026-12-14T10:23:04-04:00"
+    last_modified: "2026-12-14T10:45:28-04:00"
   - id: sync.rs
     resource: "../../../../crates/anvil-adapters/src/sync.rs"
     title: crates/anvil-adapters/src/sync.rs
-    last_modified: "2026-12-14T10:23:04-04:00"
+    last_modified: "2026-12-14T10:45:28-04:00"
   - id: host.rs
     resource: "../../../../crates/anvil-adapters/src/host.rs"
     title: crates/anvil-adapters/src/host.rs
@@ -23,8 +23,8 @@ x-anvil-paths:
   - crates/anvil-adapters/src/sync/**
   - crates/anvil-adapters/src/sync.rs
   - crates/anvil-adapters/src/host.rs
-x-anvil-synced-commit: 9347e2f6b8c7
-x-anvil-synced-digest: 38475915fc448677
+x-anvil-synced-commit: 0527e2e6a3fa
+x-anvil-synced-digest: adf418c19d82ec1e
 ---
 
 # Purpose

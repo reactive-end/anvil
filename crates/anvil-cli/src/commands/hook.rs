@@ -69,15 +69,13 @@ use stop::*;
 use tools::*;
 
 fn install_git_hook(root: &Path) -> Result<()> {
-    let updated = git_install::install_pre_commit_hook(root)?;
-    println!(
-        "{}",
-        if updated {
-            "installed `.git/hooks/pre-commit`"
-        } else {
-            "`.git/hooks/pre-commit` unchanged or no `.git` directory"
-        }
-    );
+    let changed = git_install::install_git_hooks(root)?;
+    for name in changed.iter().filter_map(|path| path.file_name()) {
+        println!("installed `.git/hooks/{}`", name.to_string_lossy());
+    }
+    if changed.is_empty() {
+        println!("git hooks unchanged or no `.git` directory");
+    }
     Ok(())
 }
 
