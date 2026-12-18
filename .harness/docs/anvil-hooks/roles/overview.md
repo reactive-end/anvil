@@ -4,13 +4,13 @@ title: roles
 description: "Role enforcement in orchestrator mode: the orchestrator inspects and judges, executors write only inside the scope of their brief."
 status: draft
 generated:
-  by: anvil/0.14.1
-  at: "2026-12-15T03:33:11.876Z"
+  by: anvil/0.14.4
+  at: "2026-12-18T13:51:23.282Z"
 sources:
   - id: roles
     resource: "../../../../crates/anvil-hooks/src/roles/"
     title: crates/anvil-hooks/src/roles/**
-    last_modified: "2026-12-12T18:31:51-04:00"
+    last_modified: "2026-12-15T00:41:45-04:00"
   - id: roles.rs
     resource: "../../../../crates/anvil-hooks/src/roles.rs"
     title: crates/anvil-hooks/src/roles.rs
@@ -18,8 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/roles/**
   - crates/anvil-hooks/src/roles.rs
-x-anvil-synced-commit: 0527e2e6a3fa
-x-anvil-synced-digest: e346b34fd45b13a7
+x-anvil-synced-commit: 81797b0768fb
+x-anvil-synced-digest: 4778ed7bcde091a8
 ---
 
 # Purpose
@@ -29,7 +29,8 @@ Orchestrator mode only works if the roles hold; this module decides, for each to
 # Responsibilities
 
 - `roles.rs`: the decision per role and tool.
-- `writes`: the paths a shell command visibly writes, resolved against the directories it `cd`s into.
+- `writes`: the paths a shell command visibly writes, resolved against the directories it `cd`s into; `with_directories` pairs each invocation with that directory, which the commit intent check also uses.
+- Orchestrator mode is read from the session's project (`payload::session_root`: the folder the host opened, else `cwd`) or the repository the call was routed to, so a `cd` into one repository of an umbrella folder does not turn the roles off.
 - `cmdlets`: the path operands of PowerShell cmdlets that write files.
 - `orchestrator_cmds`: the `git` and `gh` operations reserved to the orchestrator (staging, committing, publishing).
 

@@ -1,0 +1,6 @@
+{
+  "task_id": "T-160",
+  "created_by": "reactive-end",
+  "request": "Isolation: the session's project folder is the boundary, not the shell's current folder",
+  "created_at": "2026-12-18T13:41:59.875688600Z"
+}

@@ -13,7 +13,7 @@ use serde_json::Value;
 use super::executors::{self, brief_scope, scope_of, subagents_dir};
 use super::payload::{
     extract_command_field, extract_rel_file, extract_target_file_path, is_mutating_file_tool,
-    is_within_root, resolve_hook_root, strip_tool_namespace,
+    is_within_root, session_root, strip_tool_namespace,
 };
 use super::roles_shell;
 use super::shell::targets::is_scratch_path;
@@ -95,8 +95,7 @@ pub fn check_mode_off(root: &Path, input: &NormalizedHookInput) -> Option<HookOu
 }
 
 fn enabled_root(root: &Path, input: &NormalizedHookInput) -> Option<PathBuf> {
-    let session_root = resolve_hook_root(root, input.cwd.as_deref());
-    [session_root, root.to_path_buf()]
+    [session_root(root, input.cwd.as_deref()), root.to_path_buf()]
         .into_iter()
         .find(|candidate| orchestrator_mode::is_enabled(candidate))
 }

@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 159,
-  "updated_at": "2026-12-15T15:57:24.103733100Z",
+  "task_count": 160,
+  "updated_at": "2026-12-18T13:52:05.575607600Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2966,6 +2966,25 @@
       "progress_file": ".harness/tasks/T-159/progress.md",
       "created_at": "2026-12-15T15:47:20.970932Z",
       "updated_at": "2026-12-15T15:57:24.103733100Z"
+    },
+    {
+      "task_id": "T-160",
+      "request": "Isolation: the session's project folder is the boundary, not the shell's current folder",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Isolation and roles take the session's project from CLAUDE_PROJECT_DIR (the folder Claude Code opened), else cwd. A cd into one repository of an umbrella folder no longer makes its siblings other projects, and safe mode is read from the project the user unlocked.",
+      "evidence": "cargo test --workspace: 1322 passed, 0 failed; clippy and fmt clean; anvil check PASS; isolation e2e reproduces the prompt without the variable and passes with it; CLAUDE_PROJECT_DIR=C:\\Development\\Fliiper\\centinela seen in the Centinela session's MCP process",
+      "entry_count": 3,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-160/progress.md",
+      "created_at": "2026-12-18T13:41:59.875688600Z",
+      "updated_at": "2026-12-18T13:52:05.575607600Z"
     }
   ]
 }

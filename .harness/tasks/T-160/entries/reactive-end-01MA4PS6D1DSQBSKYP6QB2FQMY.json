@@ -1,0 +1,16 @@
+{
+  "entry_id": "01MA4PS6D1DSQBSKYP6QB2FQMY",
+  "task_id": "T-160",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Isolation and roles take the session's project from CLAUDE_PROJECT_DIR (the folder Claude Code opened), else cwd. A cd into one repository of an umbrella folder no longer makes its siblings other projects, and safe mode is read from the project the user unlocked.",
+  "evidence": "cargo test --workspace: 1322 passed, 0 failed; clippy and fmt clean; anvil check PASS; isolation e2e reproduces the prompt without the variable and passes with it; CLAUDE_PROJECT_DIR=C:\\Development\\Fliiper\\centinela seen in the Centinela session's MCP process",
+  "files_touched": [
+    "crates/anvil-cli/tests/isolation_e2e.rs",
+    "crates/anvil-hooks/src/isolation.rs",
+    "crates/anvil-hooks/src/payload.rs",
+    "crates/anvil-hooks/src/roles.rs"
+  ],
+  "timestamp": "2026-12-18T13:52:05.575607600Z"
+}
