@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MA4P6R2JY9XPZ8YCB92KPHAR",
+  "task_id": "T-160",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Claude Code reports the shell's folder as cwd. After a cd into a subrepo of an umbrella folder (centinela/trabajo), isolation took that subrepo as the project, asked about its siblings, and read safe mode from the subrepo instead of the project the user unlocked. Use CLAUDE_PROJECT_DIR when the host sets it.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-hooks -p anvil-cli",
+  "timestamp": "2026-12-18T13:42:01.085189200Z"
+}

@@ -49,11 +49,27 @@ impl Layout {
     }
 
     fn run(&self, args: &[&str], stdin: Option<&str>) -> Output {
+        self.run_in(&self.shop(), None, args, stdin)
+    }
+
+    /// `anvil` in `dir`, with the host's project folder when `project` is given.
+    fn run_in(
+        &self,
+        dir: &Path,
+        project: Option<&Path>,
+        args: &[&str],
+        stdin: Option<&str>,
+    ) -> Output {
         let home = self.base.path().join("home");
         let tmp = self.base.path().join("tmp");
-        let mut child = Command::new(env!("CARGO_BIN_EXE_anvil"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_anvil"));
+        command.env_remove("CLAUDE_PROJECT_DIR");
+        if let Some(project) = project {
+            command.env("CLAUDE_PROJECT_DIR", project);
+        }
+        let mut child = command
             .args(args)
-            .current_dir(self.shop())
+            .current_dir(dir)
             .env("ANVIL_HOME", home.join(".anvil"))
             .env("HOME", &home)
             .env("USERPROFILE", &home)
@@ -76,14 +92,25 @@ impl Layout {
     }
 
     fn pre_tool(&self, tool: &str, tool_input: Value) -> (Option<String>, String) {
+        self.pre_tool_at(&self.shop(), None, tool, tool_input)
+    }
+
+    /// `PreToolUse` with the shell in `cwd`, in a session the host opened in `project`.
+    fn pre_tool_at(
+        &self,
+        cwd: &Path,
+        project: Option<&Path>,
+        tool: &str,
+        tool_input: Value,
+    ) -> (Option<String>, String) {
         let payload = json!({
             "session_id": "iso",
-            "cwd": self.shop().to_string_lossy(),
+            "cwd": cwd.to_string_lossy(),
             "tool_name": tool,
             "tool_input": tool_input,
         });
-        let out =
-            self.run(&["hook", "PreToolUse", "--adapter", "claude"], Some(&payload.to_string()));
+        let args = ["hook", "PreToolUse", "--adapter", "claude"];
+        let out = self.run_in(cwd, project, &args, Some(&payload.to_string()));
         let text = String::from_utf8_lossy(&out.stdout).into_owned();
         let parsed: Value = serde_json::from_str(text.trim()).unwrap_or(json!({}));
         let specific = &parsed["hookSpecificOutput"];
@@ -142,6 +169,41 @@ fn a_sibling_project_that_runs_anvil_too_is_still_outside() {
         );
         assert!(reason.starts_with("Isolation:"), "{reason}");
     }
+}
+
+/// An umbrella folder (`centinela/`) with initialized repositories inside, opened as one project:
+/// after the agent `cd`s into one of them, its siblings are still the same project, and safe mode
+/// is the one the user switched for the project.
+#[test]
+fn every_repository_of_the_opened_folder_belongs_to_the_session() {
+    let layout = Layout::new();
+    let umbrella = layout.base.path().join("centinela");
+    for sub in ["trabajo/backend", "iac/code/src"] {
+        std::fs::create_dir_all(umbrella.join(sub)).expect("mkdir");
+    }
+    std::fs::write(umbrella.join("iac/code/src/caso.py"), "def campos():\n    return 1\n").unwrap();
+    let init = ["init", "--adapter", "claude", "--sonar", "no", "--architecture", "none"];
+    for dir in [umbrella.clone(), umbrella.join("trabajo"), umbrella.join("iac")] {
+        let out = layout.run_in(&dir, None, &init, None);
+        assert!(out.status.success(), "init: {}", String::from_utf8_lossy(&out.stderr));
+    }
+    let off = layout.run_in(&umbrella, None, &["safe-mode", "off"], None);
+    assert!(off.status.success(), "{}", String::from_utf8_lossy(&off.stderr));
+
+    let shell = umbrella.join("trabajo/backend");
+    let sibling = umbrella.join("iac/code");
+    let read = json!({ "command": format!("cd {} && sed -n 1,5p src/caso.py", path(&sibling)) });
+    let (decision, reason) = layout.pre_tool_at(&shell, Some(&umbrella), "Bash", read.clone());
+    assert_eq!(decision, None, "a sibling inside the opened folder: {reason}");
+
+    let (decision, _) = layout.pre_tool_at(&shell, None, "Bash", read);
+    assert!(decision.is_some(), "without the host's folder the shell's repository is the project");
+
+    let outside =
+        json!({ "command": format!("cat {}", path(&layout.billing().join("src/login.ts"))) });
+    let (decision, reason) = layout.pre_tool_at(&shell, Some(&umbrella), "Bash", outside);
+    assert_eq!(decision.as_deref(), Some("deny"), "unlocked, so refused, never asked: {reason}");
+    assert!(reason.starts_with("Isolation:"), "{reason}");
 }
 
 #[test]

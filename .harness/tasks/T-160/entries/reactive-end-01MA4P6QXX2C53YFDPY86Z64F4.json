@@ -1,0 +1,10 @@
+{
+  "entry_id": "01MA4P6QXX2C53YFDPY86Z64F4",
+  "task_id": "T-160",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Isolation: the session's project folder is the boundary, not the shell's current folder",
+  "files_touched": [],
+  "timestamp": "2026-12-18T13:42:00.937710800Z"
+}

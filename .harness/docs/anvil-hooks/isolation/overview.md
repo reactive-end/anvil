@@ -4,8 +4,8 @@ title: isolation
 description: "PreToolUse isolation guard: a tool call whose path leaves the repository asks the user, or is refused with safe mode off."
 status: draft
 generated:
-  by: anvil/0.14.2
-  at: "2026-12-15T13:51:45.707Z"
+  by: anvil/0.14.4
+  at: "2026-12-18T13:51:10.372Z"
 sources:
   - id: isolation.rs
     resource: "../../../../crates/anvil-hooks/src/isolation.rs"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/isolation.rs
   - crates/anvil-hooks/src/isolation/**
-x-anvil-synced-commit: 0dea5e6a86b8
+x-anvil-synced-commit: 81797b0768fb
+x-anvil-synced-digest: 427acb22e2fef6ad
 ---
 
 # Purpose
@@ -45,7 +46,7 @@ Asked to build a login, an agent may go looking in a sibling project for one to 
 - Commands and operands the guard cannot resolve (variables, piped file lists) pass, as in the other guards.
 - `operands` decides which words are paths. The first operand of a searcher, `sed`, `awk`, or `jq` is its pattern or script, unless an option gives it (`-e`, `-f`, `-Pattern`, `findstr /c:`, or `rg --files`, which has none). Values of their other options (`-A 3`, `-F :`, `--arg a b`) and DOS switches (`/s`, `/MIR`) are not paths either. Getting one wrong refuses ordinary commands, or drops the real path and lets it through.
 - The refusal names the folder and says how the user allows it (`isolation.allow`).
-- The boundary is the session's repository, resolved from the payload's `cwd`, with that repository's `isolation` settings. A hook routes a call on a file to the initialized repository holding the file (umbrella workspaces), so `root` alone would let a read of a sibling project that also runs Anvil through.
+- The boundary is the session's project: the folder the host opened (`CLAUDE_PROJECT_DIR`, which Claude Code gives every hook), else the payload's `cwd`, with that project's `isolation` settings and safe mode. Claude Code reports the shell's current folder as `cwd`, so after a `cd` into one repository of an umbrella folder `cwd` alone made its siblings look like other projects, and read safe mode from the wrong repository. A hook routes a call on a file to the initialized repository holding the file (umbrella workspaces), so `root` alone would let a read of a sibling project that also runs Anvil through.
 
 # Dependencies
 

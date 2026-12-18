@@ -17,7 +17,7 @@ use serde_json::Value;
 use operands::{operands, takes_pattern};
 
 use crate::payload::{
-    extract_command_field, paths_equal, resolve_hook_root, strip_tool_namespace, working_dir,
+    extract_command_field, paths_equal, session_root, strip_tool_namespace, working_dir,
 };
 use crate::shell::command_name;
 use crate::shell::expand::{Expansion, Invocation, expand_for_tool};
@@ -131,15 +131,16 @@ const PATH_COMMANDS: &[&str] = &[
 
 /// Asks, refuses, or lets the call through (`None`) by where its paths lead.
 ///
-/// The boundary is the session's repository (the payload's `cwd`), not `root`: a hook routes a call
-/// on a file to the initialized repository holding that file (for umbrella workspaces), so a read of
-/// a sibling project that also runs Anvil arrives with that project as `root`.
+/// The boundary is the session's project ([`session_root`]), not `root`: a hook routes a call on a
+/// file to the initialized repository holding that file (for umbrella workspaces), so a read of a
+/// sibling project that also runs Anvil arrives with that project as `root`. Safe mode is read there
+/// too, where the user switched it.
 pub fn check_isolation(
     root: &Path,
     config: &AnvilConfig,
     input: &NormalizedHookInput,
 ) -> Option<HookOutcome> {
-    let session_root = resolve_hook_root(root, input.cwd.as_deref());
+    let session_root = session_root(root, input.cwd.as_deref());
     let session_config;
     let config = if paths_equal(&session_root, root) {
         config

@@ -55,6 +55,29 @@ pub fn working_dir(root: &Path, input: &NormalizedHookInput) -> PathBuf {
         .unwrap_or_else(|| root.to_path_buf())
 }
 
+/// Where Claude Code was opened for the session: it sets this for every hook and MCP server.
+const PROJECT_DIR_ENV: &str = "CLAUDE_PROJECT_DIR";
+
+/// The project the session belongs to: the folder the host opened it in (`CLAUDE_PROJECT_DIR`),
+/// else the hook's `cwd`. Claude Code reports the shell's current folder as `cwd`, so after a `cd`
+/// into one repository of an umbrella folder `cwd` alone would shrink the project to that one.
+pub fn session_root(default_root: &Path, cwd: Option<&str>) -> PathBuf {
+    let project_dir = std::env::var_os(PROJECT_DIR_ENV).map(PathBuf::from);
+    session_root_from(default_root, cwd, project_dir.as_deref())
+}
+
+/// [`session_root`] with the host's project folder given.
+pub fn session_root_from(
+    default_root: &Path,
+    cwd: Option<&str>,
+    project_dir: Option<&Path>,
+) -> PathBuf {
+    match project_dir.filter(|dir| dir.is_dir()) {
+        Some(dir) => resolve_hook_root(default_root, Some(&dir.to_string_lossy())),
+        None => resolve_hook_root(default_root, cwd),
+    }
+}
+
 /// Resolves the effective repository root from a hook's `cwd` field, supporting non-git umbrella
 /// workspaces that hold `.harness/`.
 pub fn resolve_hook_root(default_root: &Path, cwd: Option<&str>) -> PathBuf {
@@ -557,5 +580,31 @@ mod circuit_tests {
         ] {
             assert!(!is_circuit_reset_command(other), "{other}");
         }
+    }
+}
+
+#[cfg(test)]
+mod session_tests {
+    use super::*;
+
+    /// `centinela/` holds `trabajo/` and `iac/`, each initialized; the shell was left in a subfolder.
+    #[test]
+    fn the_session_is_the_folder_the_host_opened_not_where_the_shell_went() {
+        let dir = tempfile::tempdir().unwrap();
+        let umbrella = dir.path().join("centinela");
+        for sub in [".harness", "trabajo/.harness", "trabajo/backend", "iac/.harness"] {
+            std::fs::create_dir_all(umbrella.join(sub)).unwrap();
+        }
+        let shell = umbrella.join("trabajo/backend");
+        let cwd = shell.to_string_lossy();
+        let root = Path::new("/elsewhere");
+        assert_eq!(session_root_from(root, Some(&cwd), Some(&umbrella)), umbrella);
+        assert_eq!(
+            session_root_from(root, Some(&cwd), None),
+            umbrella.join("trabajo"),
+            "without the host's folder the shell's repository is all there is"
+        );
+        let gone = dir.path().join("deleted");
+        assert_eq!(session_root_from(root, Some(&cwd), Some(&gone)), umbrella.join("trabajo"));
     }
 }
