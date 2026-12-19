@@ -1,5 +1,17 @@
 # Bundle history
 
+## 2026-12-19
+
+* **Update**: Refreshed [anvil-graph/impact](impact/overview.md).
+* **Update**: Refreshed [anvil-graph/resolvers](resolvers/overview.md).
+* **Update**: Refreshed [anvil-graph/builder](builder/overview.md).
+* **Update**: Refreshed [anvil-graph/analytics](analytics/overview.md).
+* **Update**: Refreshed [anvil-graph/query](query/overview.md).
+
+## 2026-12-18
+
+* **Update**: Refreshed [anvil-graph/resolvers](resolvers/overview.md).
+
 ## 2026-12-14
 
 * **Update**: Refreshed [anvil-graph/builder](builder/overview.md).

@@ -4,8 +4,8 @@ title: builder
 description: Builds the code graph of a whole repository in parallel and applies O(1) incremental updates when a file changes.
 status: draft
 generated:
-  by: anvil/0.14.0
-  at: "2026-12-14T13:32:32.448Z"
+  by: anvil/0.14.5
+  at: "2026-12-19T15:09:24.035Z"
 sources:
   - id: builder
     resource: "../../../../crates/anvil-graph/src/builder/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-graph/src/builder/**
   - crates/anvil-graph/src/builder.rs
-x-anvil-synced-commit: e2741eb0f9cb
+x-anvil-synced-commit: a805ae4f0817
+x-anvil-synced-digest: 5236c43a85dc7359
 ---
 
 # Purpose
@@ -37,8 +38,8 @@ The graph must be current after every edit; a full parallel build plus cheap per
 <!-- anvil:outline:start -->
 - `class` `IncrementalStats` - `crates/anvil-graph/src/builder.rs:23`
 - `function` `build_full` - `crates/anvil-graph/src/builder.rs:36`
-- `function` `update_file` - `crates/anvil-graph/src/builder.rs:77`
-- `function` `update_incremental` - `crates/anvil-graph/src/builder.rs:196`
+- `function` `update_file` - `crates/anvil-graph/src/builder.rs:79`
+- `function` `update_incremental` - `crates/anvil-graph/src/builder.rs:200`
 - `function` `collect_source_files` - `crates/anvil-graph/src/builder/collect.rs:68`
 - `function` `is_indexable` - `crates/anvil-graph/src/builder/collect.rs:94`
 - `function` `is_supported_source` - `crates/anvil-graph/src/builder/collect.rs:149`
@@ -57,6 +58,7 @@ The graph must be current after every edit; a full parallel build plus cheap per
 
 - Ignored files never enter the graph, whichever path indexes them (full build, incremental scan, or a per-file update after an edit).
 - Removed files leave tombstoned slots that are reused, so node ids of other files do not move.
+- Incremental file removal detaches incoming `ExposesRoute` edges (`route_nid -> file_nid`) from both `reverse_adj` and the route node's `forward_adj`, keeping virtual `route:` nodes alive so surviving callers stay connected when routes shift lines or are re-emitted.
 
 # Dependencies
 

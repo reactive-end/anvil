@@ -4,8 +4,8 @@ title: resolvers
 description: "Turns the raw edges the extractors emit (imports, calls, inheritance, routes) into graph node ids, with one resolution strategy per language."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:24.188Z"
+  by: anvil/0.14.5
+  at: "2026-12-19T15:19:57.815Z"
 sources:
   - id: resolvers
     resource: "../../../../crates/anvil-graph/src/resolvers/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-graph/src/resolvers/**
   - crates/anvil-graph/src/resolvers.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: a805ae4f0817
+x-anvil-synced-digest: 4bd94b7c6a8372fa
 ---
 
 # Purpose
@@ -36,6 +37,10 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - TypeScript/JavaScript: each file follows the closest directory above it with a
   `tsconfig.json` or `tsconfig.app.json` (an app of a monorepo), else the root's configs. Without
   a `baseUrl`, `paths` targets are relative to the config that declared them.
+  Calls also look in the files the imported files re-export, up to three levels
+  (`ResolutionContext::reexports`, from the graph's `ReExports` edges and the files being
+  resolved): `apiUrl` imported from `client.ts`, which re-exports it from `base.ts`, resolves to
+  `base.ts`. A barrel whose re-exports change does not re-resolve its importers until they change. Calls resolve strictly: `Owner.member` requires an uppercase owner (walking up to two `Extends` hops), bare calls match top-level `::sym` definitions only, and lowercase/unknown receivers resolve to nothing. Angular's `resolve_html_call` fallback runs only on `.html`/`.htm` files. NestJS `Provides` resolution also accepts lowercase identifiers (such as spread provider arrays).
 - Python: relative imports probe the module, then each enclosing package; `from . import x`
   reaches `x.py` when it is a submodule and the package's `__init__.py` otherwise. Absolute
   imports resolve from the root, `src/`, then any source tree of the repository
@@ -53,7 +58,7 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
   a variable).
 - Kotlin: `import pkg.*` links every other file of the package; `import Type.*` resolves `Type`.
   A bare call resolves to a member of the caller's file, then a top-level symbol of an imported
-  or same-package file, never to another class's method of that name.
+  or same-package file, never to another class's method of that name. Gradle subprojects are loaded from both the repository root and depth-1 child directories (umbrella repositories). Missing symbols in a package only fall back to `{sym}.kt` or parent type resolution, never to an arbitrary first file. Dotted calls match `Owner.member` for uppercase owners and imported/local top-level functions only for lowercase receivers.
 - Rust: bare `use super::*` and `use crate::*` resolve to the parent module file and the crate
   root; the extractor already rewrote the `super`s an inline `mod` consumes.
 
@@ -75,12 +80,13 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - `module` `rust_cargo` - `crates/anvil-graph/src/resolvers.rs:16`
 - `module` `tsconfig` - `crates/anvil-graph/src/resolvers.rs:17`
 - `class` `ResolutionContext` - `crates/anvil-graph/src/resolvers.rs:30`
-- `method` `load` - `crates/anvil-graph/src/resolvers.rs:45`
-- `class` `ResolvedEdge` - `crates/anvil-graph/src/resolvers.rs:64`
-- `class` `EdgeTarget` - `crates/anvil-graph/src/resolvers.rs:72`
-- `function` `resolve_file_edges` - `crates/anvil-graph/src/resolvers.rs:78`
-- `function` `resolve_single_edge` - `crates/anvil-graph/src/resolvers.rs:228`
-- `function` `pick_preferred_symbol` - `crates/anvil-graph/src/resolvers.rs:265`
+- `method` `load` - `crates/anvil-graph/src/resolvers.rs:48`
+- `method` `index_reexports` - `crates/anvil-graph/src/resolvers.rs:68`
+- `class` `ResolvedEdge` - `crates/anvil-graph/src/resolvers.rs:139`
+- `class` `EdgeTarget` - `crates/anvil-graph/src/resolvers.rs:147`
+- `function` `resolve_file_edges` - `crates/anvil-graph/src/resolvers.rs:153`
+- `function` `resolve_single_edge` - `crates/anvil-graph/src/resolvers.rs:306`
+- `function` `pick_preferred_symbol` - `crates/anvil-graph/src/resolvers.rs:343`
 - `function` `resolve_angular_edge` - `crates/anvil-graph/src/resolvers/angular.rs:9`
 - `function` `resolve_css_import` - `crates/anvil-graph/src/resolvers/css.rs:9`
 - `function` `load_dart_packages` - `crates/anvil-graph/src/resolvers/dart.rs:13`
@@ -88,19 +94,19 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - `class` `GodotProjectContext` - `crates/anvil-graph/src/resolvers/godot.rs:14`
 - `method` `load` - `crates/anvil-graph/src/resolvers/godot.rs:22`
 - `function` `resolve_godot_edge` - `crates/anvil-graph/src/resolvers/godot.rs:143`
-- `function` `parse_route_key` - `crates/anvil-graph/src/resolvers/http_routes.rs:9`
-- `function` `route_label` - `crates/anvil-graph/src/resolvers/http_routes.rs:16`
-- `function` `materialize_exposed_routes` - `crates/anvil-graph/src/resolvers/http_routes.rs:21`
-- `function` `materialize_exposed_routes_for_file` - `crates/anvil-graph/src/resolvers/http_routes.rs:33`
-- `function` `resolve_calls_route_targets` - `crates/anvil-graph/src/resolvers/http_routes.rs:109`
-- `function` `link_external_route_calls` - `crates/anvil-graph/src/resolvers/http_routes.rs:141`
+- `function` `parse_route_key` - `crates/anvil-graph/src/resolvers/http_routes.rs:10`
+- `function` `route_label` - `crates/anvil-graph/src/resolvers/http_routes.rs:17`
+- `function` `materialize_exposed_routes` - `crates/anvil-graph/src/resolvers/http_routes.rs:25`
+- `function` `materialize_exposed_routes_for_file` - `crates/anvil-graph/src/resolvers/http_routes.rs:37`
+- `function` `resolve_calls_route_targets` - `crates/anvil-graph/src/resolvers/http_routes.rs:125`
+- `function` `link_external_route_calls` - `crates/anvil-graph/src/resolvers/http_routes.rs:225`
 - `class` `InfraIndex` - `crates/anvil-graph/src/resolvers/infra.rs:17`
 - `method` `from_graph` - `crates/anvil-graph/src/resolvers/infra.rs:23`
 - `function` `resolve_infra_edge` - `crates/anvil-graph/src/resolvers/infra.rs:62`
-- `function` `load_gradle_subprojects` - `crates/anvil-graph/src/resolvers/kotlin.rs:13`
-- `function` `extract_kotlin_package` - `crates/anvil-graph/src/resolvers/kotlin.rs:31`
-- `function` `resolve_kotlin_edge` - `crates/anvil-graph/src/resolvers/kotlin.rs:45`
-- `function` `wildcard_import_files` - `crates/anvil-graph/src/resolvers/kotlin.rs:108`
+- `function` `load_gradle_subprojects` - `crates/anvil-graph/src/resolvers/kotlin.rs:14`
+- `function` `extract_kotlin_package` - `crates/anvil-graph/src/resolvers/kotlin.rs:54`
+- `function` `resolve_kotlin_edge` - `crates/anvil-graph/src/resolvers/kotlin.rs:68`
+- `function` `wildcard_import_files` - `crates/anvil-graph/src/resolvers/kotlin.rs:191`
 - `function` `resolve_nestjs_edge` - `crates/anvil-graph/src/resolvers/nestjs.rs:9`
 - `function` `normalize_join_rel` - `crates/anvil-graph/src/resolvers/path.rs:4`
 - `function` `join_normalized` - `crates/anvil-graph/src/resolvers/path.rs:15`
@@ -119,8 +125,7 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - `class` `TsConfigRules` - `crates/anvil-graph/src/resolvers/tsconfig.rs:44`
 - `class` `TsConfigScopes` - `crates/anvil-graph/src/resolvers/tsconfig.rs:58`
 - `method` `load` - `crates/anvil-graph/src/resolvers/tsconfig.rs:66`
-- `method` `rules_for` - `crates/anvil-graph/src/resolvers/tsconfig.rs:85`
-- ... and 3 more exported symbols
+- ... and 4 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants
@@ -130,6 +135,12 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
   unless it names a type.
 - Pass 1 resolves imports first, and the files they reach become the preferred candidates for
   the file's calls in pass 2.
+- HTTP routes: a `CallsRoute` matches the `route:` node of its method and path (or `ANY`).
+  One that matches nothing is tried again without a leading `*` (any origin, as in a mock
+  handler) and without a global prefix the graph recorded: the literal one (`/v1`), or up to two
+  leading `api`/`v<n>` segments when the prefix came from a constant. Exposed routes keep the
+  paths the controllers declare, so clients whose base URL carries the prefix (Retrofit) and
+  clients that write it in every call both match.
 - `ResolutionContext::load` only probes the tsconfig directories above the files it is given, so
   a single-file update stays cheap.
 
