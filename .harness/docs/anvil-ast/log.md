@@ -1,5 +1,13 @@
 # Bundle history
 
+## 2026-12-19
+
+* **Update**: Refreshed [anvil-ast/extractors](extractors/overview.md).
+
+## 2026-12-18
+
+* **Update**: Refreshed [anvil-ast/extractors](extractors/overview.md).
+
 ## 2026-12-01
 
 * **Update**: Refreshed [anvil-ast/extractors](extractors/overview.md).

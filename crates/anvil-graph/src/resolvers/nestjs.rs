@@ -19,7 +19,7 @@ pub fn resolve_nestjs_edge(
     if target.is_empty()
         || target.contains('/')
         || target.starts_with('.')
-        || !target.starts_with(char::is_uppercase)
+        || (edge.kind != EdgeKind::Provides && !target.starts_with(char::is_uppercase))
     {
         return None;
     }

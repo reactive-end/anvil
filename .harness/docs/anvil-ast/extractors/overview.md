@@ -4,13 +4,13 @@ title: extractors
 description: "Single-pass tree-sitter extractors that record each file's symbols and raw edges (imports, calls, inheritance, HTTP routes, template renders) for the code graph."
 status: draft
 generated:
-  by: anvil/0.12.0
-  at: "2026-12-01T16:05:35.905Z"
+  by: anvil/0.14.5
+  at: "2026-12-19T15:09:23.717Z"
 sources:
   - id: extractors
     resource: "../../../../crates/anvil-ast/src/extractors/"
     title: crates/anvil-ast/src/extractors/**
-    last_modified: "2026-11-30T12:46:47-04:00"
+    last_modified: "2026-12-01T12:05:44-04:00"
   - id: extractors.rs
     resource: "../../../../crates/anvil-ast/src/extractors.rs"
     title: crates/anvil-ast/src/extractors.rs
@@ -18,8 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-ast/src/extractors/**
   - crates/anvil-ast/src/extractors.rs
-x-anvil-synced-commit: 269316711d86
-x-anvil-synced-digest: 0a9b5b37e7e76cba
+x-anvil-synced-commit: a805ae4f0817
+x-anvil-synced-digest: fd1a62ccec2e5c89
 ---
 
 # Purpose
@@ -62,7 +62,9 @@ names import targets as written; turning them into graph nodes is the resolvers'
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/css.rs:9`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/dart.rs:9`
 - `function` `join_route_paths` - `crates/anvil-ast/src/extractors/http_route.rs:5`
-- `function` `normalize_route_target` - `crates/anvil-ast/src/extractors/http_route.rs:22`
+- `constant` `GLOBAL_PREFIX_KEY` - `crates/anvil-ast/src/extractors/http_route.rs:17`
+- `function` `global_prefix_target` - `crates/anvil-ast/src/extractors/http_route.rs:22`
+- `function` `normalize_route_target` - `crates/anvil-ast/src/extractors/http_route.rs:42`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/kotlin.rs:10`
 - `module` `laravel` - `crates/anvil-ast/src/extractors/php.rs:3`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/php.rs:16`
@@ -94,9 +96,7 @@ names import targets as written; turning them into graph nodes is the resolvers'
 - `function` `return_type` - `crates/anvil-ast/src/extractors/python_types.rs:282`
 - `function` `typed_callee` - `crates/anvil-ast/src/extractors/python_types.rs:316`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/rust.rs:9`
-- `function` `visit_node` - `crates/anvil-ast/src/extractors/typescript.rs:14`
-- `function` `clean_callee` - `crates/anvil-ast/src/extractors/typescript/calls.rs:9`
-- ... and 7 more exported symbols
+- ... and 10 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants
@@ -116,12 +116,30 @@ Import targets keep what resolution needs:
   methods (`Class.fn`), TypeScript methods (`Class.method`, `Class.constructor`, now a symbol),
   function declarations and top-level arrow functions. Module-level calls keep the file. An
   `abstract class` is a class like any other (the grammar gives it its own node kind).
+- TypeScript interface method signatures and abstract methods are `Contract.method` symbols, so a
+  call through a field or parameter typed with the interface resolves to the member it declares.
+  A class's overload signatures are not symbols: its `method_definition` is.
+- TypeScript `new X(...)` is a call to `X`, so code (and tests) that build a class by hand use
+  it; an unresolved `new Date()` stays an external call, like Python's `ValueError(...)`.
 - Terraform (`.tf`, `.tfvars`, `.hcl`) and shell (`.sh`, `.bash`, `.zsh`, `.ps1`) are read by
   the hand-written `infra` analyzers: blocks become symbols (`aws_instance.this`,
   `module.server`, `var.x`, `local.x`, `output.x`), references become `tf:` calls, local module
   sources `tfdir:` imports; script functions become symbols, sourced or run files `script:`
   edges, `cd`/`-chdir` folders `dir:` imports.
 - Kotlin `import pkg.*` keeps its `.*`.
+- TypeScript `export { a }` of an imported `a` (no `from`) emits a `ReExports` edge to that
+  import's source, like `export { a } from './x'`.
+- TypeScript HTTP calls become `CallsRoute` edges (`route:<METHOD> <path>`) for `fetch` and the
+  project's own wrappers around it (`fetchWithAuth`, `authFetch`: any callee whose name contains
+  `fetch`), axios and Angular-style `http.get`, and `openapi-fetch` clients (`client.GET('/x')`,
+  the verb in capitals). A URL built by a call (`apiUrl('/v1/x')`) is read from its first
+  argument. `app.setGlobalPrefix('v1')` emits the `ExposesRoute` target `route-prefix:/v1`
+  (`route-prefix:*` when the prefix is a constant); controllers keep their declared paths.
+- TypeScript HTTP calls also recognize `WS` routes for `io(url)` and `new WebSocket(url)`; plain `fetch(url)` (or non-spread object options without `method`) defaults to `GET` instead of `ANY`, and `@WebSocketGateway` emits `route:WS <namespace>`.
+- TypeScript and Kotlin dotted calls rewrite local/field/parameter receivers to `TypeName.member` (`typescript/types.rs`, `kotlin_types.rs`) and keep unknown lowercase receivers unchanged; chained or overly long TypeScript member calls emit a leading dot (`.then`, `.update`) so they never collide with bare calls.
+- TypeScript JSX calls and `UsesProp` edges are attributed to the enclosing component or top-level wrapper (`const Foo = forwardRef(...)` / `memo(...)`).
+- Python HTTP calls (`python_http.rs`) emit `CallsRoute` edges for `httpx`/`requests`/client calls and class-scoped `self.<helper>(method, path)` wrappers around `httpx.Client(base_url=...)`, resolving module-level string constants and f-string path parameters.
+- NestJS extraction (`typescript/frameworks.rs`) also follows `{ useClass, useExisting, inject }` providers, `...spread` provider arrays, `exports`, `TypeOrmModule.forFeature([...])` / `forwardRef(...)`, top-level provider array constants, and `@UseGuards` / `@UseInterceptors` / `@UseFilters`.
 - Rust `use` paths inside inline `mod name { ... }` blocks are rewritten relative to the file's
   own module: the `super`s an inline module consumes become `self`, and `use super::*` in
   `mod tests` (the file itself) emits nothing.

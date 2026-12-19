@@ -1,0 +1,14 @@
+{
+  "entry_id": "01MA7D5K6GS6MX73QB78HVYF8N",
+  "task_id": "T-166",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Incremental file removal now detaches incoming ExposesRoute edges (updating both reverse_adj and the route node's forward_adj) while keeping virtual route nodes alive so surviving callers stay linked.",
+  "evidence": "cargo test -p anvil-graph all pass (graph_accuracy 4/4)",
+  "files_touched": [
+    "crates/anvil-graph/src/builder/remove.rs",
+    "crates/anvil-graph/tests/graph_accuracy.rs"
+  ],
+  "timestamp": "2026-12-19T15:01:49.423507600Z"
+}

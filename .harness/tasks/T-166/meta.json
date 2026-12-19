@@ -1,0 +1,6 @@
+{
+  "task_id": "T-166",
+  "created_by": "reactive-end",
+  "request": "Graph: remove stale ExposesRoute edges during incremental file updates",
+  "created_at": "2026-12-19T15:01:02.841743700Z"
+}

@@ -1,5 +1,6 @@
 //! Canonical HTTP route node materialization and cross-repo `CallsRoute` resolution.
 
+use anvil_ast::extractors::http_route::GLOBAL_PREFIX_KEY;
 use anvil_core::traits::{EdgeKind, EdgeRef, Language};
 use rustc_hash::FxHashSet;
 
@@ -13,8 +14,11 @@ pub fn parse_route_key(raw: &str) -> Option<(&str, &str)> {
 }
 
 /// Returns the human-readable display label for a canonical `"route:<METHOD> <path>"` key.
-pub fn route_label(canonical_route: &str) -> &str {
-    canonical_route.strip_prefix("route:").unwrap_or(canonical_route)
+pub fn route_label(canonical_route: &str) -> String {
+    match canonical_route.strip_prefix(GLOBAL_PREFIX_KEY) {
+        Some(prefix) => format!("global prefix {prefix}"),
+        None => canonical_route.strip_prefix("route:").unwrap_or(canonical_route).to_owned(),
+    }
 }
 
 /// Materializes `route:<METHOD> <path>` virtual nodes and `route -> provider_file` edges.
@@ -50,7 +54,7 @@ fn materialize_slice(
             continue;
         }
         let route_key = edge.target_path_or_symbol.trim();
-        if parse_route_key(route_key).is_none() {
+        if parse_route_key(route_key).is_none() && !route_key.starts_with(GLOBAL_PREFIX_KEY) {
             continue;
         }
         let file_id = CodeGraph::file_node_id(&edge.source_file);
@@ -84,13 +88,20 @@ fn ensure_route_node(graph: &mut CodeGraph, route_key: &str) -> NodeId {
         GraphNode {
             id: route_key.to_owned(),
             kind: NodeKind::Semantic,
-            label: route_label(route_key).to_owned(),
+            label: route_label(route_key),
             file: String::new(),
             line: 0,
             end_line: 0,
             language: None,
             symbol_kind: None,
-            signature: Some("http_route".to_owned()),
+            signature: Some(
+                if route_key.starts_with(GLOBAL_PREFIX_KEY) {
+                    "http_route_prefix"
+                } else {
+                    "http_route"
+                }
+                .to_owned(),
+            ),
             exported: false,
             community: None,
         },
@@ -106,10 +117,29 @@ fn has_provider_edge(graph: &CodeGraph, route_nid: NodeId, file_nid: NodeId) -> 
 }
 
 /// Resolves a `CallsRoute` key (`"route:<METHOD> <path>"` or `"route:ANY <path>"`) to matching nodes.
+///
+/// A call that matches no route is tried again without what a server may put in front of its
+/// declared paths: a leading `*` (any origin, as in a mock handler) and a global prefix the
+/// graph recorded (`/v1` for `app.setGlobalPrefix('v1')`; `api` and `v<n>` segments when the
+/// prefix came from a constant the extractor could not read).
 pub fn resolve_calls_route_targets(raw_target: &str, graph: &CodeGraph) -> Vec<NodeId> {
     let Some((method, path)) = parse_route_key(raw_target) else {
         return Vec::new();
     };
+    let targets = match_route(method, path, graph);
+    if !targets.is_empty() {
+        return targets;
+    }
+    for stripped in unprefixed_paths(path, &global_prefixes(graph)) {
+        let targets = match_route(method, &stripped, graph);
+        if !targets.is_empty() {
+            return targets;
+        }
+    }
+    Vec::new()
+}
+
+fn match_route(method: &str, path: &str, graph: &CodeGraph) -> Vec<NodeId> {
     let mut targets = Vec::new();
     if method == "ANY" {
         for (key, &nid) in &graph.semantic_index {
@@ -125,7 +155,7 @@ pub fn resolve_calls_route_targets(raw_target: &str, graph: &CodeGraph) -> Vec<N
         return targets;
     }
 
-    if let Some((nid, _)) = graph.node_by_id(raw_target.trim()) {
+    if let Some((nid, _)) = graph.node_by_id(&format!("route:{method} {path}")) {
         targets.push(nid);
     }
     let any_key = format!("route:ANY {path}");
@@ -135,6 +165,60 @@ pub fn resolve_calls_route_targets(raw_target: &str, graph: &CodeGraph) -> Vec<N
         targets.push(nid);
     }
     targets
+}
+
+/// The global route prefixes the graph recorded: `/v1`, or `*` for one it could not read.
+fn global_prefixes(graph: &CodeGraph) -> Vec<&str> {
+    let mut prefixes: Vec<&str> =
+        graph.semantic_index.keys().filter_map(|key| key.strip_prefix(GLOBAL_PREFIX_KEY)).collect();
+    prefixes.sort_unstable();
+    prefixes.dedup();
+    prefixes
+}
+
+/// The paths `path` may be served at once a leading `*` and a global prefix are taken off, in
+/// the order they are tried.
+fn unprefixed_paths(path: &str, prefixes: &[&str]) -> Vec<String> {
+    let mut segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+    let mut candidates = Vec::new();
+    let wildcard_origin = segments.iter().take_while(|s| **s == "*").count();
+    if wildcard_origin > 0 {
+        segments.drain(..wildcard_origin);
+        candidates.push(join_segments(&segments));
+    }
+    for prefix in prefixes {
+        if *prefix == "*" {
+            let mut rest = segments.as_slice();
+            for _ in 0..2 {
+                match rest.split_first() {
+                    Some((first, tail)) if is_version_or_api(first) => {
+                        rest = tail;
+                        candidates.push(join_segments(rest));
+                    }
+                    _ => break,
+                }
+            }
+            continue;
+        }
+        let prefix_segments: Vec<&str> = prefix.split('/').filter(|s| !s.is_empty()).collect();
+        if !prefix_segments.is_empty() && segments.starts_with(&prefix_segments) {
+            candidates.push(join_segments(&segments[prefix_segments.len()..]));
+        }
+    }
+    let mut seen = FxHashSet::default();
+    candidates.retain(|c| c != path && seen.insert(c.clone()));
+    candidates
+}
+
+fn is_version_or_api(segment: &str) -> bool {
+    segment.eq_ignore_ascii_case("api")
+        || segment
+            .strip_prefix(['v', 'V'])
+            .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+}
+
+fn join_segments(segments: &[&str]) -> String {
+    format!("/{}", segments.join("/"))
 }
 
 /// Links any unresolved external `CallsRoute` edges to matching `route:` nodes in `graph`.

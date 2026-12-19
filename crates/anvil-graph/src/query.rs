@@ -192,6 +192,7 @@ pub fn resolve_target_node(graph: &CodeGraph, query_str: &str) -> Option<NodeId>
         .find(|(_, n)| {
             !n.is_tombstone()
                 && ((n.kind == NodeKind::Symbol && n.label.eq_ignore_ascii_case(query_str))
+                    || (n.kind == NodeKind::Semantic && n.label.eq_ignore_ascii_case(query_str))
                     || (n.kind == NodeKind::File && n.file.ends_with(&norm)))
         })
         .map(|(idx, _)| idx as u32)

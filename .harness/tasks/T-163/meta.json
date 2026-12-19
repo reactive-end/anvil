@@ -1,0 +1,6 @@
+{
+  "task_id": "T-163",
+  "created_by": "reactive-end",
+  "request": "Graph: `new X(...)` in TypeScript links to the class it builds",
+  "created_at": "2026-12-19T00:05:00.286723500Z"
+}

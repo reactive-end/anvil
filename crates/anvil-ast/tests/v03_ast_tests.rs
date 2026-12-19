@@ -157,9 +157,7 @@ def cached_val():
     assert_eq!(routes.len(), 4, "unexpected routes: {routes:?}");
 }
 
-#[test]
-fn ts_angular_axios_fetch_and_kotlin_retrofit_emit_matching_calls_route() {
-    let ts_src = r#"
+const TS_HTTP_CLIENT_FIXTURE: &str = r#"
 export class OrdersClient {
   private apiUrl = 'https://api.example.com';
 
@@ -175,6 +173,10 @@ export class OrdersClient {
     return fetch('/orders/' + id);
   }
 
+  loadWithOpts(id: string, opts: RequestInit) {
+    return fetch(`/orders/${id}`, opts);
+  }
+
   deleteOrder(id: string) {
     return fetch(`/orders/${id}`, { method: 'DELETE' });
   }
@@ -184,8 +186,11 @@ export class OrdersClient {
   }
 }
 "#;
-    let ts_facts =
-        analyze_file(Path::new("src/orders.client.ts"), ts_src, &cfg()).expect("ts client");
+
+#[test]
+fn ts_angular_axios_fetch_and_kotlin_retrofit_emit_matching_calls_route() {
+    let ts_facts = analyze_file(Path::new("src/orders.client.ts"), TS_HTTP_CLIENT_FIXTURE, &cfg())
+        .expect("ts client");
     let ts_routes: Vec<(&str, &str)> = ts_facts
         .edges
         .iter()
@@ -195,9 +200,10 @@ export class OrdersClient {
 
     assert!(ts_routes.contains(&("OrdersClient.getOrder", "route:GET /orders/:param")));
     assert!(ts_routes.contains(&("OrdersClient.createOrder", "route:POST /orders")));
-    assert!(ts_routes.contains(&("OrdersClient.loadRaw", "route:ANY /orders/:param")));
+    assert!(ts_routes.contains(&("OrdersClient.loadRaw", "route:GET /orders/:param")));
+    assert!(ts_routes.contains(&("OrdersClient.loadWithOpts", "route:ANY /orders/:param")));
     assert!(ts_routes.contains(&("OrdersClient.deleteOrder", "route:DELETE /orders/:param")));
-    assert_eq!(ts_routes.len(), 4, "relative path leaked or missing route: {ts_routes:?}");
+    assert_eq!(ts_routes.len(), 5, "relative path leaked or missing route: {ts_routes:?}");
 
     let kt_src = r#"
 interface OrdersApi {

@@ -21,6 +21,7 @@ use crate::model::{CodeGraph, GraphEdgeKind, NodeId, NodeKind};
 
 pub use boundaries::check_boundaries;
 pub use guard::{OverengineeringFinding, OverengineeringReport, check_overengineering};
+pub(crate) use sibling::is_test_file;
 pub use tests_runner::run_impacted_tests;
 pub use typecheck::{
     build_ts_typecheck_command, build_vue_or_ts_typecheck_command, filter_typecheck_output,
@@ -108,15 +109,25 @@ fn run_reverse_bfs(
     queue: &mut VecDeque<(NodeId, usize)>,
     discovered: &mut FxHashMap<String, (usize, Vec<String>)>,
 ) {
+    // Interfaces reached from a class that implements them: their users are impacted, but not
+    // the interface's file (it did not change) nor the other classes implementing it.
+    let mut contracts: FxHashSet<NodeId> = FxHashSet::default();
     while let Some((nid, depth)) = queue.pop_front() {
+        reach_implemented_contracts(graph, nid, depth, visited_nodes, queue, &mut contracts);
         let Some(edge_idxs) = graph.reverse_adj.get(nid as usize) else {
             continue;
         };
+        let is_contract = contracts.contains(&nid);
         for &idx in edge_idxs {
             let Some(edge) = graph.edges.get(idx as usize) else {
                 continue;
             };
             if !edge.is_resolved() {
+                continue;
+            }
+            if is_contract
+                && matches!(edge.kind, GraphEdgeKind::Contains | GraphEdgeKind::Implements)
+            {
                 continue;
             }
             let Some(src_node) = graph.get_node(edge.source) else {
@@ -134,19 +145,13 @@ fn run_reverse_bfs(
                 && !src_node.file.is_empty()
                 && !changed_set.contains(src_node.file.as_str())
             {
-                let entry = discovered
-                    .entry(src_node.file.clone())
-                    .or_insert_with(|| (next_depth, Vec::new()));
-                entry.0 = entry.0.min(next_depth);
-                let target_lbl = graph.edge_target_label(edge);
-                let reason = format!("{:?}: {}", edge.kind, target_lbl);
-                if !entry.1.contains(&reason) {
-                    entry.1.push(reason);
-                }
+                let reason = format!("{:?}: {}", edge.kind, graph.edge_target_label(edge));
+                record_discovery(discovered, &src_node.file, next_depth, reason);
             }
 
             let prev_best = visited_nodes.get(&edge.source).copied().unwrap_or(usize::MAX);
             if next_depth < prev_best {
+                contracts.remove(&edge.source);
                 visited_nodes.insert(edge.source, next_depth);
                 queue.push_back((edge.source, next_depth));
                 if src_node.kind == NodeKind::Symbol && !src_node.file.is_empty() {
@@ -161,6 +166,54 @@ fn run_reverse_bfs(
                     }
                 }
             }
+        }
+    }
+}
+
+/// Records that `file` is impacted at `depth` (keeping its smallest depth) because of `reason`.
+fn record_discovery(
+    discovered: &mut FxHashMap<String, (usize, Vec<String>)>,
+    file: &str,
+    depth: usize,
+    reason: String,
+) {
+    let entry = discovered.entry(file.to_owned()).or_insert_with(|| (depth, Vec::new()));
+    entry.0 = entry.0.min(depth);
+    if !entry.1.contains(&reason) {
+        entry.1.push(reason);
+    }
+}
+
+/// Queues, at `depth`, each interface `nid` implements and the members it declares: a change to
+/// an implementation reaches whoever calls it through the interface (an injected repository).
+fn reach_implemented_contracts(
+    graph: &CodeGraph,
+    nid: NodeId,
+    depth: usize,
+    visited_nodes: &mut FxHashMap<NodeId, usize>,
+    queue: &mut VecDeque<(NodeId, usize)>,
+    contracts: &mut FxHashSet<NodeId>,
+) {
+    for edge in graph.outgoing_edges(nid) {
+        if edge.kind != GraphEdgeKind::Implements || !edge.is_resolved() {
+            continue;
+        }
+        let Some(contract) = graph.get_node(edge.target) else {
+            continue;
+        };
+        let member_prefix = format!("{}.", contract.id);
+        let members =
+            graph.file_nodes.get(&contract.file).into_iter().flatten().copied().filter(|&m| {
+                graph.get_node(m).is_some_and(|node| node.id.starts_with(&member_prefix))
+            });
+        for reached in std::iter::once(edge.target).chain(members) {
+            // A node already reached as a dependent (or changed itself) keeps all its edges.
+            if visited_nodes.contains_key(&reached) {
+                continue;
+            }
+            contracts.insert(reached);
+            visited_nodes.insert(reached, depth);
+            queue.push_back((reached, depth));
         }
     }
 }

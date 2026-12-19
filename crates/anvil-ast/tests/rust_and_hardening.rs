@@ -237,9 +237,9 @@ export function View() {
         .collect();
     assert!(calls.iter().all(|c| !c.contains('\n') && c.len() <= 80), "bad calls: {calls:?}");
     assert!(calls.contains(&"fetch"));
-    assert!(calls.contains(&"then"));
+    assert!(calls.contains(&".then"));
     assert!(calls.contains(&"res.json"));
-    assert!(calls.contains(&"catch"));
+    assert!(calls.contains(&".catch"));
     assert!(calls.contains(&"console.error"));
 }
 

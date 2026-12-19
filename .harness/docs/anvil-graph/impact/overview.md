@@ -4,8 +4,8 @@ title: impact
 description: "Tier 1 of `anvil check`: reverse-BFS blast radius, targeted tests, filtered typechecks, architecture boundaries, and the unused-new-code guard."
 status: draft
 generated:
-  by: anvil/0.12.1
-  at: "2026-12-01T20:50:50.690Z"
+  by: anvil/0.14.5
+  at: "2026-12-19T15:09:25.313Z"
 sources:
   - id: impact
     resource: "../../../../crates/anvil-graph/src/impact/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-graph/src/impact/**
   - crates/anvil-graph/src/impact.rs
-x-anvil-synced-commit: eb202c2f4df0
+x-anvil-synced-commit: a805ae4f0817
+x-anvil-synced-digest: 98a5ab39da8c2384
 ---
 
 # Purpose
@@ -83,6 +84,11 @@ Running every test and a full typecheck after each edit is slow; following the g
 
 # Invariants
 
+- A class that implements an interface reaches, at its own depth, the interface and the members
+  it declares: a change to an implementation impacts whoever injects the interface or calls its
+  members. The reverse BFS does not climb from there to the interface's file or to the other
+  classes implementing it, which did not change. An interface that changed (or depends on what
+  changed) still impacts every implementation.
 - The guard treats a graph edge as proof of use and confirms a missing edge with a word search before reporting; what the graph cannot see (entry points, frameworks, macros) is left alone. New code under `docs`, `scripts`, `migrations`, or `.storybook` is not checked, but a call from there still counts as a use; only dependencies, build output, and generated code are left out of the word search.
 
 # Dependencies

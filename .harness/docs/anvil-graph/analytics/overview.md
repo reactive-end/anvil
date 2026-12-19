@@ -4,8 +4,8 @@ title: analytics
 description: "Graph analytics for `anvil graph`: community detection, god nodes, import cycles, a Markdown report, and a self-contained HTML visualization."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:22.289Z"
+  by: anvil/0.14.5
+  at: "2026-12-19T15:09:24.677Z"
 sources:
   - id: analytics
     resource: "../../../../crates/anvil-graph/src/analytics/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-graph/src/analytics/**
   - crates/anvil-graph/src/analytics.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: a805ae4f0817
+x-anvil-synced-digest: 1abfd33beb24f4a4
 ---
 
 # Purpose
@@ -46,6 +47,8 @@ The graph answers queries, but a codebase also needs an overview: where the hubs
 # Invariants
 
 - The analytics only read the graph; they never change it.
+- God nodes exclude test files and count distinct resolved neighbors only, ignoring `Contains`, `UsesProp`, and unresolved `ext:` edges.
+- Community detection ignores `Contains` and `UsesProp` edges and deduplicates undirected file pairs before label propagation.
 
 # Dependencies
 

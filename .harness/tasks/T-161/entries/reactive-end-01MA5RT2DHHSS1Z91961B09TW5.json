@@ -1,0 +1,29 @@
+{
+  "entry_id": "01MA5RT2DHHSS1Z91961B09TW5",
+  "task_id": "T-161",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "setGlobalPrefix recorded as a route-prefix node; unmatched route calls retry without a leading `*` and the prefix; openapi-fetch verbs, fetch wrappers and URL-builder arguments are recognised as route calls.",
+  "files_touched": [
+    "crates/anvil-ast/src/extractors/http_route.rs",
+    "crates/anvil-ast/src/extractors/typescript.rs",
+    "crates/anvil-ast/src/extractors/typescript/http_calls.rs",
+    "crates/anvil-ast/src/extractors/typescript/nest_routes.rs",
+    "crates/anvil-graph/src/resolvers/http_routes.rs",
+    "crates/anvil-graph/tests/ts_service_links.rs"
+  ],
+  "done_steps": [
+    "http_route::global_prefix_target + GLOBAL_PREFIX_KEY",
+    "nest_routes::extract_global_prefix",
+    "http_calls: openapi_fetch_verb, is_fetch_wrapper, call_expression URL builder",
+    "http_routes: route-prefix nodes, unprefixed_paths fallback",
+    "tests/ts_service_links.rs: 2 tests pass"
+  ],
+  "next_steps": [
+    "Run anvil-ast and anvil-graph suites",
+    "anvil check",
+    "Update extractors and resolvers concepts"
+  ],
+  "timestamp": "2026-12-18T23:46:45.900071Z"
+}

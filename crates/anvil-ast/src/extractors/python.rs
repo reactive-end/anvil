@@ -280,8 +280,13 @@ fn extract_call(node: Node<'_>, state: &mut ExtractState<'_>) {
     };
     let callee = state.node_text(fn_node).trim().to_owned();
     let caller = python_types::enclosing_function(node, state).map(|(_, qualified)| qualified);
-    let target = python_types::typed_callee(&callee, node, state).unwrap_or(callee);
     let line = ExtractState::line_of(node);
+    let mut http_edges = Vec::new();
+    super::python_http::extract_http_call(node, &callee, caller.as_deref(), state, &mut http_edges);
+    let target = python_types::typed_callee(&callee, node, state).unwrap_or(callee);
+    for (src, tgt, kind, edge_line) in http_edges {
+        state.push_edge(src, tgt, kind, edge_line);
+    }
     state.push_edge(caller.clone(), target, EdgeKind::Calls, line);
     extract_callback_arguments(node, caller, line, state);
 }
