@@ -4,9 +4,69 @@ use anvil_core::traits::EdgeKind;
 use tree_sitter::Node;
 
 use crate::extractors::ExtractState;
-use crate::extractors::http_route::{join_route_paths, normalize_route_target};
+use crate::extractors::http_route::{
+    global_prefix_target, join_route_paths, normalize_route_target,
+};
 
 use super::frameworks::{collect_decorators, find_object_string};
+
+/// Records `app.setGlobalPrefix(<prefix>)`: Nest serves every route under that prefix while
+/// the controllers declare their paths without it.
+pub fn extract_global_prefix(call_node: Node<'_>, callee: &str, state: &mut ExtractState<'_>) {
+    if !callee.contains('.') || callee.rsplit('.').next() != Some("setGlobalPrefix") {
+        return;
+    }
+    let Some(first) = call_node.child_by_field_name("arguments").and_then(|a| a.named_child(0))
+    else {
+        return;
+    };
+    let is_literal = first.kind() == "string"
+        || (first.kind() == "template_string"
+            && !first
+                .named_children(&mut first.walk())
+                .any(|c| c.kind() == "template_substitution"));
+    let literal = is_literal.then(|| ExtractState::unquote(state.node_text(first)).to_owned());
+    if let Some(target) = global_prefix_target(literal.as_deref()) {
+        state.push_edge(None, target, EdgeKind::ExposesRoute, ExtractState::line_of(call_node));
+    }
+}
+
+/// Emits `EdgeKind::ExposesRoute` (`route:WS <namespace>`) for `@WebSocketGateway(...)`.
+pub fn extract_ws_gateway(
+    class_name: &str,
+    decorators: &[Node<'_>],
+    line: u32,
+    state: &mut ExtractState<'_>,
+) {
+    for &dec in decorators {
+        let Some((name, args)) = parse_decorator_call(dec, state) else {
+            continue;
+        };
+        if name != "WebSocketGateway" {
+            continue;
+        }
+        let ns = extract_gateway_namespace(args, state).unwrap_or_else(|| "/".to_owned());
+        if let Some(target) = normalize_route_target("WS", &ns) {
+            state.push_edge(Some(class_name.to_owned()), target, EdgeKind::ExposesRoute, line);
+        }
+    }
+}
+
+fn extract_gateway_namespace(args: Option<Node<'_>>, state: &ExtractState<'_>) -> Option<String> {
+    let arg_list = args?;
+    let mut cursor = arg_list.walk();
+    for arg in arg_list.named_children(&mut cursor) {
+        if let Some(s) = extract_static_string(arg, state) {
+            return Some(s);
+        }
+        if arg.kind() == "object"
+            && let Some(ns) = find_object_string(arg, "namespace", state)
+        {
+            return Some(ns);
+        }
+    }
+    None
+}
 
 /// Emits `EdgeKind::ExposesRoute` edges for NestJS HTTP method decorators on `method_node`.
 pub fn extract_method_routes(

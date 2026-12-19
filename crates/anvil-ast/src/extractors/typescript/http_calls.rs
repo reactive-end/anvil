@@ -72,13 +72,24 @@ fn resolve_http_call<'a>(
     args: Node<'a>,
     state: &ExtractState<'_>,
 ) -> Option<(String, Node<'a>)> {
-    if matches!(callee, "fetch" | "window.fetch" | "globalThis.fetch") {
+    if matches!(callee, "fetch" | "window.fetch" | "globalThis.fetch") || is_fetch_wrapper(callee) {
         let url_node = args.named_child(0)?;
-        let method = args
-            .named_child(1)
-            .and_then(|opts| extract_object_method(opts, state))
-            .unwrap_or_else(|| "ANY".to_owned());
+        let method = match args.named_child(1) {
+            None => "GET".to_owned(),
+            Some(opts) => extract_object_method(opts, state).unwrap_or_else(|| {
+                if opts.kind() == "object" && !has_spread(opts) {
+                    "GET".to_owned()
+                } else {
+                    "ANY".to_owned()
+                }
+            }),
+        };
         return Some((method, url_node));
+    }
+
+    if matches!(callee, "io" | "socket.io") {
+        let url_node = args.named_child(0)?;
+        return Some(("WS".to_owned(), url_node));
     }
 
     if callee == "axios" {
@@ -96,6 +107,10 @@ fn resolve_http_call<'a>(
     }
 
     let (receiver, verb) = callee.rsplit_once('.')?;
+    if let Some(method) = openapi_fetch_verb(verb) {
+        let url_node = args.named_child(0)?;
+        return Some((method.to_owned(), url_node));
+    }
     let recv_last = receiver.rsplit('.').next().unwrap_or(receiver).to_ascii_lowercase();
     let is_http_client =
         matches!(recv_last.as_str(), "http" | "httpclient" | "httpservice" | "axios" | "apiclient")
@@ -110,6 +125,58 @@ fn resolve_http_call<'a>(
 
     let url_node = args.named_child(0)?;
     Some((verb.to_ascii_uppercase(), url_node))
+}
+
+/// A project's own wrapper around `fetch` (`fetchWithAuth`, `authFetch`, `$fetch`): called like
+/// `fetch`, with the URL first. Only a URL literal with a `/` makes it a route call.
+fn is_fetch_wrapper(callee: &str) -> bool {
+    let name = callee.rsplit('.').next().unwrap_or(callee);
+    name != "fetch" && name.to_ascii_lowercase().contains("fetch")
+}
+
+/// The HTTP method of an `openapi-fetch` style call (`client.GET('/users/{id}')`): the verb is
+/// the method name, in capitals, and the path is relative to the client's `baseUrl`.
+fn openapi_fetch_verb(verb: &str) -> Option<&'static str> {
+    match verb {
+        "GET" => Some("GET"),
+        "POST" => Some("POST"),
+        "PUT" => Some("PUT"),
+        "PATCH" => Some("PATCH"),
+        "DELETE" => Some("DELETE"),
+        "HEAD" => Some("HEAD"),
+        "OPTIONS" => Some("OPTIONS"),
+        _ => None,
+    }
+}
+
+/// Emits `EdgeKind::CallsRoute` (`WS`) for `new WebSocket(url)`.
+pub fn extract_websocket_new(new_node: Node<'_>, callee: &str, state: &mut ExtractState<'_>) {
+    if callee != "WebSocket" {
+        return;
+    }
+    let Some(url_node) = new_node.child_by_field_name("arguments").and_then(|a| a.named_child(0))
+    else {
+        return;
+    };
+    let Some(raw_url) = extract_url_node(url_node, state) else {
+        return;
+    };
+    if !raw_url.contains('/') {
+        return;
+    }
+    if let Some(target) = normalize_route_target("WS", &raw_url) {
+        state.push_edge(
+            enclosing_caller(new_node, state),
+            target,
+            EdgeKind::CallsRoute,
+            ExtractState::line_of(new_node),
+        );
+    }
+}
+
+fn has_spread(obj: Node<'_>) -> bool {
+    let mut cursor = obj.walk();
+    obj.named_children(&mut cursor).any(|c| c.kind() == "spread_element")
 }
 
 fn extract_object_method(obj: Node<'_>, state: &ExtractState<'_>) -> Option<String> {
@@ -161,6 +228,16 @@ fn collect_url_parts(node: Node<'_>, state: &ExtractState<'_>) -> Option<(String
         }
         "parenthesized_expression" => {
             node.named_child(0).and_then(|inner| collect_url_parts(inner, state))
+        }
+        // A URL builder (`apiUrl('/v1/tasks')`): its path argument is the route.
+        "call_expression" => {
+            let first = node.child_by_field_name("arguments")?.named_child(0)?;
+            match first.kind() {
+                "string" | "template_string" | "binary_expression" => {
+                    collect_url_parts(first, state)
+                }
+                _ => None,
+            }
         }
         "binary_expression" => {
             let op = node.child_by_field_name("operator")?;

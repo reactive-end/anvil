@@ -35,6 +35,9 @@ fn resolve_render_target(edge: &EdgeRef, graph: &CodeGraph) -> Option<NodeId> {
 }
 
 fn resolve_html_call(edge: &EdgeRef, file_imports: &[String], graph: &CodeGraph) -> Option<NodeId> {
+    if !edge.source_file.ends_with(".html") && !edge.source_file.ends_with(".htm") {
+        return None;
+    }
     let clean =
         edge.target_path_or_symbol.strip_prefix("this.").unwrap_or(&edge.target_path_or_symbol);
     let method = clean.rsplit('.').next().unwrap_or(clean);

@@ -5,10 +5,11 @@ mod export;
 
 use std::fmt::Write as _;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Serialize;
 
-use crate::model::{CodeGraph, GraphEdgeKind, NodeKind};
+use crate::impact::is_test_file;
+use crate::model::{CodeGraph, GraphEdgeKind, NodeId, NodeKind};
 
 pub use cycles::detect_cycles;
 pub use export::export_html;
@@ -55,13 +56,16 @@ pub fn detect_communities(graph: &mut CodeGraph) -> Vec<CommunitySummary> {
     }
 
     let mut adj: Vec<Vec<usize>> = vec![Vec::new(); files.len()];
+    let mut seen_pairs: FxHashSet<(usize, usize)> = FxHashSet::default();
     for edge in &graph.edges {
-        if !edge.is_resolved() || edge.kind == GraphEdgeKind::Contains {
+        if !edge.is_resolved()
+            || matches!(edge.kind, GraphEdgeKind::Contains | GraphEdgeKind::UsesProp)
+        {
             continue;
         }
         let u = node_to_file_idx.get(edge.source as usize).copied().unwrap_or(usize::MAX);
         let v = node_to_file_idx.get(edge.target as usize).copied().unwrap_or(usize::MAX);
-        if u != usize::MAX && v != usize::MAX && u != v {
+        if u != usize::MAX && v != usize::MAX && u != v && seen_pairs.insert((u.min(v), u.max(v))) {
             adj[u].push(v);
             adj[v].push(u);
         }
@@ -137,16 +141,19 @@ fn summarize_communities(
     summaries
 }
 
-/// Returns the top `top_n` highest-degree nodes (God Nodes) excluding `Contains` edges.
+/// Returns the top `top_n` highest-degree production nodes (God Nodes) counting distinct
+/// resolved neighbors and excluding `Contains`, `UsesProp`, unresolved `ext:` edges, and tests.
 pub fn find_god_nodes(graph: &CodeGraph, top_n: usize) -> Vec<GodNode> {
     let mut ranked: Vec<GodNode> = graph
         .nodes
         .iter()
         .enumerate()
-        .filter(|(_, n)| !n.is_tombstone() && n.kind != NodeKind::Semantic)
+        .filter(|(_, n)| {
+            !n.is_tombstone() && n.kind != NodeKind::Semantic && !is_test_file(&n.file)
+        })
         .filter_map(|(nid, node)| {
-            let in_deg = count_non_contain_edges(graph, graph.reverse_adj.get(nid));
-            let out_deg = count_non_contain_edges(graph, graph.forward_adj.get(nid));
+            let in_deg = count_unique_neighbors(graph, graph.reverse_adj.get(nid), true);
+            let out_deg = count_unique_neighbors(graph, graph.forward_adj.get(nid), false);
             let total = in_deg + out_deg;
             (total > 0).then(|| GodNode {
                 id: node.id.clone(),
@@ -164,18 +171,21 @@ pub fn find_god_nodes(graph: &CodeGraph, top_n: usize) -> Vec<GodNode> {
     ranked
 }
 
-fn count_non_contain_edges(graph: &CodeGraph, idxs: Option<&Vec<u32>>) -> usize {
-    idxs.map(|v| {
-        v.iter()
-            .filter(|&&i| {
-                graph
-                    .edges
-                    .get(i as usize)
-                    .is_some_and(|e| !e.is_tombstone() && e.kind != GraphEdgeKind::Contains)
-            })
-            .count()
-    })
-    .unwrap_or(0)
+fn count_unique_neighbors(graph: &CodeGraph, idxs: Option<&Vec<u32>>, incoming: bool) -> usize {
+    let Some(list) = idxs else {
+        return 0;
+    };
+    let mut unique: FxHashSet<NodeId> = FxHashSet::default();
+    for &i in list {
+        if let Some(edge) = graph.edges.get(i as usize)
+            && !edge.is_tombstone()
+            && edge.is_resolved()
+            && !matches!(edge.kind, GraphEdgeKind::Contains | GraphEdgeKind::UsesProp)
+        {
+            unique.insert(if incoming { edge.source } else { edge.target });
+        }
+    }
+    unique.len()
 }
 
 /// Generates a compact Markdown architecture report (`GRAPH_REPORT.md`).

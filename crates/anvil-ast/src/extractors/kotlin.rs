@@ -33,7 +33,7 @@ fn is_public(modifiers: &str) -> bool {
     !modifiers.contains("private") && !modifiers.contains("internal")
 }
 
-fn enclosing_class(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> {
+pub(super) fn enclosing_class(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> {
     let mut cur = node.parent();
     while let Some(parent) = cur {
         if matches!(parent.kind(), "class_declaration" | "object_declaration") {
@@ -230,9 +230,10 @@ fn extract_type_alias(node: Node<'_>, state: &mut ExtractState<'_>) {
 
 fn extract_call(node: Node<'_>, state: &mut ExtractState<'_>) {
     if let Some(target_node) = node.named_child(0) {
-        let callee = state.node_text(target_node).trim().to_owned();
+        let callee = state.node_text(target_node).trim();
+        let target = super::kotlin_types::typed_callee(node, callee, state);
         let caller = enclosing_function(node, state);
-        state.push_edge(caller, callee, EdgeKind::Calls, ExtractState::line_of(node));
+        state.push_edge(caller, target, EdgeKind::Calls, ExtractState::line_of(node));
     }
 }
 

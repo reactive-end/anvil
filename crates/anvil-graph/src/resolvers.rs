@@ -36,6 +36,9 @@ pub struct ResolutionContext {
     pub godot: godot::GodotProjectContext,
     pub python_modules: python_modules::PythonModules,
     pub infra: infra::InfraIndex,
+    /// TypeScript/JavaScript file -> the files it re-exports (`export * from`, `export { a } from`,
+    /// or `export { a }` of an imported `a`), filled by [`ResolutionContext::index_reexports`].
+    pub reexports: FxHashMap<String, Vec<String>>,
 }
 
 impl ResolutionContext {
@@ -56,7 +59,79 @@ impl ResolutionContext {
             godot: godot::GodotProjectContext::load(repo_root),
             python_modules: python_modules::PythonModules::from_graph(graph),
             infra: infra::InfraIndex::from_graph(graph),
+            reexports: FxHashMap::default(),
         }
+    }
+
+    /// Records which files each TypeScript/JavaScript file re-exports: those the graph already
+    /// links (files resolved earlier) and those the `pending` files about to be resolved name.
+    pub fn index_reexports(&mut self, graph: &CodeGraph, pending: &[(Language, Vec<EdgeRef>)]) {
+        let mut reexports: FxHashMap<String, Vec<String>> = FxHashMap::default();
+        let mut record = |from: &str, to: String| {
+            let targets = reexports.entry(from.to_owned()).or_default();
+            if !targets.contains(&to) {
+                targets.push(to);
+            }
+        };
+        for edge in &graph.edges {
+            if edge.kind != GraphEdgeKind::ReExports || edge.is_tombstone() || !edge.is_resolved() {
+                continue;
+            }
+            if let (Some(from), Some(to)) =
+                (graph.get_node(edge.source), graph.get_node(edge.target))
+                && !from.file.is_empty()
+                && !to.file.is_empty()
+            {
+                record(&from.file, to.file.clone());
+            }
+        }
+        for (language, edges) in pending {
+            if !is_ts_family(*language) {
+                continue;
+            }
+            for edge in edges.iter().filter(|e| e.kind == EdgeKind::ReExports) {
+                let rules = self.tsconfig.rules_for(&edge.source_file);
+                if let Some(to) = tsconfig::resolve_module_specifier(
+                    &edge.source_file,
+                    &edge.target_path_or_symbol,
+                    graph,
+                    rules,
+                ) {
+                    record(&edge.source_file, to);
+                }
+            }
+        }
+        self.reexports = reexports;
+    }
+}
+
+fn is_ts_family(language: Language) -> bool {
+    matches!(language, Language::TypeScript | Language::Tsx | Language::JavaScript | Language::Jsx)
+}
+
+/// Adds to `file_imports` the files they re-export, up to three levels: a function imported
+/// from a module that re-exports it is defined in one of those files.
+fn add_reexported_files(
+    file_imports: &mut Vec<String>,
+    reexports: &FxHashMap<String, Vec<String>>,
+) {
+    let mut start = 0;
+    for _ in 0..3 {
+        let end = file_imports.len();
+        for i in start..end {
+            let Some(targets) = reexports.get(&file_imports[i]) else {
+                continue;
+            };
+            for target in targets {
+                if !file_imports.contains(target) {
+                    file_imports.push(target.clone());
+                }
+            }
+        }
+        if file_imports.len() == end {
+            return;
+        }
+        start = end;
     }
 }
 
@@ -100,6 +175,9 @@ pub fn resolve_file_edges(
             }
         }
         pass1_targets.push(targets);
+    }
+    if is_ts_family(language) {
+        add_reexported_files(&mut file_imports, &ctx.reexports);
     }
 
     for (edge, pass1) in raw_edges.iter().zip(pass1_targets) {
@@ -290,4 +368,26 @@ pub fn pick_preferred_symbol(
         }
     }
     None
+}
+
+/// Picks the symbol matching `name` whose node ID ends with `id_suffix` (e.g. `::name` for a
+/// top-level symbol or `::Owner.member` for a typed member), prioritizing `preferred_files` then
+/// `source_file`.
+pub(crate) fn pick_symbol_with_suffix(
+    name: &str,
+    id_suffix: &str,
+    source_file: &str,
+    preferred_files: &[String],
+    graph: &CodeGraph,
+) -> Option<NodeId> {
+    let ids = graph.symbol_index.get(name)?;
+    let find_in = |predicate: &dyn Fn(&str) -> bool| {
+        ids.iter().copied().find(|&nid| {
+            graph
+                .get_node(nid)
+                .is_some_and(|n| n.label == name && n.id.ends_with(id_suffix) && predicate(&n.file))
+        })
+    };
+    find_in(&|file| preferred_files.iter().any(|imp| imp == file))
+        .or_else(|| find_in(&|file| file == source_file))
 }

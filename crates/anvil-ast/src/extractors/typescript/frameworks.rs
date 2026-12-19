@@ -114,8 +114,57 @@ fn handle_nest_module(
         emit_nest_array(obj, "imports", class_name, EdgeKind::Imports, line, state);
         emit_nest_array(obj, "providers", class_name, EdgeKind::Provides, line, state);
         emit_nest_array(obj, "controllers", class_name, EdgeKind::Provides, line, state);
+        emit_nest_array(obj, "exports", class_name, EdgeKind::Provides, line, state);
     }
     (SymbolKind::Module, Some("@Module".to_owned()))
+}
+
+/// Emits `EdgeKind::Calls` from `owner` to guards, interceptors, and filters listed in
+/// `@UseGuards(...)`, `@UseInterceptors(...)`, or `@UseFilters(...)`.
+pub fn extract_decorator_refs(
+    decorators: &[Node<'_>],
+    owner: &str,
+    line: u32,
+    state: &mut ExtractState<'_>,
+) {
+    for &dec in decorators {
+        let Some((name, _)) = parse_decorator(dec, state) else {
+            continue;
+        };
+        if !matches!(name, "UseGuards" | "UseInterceptors" | "UseFilters") {
+            continue;
+        }
+        let Some(call) = dec.named_child(0).filter(|n| n.kind() == "call_expression") else {
+            continue;
+        };
+        let Some(args) = call.child_by_field_name("arguments") else {
+            continue;
+        };
+        let mut cursor = args.walk();
+        for arg in args.named_children(&mut cursor) {
+            if arg.kind() == "identifier" {
+                let text = state.node_text(arg).trim();
+                if text.starts_with(char::is_uppercase) {
+                    state.push_edge(Some(owner.to_owned()), text.to_owned(), EdgeKind::Calls, line);
+                }
+            }
+        }
+    }
+}
+
+/// Emits `Provides` / `Injects` edges for top-level provider array constants such as
+/// `export const operationsProviders = [{ provide: TOKEN, useClass: PgOperationsRepository }]`.
+pub fn extract_provider_array_var(node: Node<'_>, var_name: &str, state: &mut ExtractState<'_>) {
+    let Some(val) = node.child_by_field_name("value").filter(|v| v.kind() == "array") else {
+        return;
+    };
+    let line = ExtractState::line_of(node);
+    let mut cursor = val.walk();
+    for item in val.named_children(&mut cursor) {
+        if item.kind() == "object" {
+            emit_provider_object(item, var_name, line, state);
+        }
+    }
 }
 
 fn find_object_pair_value<'a>(
@@ -172,16 +221,84 @@ fn emit_nest_array(
     }
     let mut cursor = arr.walk();
     for item in arr.named_children(&mut cursor) {
-        let target = match item.kind() {
-            "identifier" => Some(state.node_text(item).trim().to_owned()),
+        match item.kind() {
+            "identifier" => {
+                let name = state.node_text(item).trim().to_owned();
+                state.push_edge(Some(class_name.to_owned()), name, kind, line);
+            }
             "member_expression" => {
                 let text = state.node_text(item).trim();
-                (!text.contains('\n') && text.len() <= 80).then(|| text.to_owned())
+                if !text.contains('\n') && text.len() <= 80 {
+                    state.push_edge(Some(class_name.to_owned()), text.to_owned(), kind, line);
+                }
             }
-            _ => None,
-        };
-        if let Some(target_name) = target {
-            state.push_edge(Some(class_name.to_owned()), target_name, kind, line);
+            "spread_element" => {
+                if let Some(inner) = item.named_child(0).filter(|n| n.kind() == "identifier") {
+                    let name = state.node_text(inner).trim().to_owned();
+                    state.push_edge(Some(class_name.to_owned()), name, kind, line);
+                }
+            }
+            "object" => emit_provider_object(item, class_name, line, state),
+            "call_expression" => emit_call_type_refs(item, class_name, kind, line, state),
+            _ => {}
+        }
+    }
+}
+
+fn emit_provider_object(obj: Node<'_>, owner: &str, line: u32, state: &mut ExtractState<'_>) {
+    for key in ["useClass", "useExisting"] {
+        if let Some(val) = find_object_pair_value(obj, key, state)
+            && val.kind() == "identifier"
+        {
+            let name = state.node_text(val).trim().to_owned();
+            state.push_edge(Some(owner.to_owned()), name, EdgeKind::Provides, line);
+        }
+    }
+    if let Some(inj) = find_object_pair_value(obj, "inject", state)
+        && inj.kind() == "array"
+    {
+        let mut cursor = inj.walk();
+        for elem in inj.named_children(&mut cursor) {
+            if elem.kind() == "identifier" {
+                let name = state.node_text(elem).trim();
+                if name.starts_with(char::is_uppercase) {
+                    state.push_edge(
+                        Some(owner.to_owned()),
+                        name.to_owned(),
+                        EdgeKind::Injects,
+                        line,
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn emit_call_type_refs(
+    call: Node<'_>,
+    owner: &str,
+    kind: EdgeKind,
+    line: u32,
+    state: &mut ExtractState<'_>,
+) {
+    let Some(args) = call.child_by_field_name("arguments") else {
+        return;
+    };
+    let mut stack = vec![args];
+    while let Some(cur) = stack.pop() {
+        if cur.kind() == "identifier" {
+            let name = state.node_text(cur).trim();
+            if name.starts_with(char::is_uppercase) {
+                state.push_edge(Some(owner.to_owned()), name.to_owned(), kind, line);
+            }
+            continue;
+        }
+        let mut cursor = cur.walk();
+        for child in cur.named_children(&mut cursor) {
+            if matches!(child.kind(), "array" | "arrow_function" | "identifier" | "object" | "pair")
+            {
+                stack.push(child);
+            }
         }
     }
 }

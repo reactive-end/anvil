@@ -54,8 +54,38 @@ pub(crate) fn remove_file_incremental(
                 }
             }
         }
+        detach_exposed_route_edges(graph, idx);
     }
     (true, removed_slots)
+}
+
+/// Detaches incoming `ExposesRoute` edges (`route_nid -> file_nid`) so renamed or shifted
+/// endpoints never persist as stale edges across incremental updates. The virtual `route:`
+/// node itself stays alive so callers' `CallsRoute` edges survive when the route is re-emitted.
+fn detach_exposed_route_edges(graph: &mut CodeGraph, idx: usize) {
+    let mut stale_routes = Vec::new();
+    if let Some(rev_slot) = graph.reverse_adj.get_mut(idx) {
+        rev_slot.retain(|&e_idx| {
+            let is_route = graph
+                .edges
+                .get(e_idx as usize)
+                .is_some_and(|e| !e.is_tombstone() && e.kind == GraphEdgeKind::ExposesRoute);
+            if is_route {
+                stale_routes.push(e_idx);
+                false
+            } else {
+                true
+            }
+        });
+    }
+    for e_idx in stale_routes {
+        let route_nid = graph.edges[e_idx as usize].source;
+        if let Some(fwd) = graph.forward_adj.get_mut(route_nid as usize) {
+            fwd.retain(|&i| i != e_idx);
+        }
+        graph.edges[e_idx as usize].source = INVALID_NODE_ID;
+        graph.tombstone_edges += 1;
+    }
 }
 
 pub(crate) fn finalize_unused_slots(graph: &mut CodeGraph, unused: FxHashMap<String, NodeId>) {

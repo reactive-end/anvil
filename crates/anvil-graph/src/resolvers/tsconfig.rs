@@ -9,7 +9,9 @@ use rustc_hash::FxHashSet;
 use serde::Deserialize;
 
 use crate::model::{CodeGraph, NodeId};
-use crate::resolvers::{join_normalized, normalize_join_rel, pick_preferred_symbol};
+use crate::resolvers::{
+    join_normalized, normalize_join_rel, pick_preferred_symbol, pick_symbol_with_suffix,
+};
 
 const TS_EXTENSIONS: &[&str] = &[
     "",
@@ -288,7 +290,10 @@ pub fn resolve_ts_edge(
             let component = edge.target_path_or_symbol.split('.').next().unwrap_or("");
             pick_preferred_symbol(component, &edge.source_file, file_imports, graph)
         }
-        EdgeKind::Calls | EdgeKind::Extends | EdgeKind::Implements => {
+        EdgeKind::Calls => {
+            resolve_ts_call(&edge.target_path_or_symbol, &edge.source_file, file_imports, graph)
+        }
+        EdgeKind::Extends | EdgeKind::Implements => {
             let sym = edge
                 .target_path_or_symbol
                 .split('<')
@@ -299,6 +304,53 @@ pub fn resolve_ts_edge(
         }
         _ => None,
     }
+}
+
+fn resolve_ts_call(
+    target: &str,
+    source_file: &str,
+    file_imports: &[String],
+    graph: &CodeGraph,
+) -> Option<NodeId> {
+    let clean = target.split('<').next().unwrap_or(target).trim();
+    if let Some((owner, member)) = clean.split_once('.') {
+        if !owner.starts_with(|c: char| c.is_ascii_uppercase()) || member.contains('.') {
+            return None;
+        }
+        return resolve_ts_member(owner, member, source_file, file_imports, graph, 0);
+    }
+    let suffix = format!("::{clean}");
+    pick_symbol_with_suffix(clean, &suffix, source_file, file_imports, graph)
+}
+
+fn resolve_ts_member(
+    owner: &str,
+    member: &str,
+    source_file: &str,
+    file_imports: &[String],
+    graph: &CodeGraph,
+    depth: usize,
+) -> Option<NodeId> {
+    let suffix = format!("::{owner}.{member}");
+    if let Some(hit) = pick_symbol_with_suffix(member, &suffix, source_file, file_imports, graph) {
+        return Some(hit);
+    }
+    if depth >= 2 {
+        return None;
+    }
+    let owner_nid = pick_preferred_symbol(owner, source_file, file_imports, graph)?;
+    for edge in graph.outgoing_edges(owner_nid) {
+        if edge.kind != crate::model::GraphEdgeKind::Extends || !edge.is_resolved() {
+            continue;
+        }
+        if let Some(base) = graph.get_node(edge.target)
+            && let Some(hit) =
+                resolve_ts_member(&base.label, member, source_file, file_imports, graph, depth + 1)
+        {
+            return Some(hit);
+        }
+    }
+    None
 }
 
 /// Resolves a TS/JS import specifier into a repository-relative file path.

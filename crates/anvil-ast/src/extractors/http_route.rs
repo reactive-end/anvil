@@ -13,6 +13,26 @@ pub fn join_route_paths(prefix: &str, subpath: &str) -> String {
     }
 }
 
+/// Start of the `ExposesRoute` target that records a server's global route prefix.
+pub const GLOBAL_PREFIX_KEY: &str = "route-prefix:";
+
+/// The `ExposesRoute` target for a global route prefix (Nest's `app.setGlobalPrefix`):
+/// `route-prefix:/v1` for a literal, `route-prefix:*` for a value the extractor cannot read
+/// (a constant). `None` for an empty literal, which sets no prefix.
+pub fn global_prefix_target(literal: Option<&str>) -> Option<String> {
+    let Some(raw) = literal else {
+        return Some(format!("{GLOBAL_PREFIX_KEY}*"));
+    };
+    let segments: Vec<&str> = raw.split('/').map(str::trim).filter(|s| !s.is_empty()).collect();
+    if segments.is_empty() {
+        return None;
+    }
+    if segments.iter().any(|s| s.contains(char::is_whitespace) || s.contains(['$', '{', '*'])) {
+        return Some(format!("{GLOBAL_PREFIX_KEY}*"));
+    }
+    Some(format!("{GLOBAL_PREFIX_KEY}/{}", segments.join("/")))
+}
+
 /// Normalizes an HTTP method and raw route/URL into `"route:<METHOD> <canonical_path>"`.
 ///
 /// Strips origins (`http://...`, `https://...`), leading base-URL template interpolations
@@ -64,6 +84,7 @@ fn normalize_http_method(method: &str) -> Option<&'static str> {
         "DELETE" => Some("DELETE"),
         "HEAD" => Some("HEAD"),
         "OPTIONS" => Some("OPTIONS"),
+        "WS" => Some("WS"),
         "ANY" | "ALL" => Some("ANY"),
         _ => None,
     }

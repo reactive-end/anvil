@@ -4,6 +4,7 @@ mod calls;
 mod frameworks;
 mod http_calls;
 mod nest_routes;
+mod types;
 
 use anvil_core::traits::{EdgeKind, Language, SymbolKind};
 use tree_sitter::Node;
@@ -20,8 +21,10 @@ pub fn visit_node(node: Node<'_>, state: &mut ExtractState<'_>) {
         "type_alias_declaration" => extract_type_alias(node, state),
         kind if is_class(kind) => extract_class(node, state),
         "method_definition" => extract_method(node, state),
+        "method_signature" | "abstract_method_signature" => extract_member_signature(node, state),
         "variable_declarator" => extract_variable(node, state),
         "call_expression" => extract_call(node, state),
+        "new_expression" => extract_new(node, state),
         "jsx_opening_element" | "jsx_self_closing_element" => extract_jsx(node, state),
         _ => {}
     }
@@ -58,7 +61,71 @@ fn extract_reexport(node: Node<'_>, state: &mut ExtractState<'_>) {
     if let Some(source_node) = node.child_by_field_name("source") {
         let target = ExtractState::unquote(state.node_text(source_node)).to_owned();
         state.push_edge(None, target, EdgeKind::ReExports, ExtractState::line_of(node));
+        return;
     }
+    // `import { apiUrl } from './base'; export { apiUrl };` re-exports `./base` as surely as
+    // `export { apiUrl } from './base'` does.
+    let mut cursor = node.walk();
+    let Some(clause) = node.named_children(&mut cursor).find(|c| c.kind() == "export_clause")
+    else {
+        return;
+    };
+    let mut names_cursor = clause.walk();
+    let names: Vec<String> = clause
+        .named_children(&mut names_cursor)
+        .filter(|spec| spec.kind() == "export_specifier")
+        .filter_map(|spec| spec.child_by_field_name("name"))
+        .map(|name| state.node_text(name).trim().to_owned())
+        .collect();
+    let Some(program) = node.parent().filter(|p| p.kind() == "program") else {
+        return;
+    };
+    let mut stmts = program.walk();
+    let mut sources: Vec<String> = Vec::new();
+    for stmt in program.named_children(&mut stmts) {
+        if stmt.kind() == "import_statement"
+            && let Some(source_node) = stmt.child_by_field_name("source")
+            && import_binds_any(stmt, &names, state)
+        {
+            let source = ExtractState::unquote(state.node_text(source_node)).to_owned();
+            if !sources.contains(&source) {
+                sources.push(source);
+            }
+        }
+    }
+    for source in sources {
+        state.push_edge(None, source, EdgeKind::ReExports, ExtractState::line_of(node));
+    }
+}
+
+/// Whether `import_stmt` binds one of `names` locally (default, namespace, or named import,
+/// under its alias when it has one).
+fn import_binds_any(import_stmt: Node<'_>, names: &[String], state: &ExtractState<'_>) -> bool {
+    let mut pending = vec![import_stmt];
+    while let Some(node) = pending.pop() {
+        let local = match node.kind() {
+            "import_specifier" => {
+                node.child_by_field_name("alias").or_else(|| node.child_by_field_name("name"))
+            }
+            "identifier"
+                if node
+                    .parent()
+                    .is_some_and(|p| matches!(p.kind(), "import_clause" | "namespace_import")) =>
+            {
+                Some(node)
+            }
+            _ => None,
+        };
+        if let Some(local) = local {
+            if names.iter().any(|n| n == state.node_text(local).trim()) {
+                return true;
+            }
+            continue;
+        }
+        let mut cursor = node.walk();
+        pending.extend(node.named_children(&mut cursor));
+    }
+    false
 }
 
 fn extract_function(node: Node<'_>, state: &mut ExtractState<'_>) {
@@ -142,6 +209,8 @@ fn extract_class(node: Node<'_>, state: &mut ExtractState<'_>) {
         is_exported(node),
     );
     frameworks::extract_class_heritage(node, &class_name, span.0, state);
+    frameworks::extract_decorator_refs(&decorators, &class_name, span.0, state);
+    nest_routes::extract_ws_gateway(&class_name, &decorators, span.0, state);
 }
 
 fn extract_method(node: Node<'_>, state: &mut ExtractState<'_>) {
@@ -169,7 +238,48 @@ fn extract_method(node: Node<'_>, state: &mut ExtractState<'_>) {
         None => method_name.clone(),
     };
     nest_routes::extract_method_routes(node, class_node, &qualified, state);
+    let mut method_decs = Vec::new();
+    let mut sib = node.prev_named_sibling();
+    while let Some(s) = sib {
+        if s.kind() != "decorator" {
+            break;
+        }
+        method_decs.push(s);
+        sib = s.prev_named_sibling();
+    }
+    frameworks::extract_decorator_refs(&method_decs, &qualified, span.0, state);
     state.push_symbol(method_name, qualified, SymbolKind::Method, span, None, false);
+}
+
+/// A method an interface declares (`find(id: string): Promise<User>;`) or an abstract class
+/// leaves to its subclasses: a `Contract.method` symbol, so a call made through a field typed
+/// with the contract resolves to it. Overload signatures of a class are skipped: the class's
+/// own `method_definition` is the symbol.
+fn extract_member_signature(node: Node<'_>, state: &mut ExtractState<'_>) {
+    let Some(name_node) = node.child_by_field_name("name") else {
+        return;
+    };
+    let owner = if node.kind() == "abstract_method_signature" {
+        enclosing_class_node(node)
+    } else {
+        node.parent()
+            .filter(|body| matches!(body.kind(), "interface_body" | "object_type"))
+            .and_then(|body| body.parent())
+            .filter(|decl| decl.kind() == "interface_declaration")
+    };
+    let Some(owner_name) = owner.and_then(|o| o.child_by_field_name("name")) else {
+        return;
+    };
+    let method_name = state.node_text(name_node).to_owned();
+    let qualified = format!("{}.{method_name}", state.node_text(owner_name));
+    state.push_symbol(
+        method_name,
+        qualified,
+        SymbolKind::Method,
+        ExtractState::span_of(node),
+        None,
+        false,
+    );
 }
 
 fn extract_variable(node: Node<'_>, state: &mut ExtractState<'_>) {
@@ -206,12 +316,13 @@ fn extract_variable(node: Node<'_>, state: &mut ExtractState<'_>) {
     };
     state.push_symbol(
         name.clone(),
-        name,
+        name.clone(),
         kind,
         ExtractState::span_of(node),
         None,
         parent_stmt.kind() == "export_statement",
     );
+    frameworks::extract_provider_array_var(node, &name, state);
 }
 
 fn extract_call(node: Node<'_>, state: &mut ExtractState<'_>) {
@@ -231,8 +342,22 @@ fn extract_call(node: Node<'_>, state: &mut ExtractState<'_>) {
     }
     if let Some(callee) = calls::clean_callee(fn_node, state) {
         http_calls::extract_http_call(node, &callee, state);
+        nest_routes::extract_global_prefix(node, &callee, state);
         let caller = enclosing_symbol(node, state);
-        state.push_edge(caller, callee, EdgeKind::Calls, line);
+        let target = types::typed_callee(node, &callee, state);
+        state.push_edge(caller, target, EdgeKind::Calls, line);
+    }
+}
+
+/// `new X(...)` calls `X`: the class it builds, so a test that constructs a service by hand uses it.
+fn extract_new(node: Node<'_>, state: &mut ExtractState<'_>) {
+    let Some(constructor) = node.child_by_field_name("constructor") else {
+        return;
+    };
+    if let Some(class) = calls::clean_callee(constructor, state) {
+        http_calls::extract_websocket_new(node, &class, state);
+        let caller = enclosing_symbol(node, state);
+        state.push_edge(caller, class, EdgeKind::Calls, ExtractState::line_of(node));
     }
 }
 
@@ -262,7 +387,10 @@ fn enclosing_symbol(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> 
                     .and_then(|decl| decl.parent())
                     .is_some_and(|stmt| matches!(stmt.kind(), "program" | "export_statement"))
                     && parent.child_by_field_name("value").is_some_and(|v| {
-                        matches!(v.kind(), "arrow_function" | "function_expression")
+                        matches!(
+                            v.kind(),
+                            "arrow_function" | "function_expression" | "call_expression"
+                        )
                     }) =>
             {
                 return parent.child_by_field_name("name").map(|n| state.node_text(n).to_owned());
@@ -283,7 +411,8 @@ fn extract_jsx(node: Node<'_>, state: &mut ExtractState<'_>) {
         return;
     }
     let line = ExtractState::line_of(node);
-    state.push_edge(None, tag.clone(), EdgeKind::Calls, line);
+    let caller = enclosing_symbol(node, state);
+    state.push_edge(caller.clone(), tag.clone(), EdgeKind::Calls, line);
 
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
@@ -293,7 +422,7 @@ fn extract_jsx(node: Node<'_>, state: &mut ExtractState<'_>) {
             let prop_name = state.node_text(prop_node).trim();
             if !prop_name.is_empty() {
                 state.push_edge(
-                    None,
+                    caller.clone(),
                     format!("{tag}.{prop_name}"),
                     EdgeKind::UsesProp,
                     ExtractState::line_of(child),
