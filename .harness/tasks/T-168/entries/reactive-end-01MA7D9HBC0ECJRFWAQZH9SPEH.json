@@ -1,0 +1,36 @@
+{
+  "entry_id": "01MA7D9HBC0ECJRFWAQZH9SPEH",
+  "task_id": "T-168",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Added GET default for plain fetch(), Python httpx/requests and base_url helper CallsRoute extraction, WS/Socket.IO gateway-to-client links, NestJS custom providers/spreads/forFeature/UseGuards, and Semantic label lookup in resolve_target_node",
+  "files_touched": [
+    "crates/anvil-ast/src/extractors.rs",
+    "crates/anvil-ast/src/extractors/http_route.rs",
+    "crates/anvil-ast/src/extractors/python.rs",
+    "crates/anvil-ast/src/extractors/python_http.rs",
+    "crates/anvil-ast/src/extractors/typescript.rs",
+    "crates/anvil-ast/src/extractors/typescript/frameworks.rs",
+    "crates/anvil-ast/src/extractors/typescript/http_calls.rs",
+    "crates/anvil-ast/src/extractors/typescript/nest_routes.rs",
+    "crates/anvil-ast/tests/v03_ast_tests.rs",
+    "crates/anvil-graph/src/query.rs",
+    "crates/anvil-graph/tests/graph_accuracy.rs"
+  ],
+  "done_steps": [
+    "http_route.rs",
+    "http_calls.rs",
+    "nest_routes.rs",
+    "frameworks.rs",
+    "python_http.rs",
+    "python.rs",
+    "query.rs",
+    "v03_ast_tests.rs",
+    "graph_accuracy.rs"
+  ],
+  "next_steps": [
+    "Verify anvil-ast and anvil-graph tests and close T-168"
+  ],
+  "timestamp": "2026-12-19T15:03:58.604454600Z"
+}

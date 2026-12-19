@@ -1,0 +1,20 @@
+{
+  "entry_id": "01MA7D4M77953F97QKKVNFKRPP",
+  "task_id": "T-166",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Detached incoming ExposesRoute edges during incremental file removal while preserving virtual route nodes for surviving callers",
+  "files_touched": [
+    "crates/anvil-graph/src/builder/remove.rs",
+    "crates/anvil-graph/tests/graph_accuracy.rs"
+  ],
+  "done_steps": [
+    "builder/remove.rs::detach_exposed_route_edges",
+    "graph_accuracy incremental route test"
+  ],
+  "next_steps": [
+    "Verify anvil-graph tests and close T-166"
+  ],
+  "timestamp": "2026-12-19T15:01:17.702077200Z"
+}

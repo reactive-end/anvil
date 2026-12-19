@@ -1,0 +1,18 @@
+{
+  "entry_id": "01MA5S9CDH62N3MM25AAJ8MY9B",
+  "task_id": "T-161",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Front calls now reach NestJS routes served under a global prefix: setGlobalPrefix is recorded as a route-prefix node and unmatched route calls retry without a leading `*` and the prefix. openapi-fetch (`client.GET`), fetch wrappers and URL builders (`apiUrl('/v1/x')`) count as route calls; before, the only front route calls the graph saw were MSW mocks.",
+  "evidence": "cargo test -p anvil-ast -p anvil-graph: all pass (new tests/ts_service_links.rs 2/2); clippy clean; anvil check PASS",
+  "files_touched": [
+    "crates/anvil-ast/src/extractors/http_route.rs",
+    "crates/anvil-ast/src/extractors/typescript.rs",
+    "crates/anvil-ast/src/extractors/typescript/http_calls.rs",
+    "crates/anvil-ast/src/extractors/typescript/nest_routes.rs",
+    "crates/anvil-graph/src/resolvers/http_routes.rs",
+    "crates/anvil-graph/tests/ts_service_links.rs"
+  ],
+  "timestamp": "2026-12-18T23:55:07.623673200Z"
+}

@@ -1,0 +1,34 @@
+{
+  "entry_id": "01MA7D2VZ8H9PRYKP24C9AFR3T",
+  "task_id": "T-165",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Added TS/Kotlin receiver-type extraction and strict call resolution, leading-dot chained callees, HTML-only Angular call fallback, umbrella Gradle loading, and strict Kotlin import fallback",
+  "files_touched": [
+    "crates/anvil-ast/src/extractors.rs",
+    "crates/anvil-ast/src/extractors/kotlin.rs",
+    "crates/anvil-ast/src/extractors/kotlin_types.rs",
+    "crates/anvil-ast/src/extractors/typescript.rs",
+    "crates/anvil-ast/src/extractors/typescript/calls.rs",
+    "crates/anvil-ast/src/extractors/typescript/types.rs",
+    "crates/anvil-ast/tests/rust_and_hardening.rs",
+    "crates/anvil-graph/src/resolvers/angular.rs",
+    "crates/anvil-graph/src/resolvers/kotlin.rs",
+    "crates/anvil-graph/src/resolvers/tsconfig.rs",
+    "crates/anvil-graph/tests/graph_accuracy.rs"
+  ],
+  "done_steps": [
+    "typescript/calls.rs",
+    "typescript/types.rs",
+    "tsconfig.rs",
+    "angular.rs",
+    "kotlin_types.rs",
+    "kotlin.rs",
+    "tests/graph_accuracy.rs"
+  ],
+  "next_steps": [
+    "Verify anvil-ast and anvil-graph tests and close T-165"
+  ],
+  "timestamp": "2026-12-19T15:00:20.105009900Z"
+}

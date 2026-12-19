@@ -1,0 +1,15 @@
+{
+  "entry_id": "01MA5TN16QX7KNY12DMWF21PMW",
+  "task_id": "T-163",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "TypeScript `new X(...)` emits a Calls edge from the enclosing symbol (or file) to X, resolved like any call; specs and factories that build a class by hand now show up as its users.",
+  "evidence": "cargo test -p anvil-ast -p anvil-graph -p anvil-mcp all pass (ts_service_links 5/5); clippy clean; anvil check PASS (one earlier run failed on corrupted rlib metadata from low memory, fixed by rebuilding)",
+  "files_touched": [
+    ".harness/docs/anvil-ast/extractors/overview.md",
+    "crates/anvil-ast/src/extractors/typescript.rs",
+    "crates/anvil-graph/tests/ts_service_links.rs"
+  ],
+  "timestamp": "2026-12-19T00:18:57.938105100Z"
+}

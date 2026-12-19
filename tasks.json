@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 160,
-  "updated_at": "2026-12-18T13:52:05.575607600Z",
+  "task_count": 168,
+  "updated_at": "2026-12-19T15:07:20.384134900Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -2985,6 +2985,159 @@
       "progress_file": ".harness/tasks/T-160/progress.md",
       "created_at": "2026-12-18T13:41:59.875688600Z",
       "updated_at": "2026-12-18T13:52:05.575607600Z"
+    },
+    {
+      "task_id": "T-161",
+      "request": "Graph: front calls match backend routes served under a NestJS global prefix",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop",
+        "fix/graph-ts-service-links"
+      ],
+      "summary": "Front calls now reach NestJS routes served under a global prefix: setGlobalPrefix is recorded as a route-prefix node and unmatched route calls retry without a leading `*` and the prefix. openapi-fetch (`client.GET`), fetch wrappers and URL builders (`apiUrl('/v1/x')`) count as route calls; before, the only front route calls the graph saw were MSW mocks.",
+      "evidence": "cargo test -p anvil-ast -p anvil-graph: all pass (new tests/ts_service_links.rs 2/2); clippy clean; anvil check PASS",
+      "entry_count": 4,
+      "files_count": 6,
+      "progress_file": ".harness/tasks/T-161/progress.md",
+      "created_at": "2026-12-18T23:42:22.936518200Z",
+      "updated_at": "2026-12-18T23:55:07.623673200Z"
+    },
+    {
+      "task_id": "T-162",
+      "request": "Graph: calls through an injected interface reach its members, and impact of an implementation reaches the interface's users",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/graph-ts-service-links"
+      ],
+      "summary": "TS interface method signatures and abstract methods are `Contract.method` symbols, so `this.repo.method()` resolves through the imported interface file; impact hops from a class to the interfaces it implements and their members at the same depth, without climbing to the interface file or to sibling implementations.",
+      "evidence": "cargo test -p anvil-graph (all pass; ts_service_links 4/4); clippy clean; anvil check PASS",
+      "entry_count": 3,
+      "files_count": 5,
+      "progress_file": ".harness/tasks/T-162/progress.md",
+      "created_at": "2026-12-18T23:55:46.990249400Z",
+      "updated_at": "2026-12-19T00:04:38.391496100Z"
+    },
+    {
+      "task_id": "T-163",
+      "request": "Graph: `new X(...)` in TypeScript links to the class it builds",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/graph-ts-service-links"
+      ],
+      "summary": "TypeScript `new X(...)` emits a Calls edge from the enclosing symbol (or file) to X, resolved like any call; specs and factories that build a class by hand now show up as its users.",
+      "evidence": "cargo test -p anvil-ast -p anvil-graph -p anvil-mcp all pass (ts_service_links 5/5); clippy clean; anvil check PASS (one earlier run failed on corrupted rlib metadata from low memory, fixed by rebuilding)",
+      "entry_count": 3,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-163/progress.md",
+      "created_at": "2026-12-19T00:05:00.286723500Z",
+      "updated_at": "2026-12-19T00:18:57.938105100Z"
+    },
+    {
+      "task_id": "T-164",
+      "request": "Graph: calls to a function a TypeScript module re-exports resolve to its definition",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/graph-ts-service-links"
+      ],
+      "summary": "`export { a }` of an imported binding emits a ReExports edge; ResolutionContext::index_reexports (graph edges + pending raw edges, in full, single-file and batch builds) lets TS call resolution look in the files imported files re-export, up to three levels. `apiUrl` imported from client.ts now resolves to base.ts.",
+      "evidence": "cargo test -p anvil-ast -p anvil-graph -p anvil-mcp -p anvil-cli pass (ts_service_links 6/6, includes an incremental update); clippy + fmt clean; CARGO_BUILD_JOBS=2 anvil check PASS; anvil docs check valid and fresh",
+      "entry_count": 3,
+      "files_count": 6,
+      "progress_file": ".harness/tasks/T-164/progress.md",
+      "created_at": "2026-12-19T00:19:25.014567800Z",
+      "updated_at": "2026-12-19T00:36:21.962508200Z"
+    },
+    {
+      "task_id": "T-165",
+      "request": "Graph: resolve TypeScript and Kotlin calls by receiver type without name-collision guesses",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/graph-ts-service-links"
+      ],
+      "summary": "TypeScript and Kotlin calls now resolve by receiver type without name-collision guesses: chained unknown TS callees emit leading-dot markers, Angular template fallback runs only on HTML files, Kotlin loads umbrella Gradle subprojects and drops the arbitrary first-file import fallback.",
+      "evidence": "cargo test -p anvil-ast -p anvil-graph all pass (rust_and_hardening 8/8, graph_accuracy 3/3, ts_service_links 6/6)",
+      "entry_count": 3,
+      "files_count": 11,
+      "progress_file": ".harness/tasks/T-165/progress.md",
+      "created_at": "2026-12-19T14:57:37.754719700Z",
+      "updated_at": "2026-12-19T15:01:02.334518600Z"
+    },
+    {
+      "task_id": "T-166",
+      "request": "Graph: remove stale ExposesRoute edges during incremental file updates",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/graph-ts-service-links"
+      ],
+      "summary": "Incremental file removal now detaches incoming ExposesRoute edges (updating both reverse_adj and the route node's forward_adj) while keeping virtual route nodes alive so surviving callers stay linked.",
+      "evidence": "cargo test -p anvil-graph all pass (graph_accuracy 4/4)",
+      "entry_count": 3,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-166/progress.md",
+      "created_at": "2026-12-19T15:01:02.841743700Z",
+      "updated_at": "2026-12-19T15:01:49.423507600Z"
+    },
+    {
+      "task_id": "T-167",
+      "request": "Graph: attribute JSX edges to enclosing components and deduplicate analytics metrics",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/graph-ts-service-links"
+      ],
+      "summary": "JSX Calls and UsesProp edges are attributed to enclosing components (including forwardRef/memo); God Nodes exclude tests, external edges, UsesProp, and parallel edges; community detection deduplicates file pairs.",
+      "evidence": "cargo test -p anvil-ast -p anvil-graph all pass (graph_accuracy 5/5)",
+      "entry_count": 3,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-167/progress.md",
+      "created_at": "2026-12-19T15:01:49.839263100Z",
+      "updated_at": "2026-12-19T15:02:58.059807500Z"
+    },
+    {
+      "task_id": "T-168",
+      "request": "Graph: link Python httpx and Socket.IO routes, NestJS custom providers, and semantic explain labels",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/graph-ts-service-links"
+      ],
+      "summary": "Added GET default for plain fetch(), Python httpx/requests and base_url helper CallsRoute extraction, WS/Socket.IO gateway-to-client links, NestJS custom providers/spreads/forFeature/UseGuards/exports, and Semantic label lookup in resolve_target_node.",
+      "evidence": "cargo test -p anvil-ast -p anvil-graph all pass (python_http 1/1, graph_accuracy 9/9, v03_ast_tests updated)",
+      "entry_count": 3,
+      "files_count": 12,
+      "progress_file": ".harness/tasks/T-168/progress.md",
+      "created_at": "2026-12-19T15:02:58.509218700Z",
+      "updated_at": "2026-12-19T15:07:20.384134900Z"
     }
   ]
 }

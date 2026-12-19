@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MA5SVH1BTPWT6MJ6XB5STA0B",
+  "task_id": "T-163",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Emit a Calls edge from the enclosing symbol to the constructed class for `new_expression`, resolved like any call (imported or same-file class); unresolved built-ins (`Date`, `Map`) stay external as for Python constructor calls.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-graph --test ts_service_links",
+  "timestamp": "2026-12-19T00:05:02.189890700Z"
+}

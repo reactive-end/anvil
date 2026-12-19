@@ -1,0 +1,17 @@
+{
+  "entry_id": "01MA5STSS2RVGGXFBH6FZHN1PN",
+  "task_id": "T-162",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "TS interface method signatures and abstract methods are `Contract.method` symbols, so `this.repo.method()` resolves through the imported interface file; impact hops from a class to the interfaces it implements and their members at the same depth, without climbing to the interface file or to sibling implementations.",
+  "evidence": "cargo test -p anvil-graph (all pass; ts_service_links 4/4); clippy clean; anvil check PASS",
+  "files_touched": [
+    ".harness/docs/anvil-ast/extractors/overview.md",
+    ".harness/docs/anvil-graph/impact/overview.md",
+    "crates/anvil-ast/src/extractors/typescript.rs",
+    "crates/anvil-graph/src/impact.rs",
+    "crates/anvil-graph/tests/ts_service_links.rs"
+  ],
+  "timestamp": "2026-12-19T00:04:38.391496100Z"
+}

@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MA5SAMXVPTR69XKNNNWWG7KB",
+  "task_id": "T-162",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Index TS interface method signatures and abstract methods as `Interface.method` symbols so `this.repo.method()` resolves through the imported interface file; impact hops from a class to the interfaces it implements (and their members) at the same depth, without climbing to the interface file or to sibling implementations.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-graph --test ts_service_links",
+  "timestamp": "2026-12-18T23:55:49.117442100Z"
+}

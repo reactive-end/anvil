@@ -1,0 +1,10 @@
+{
+  "entry_id": "01MA5RJ4RY8VD4NK3DB7JYY53H",
+  "task_id": "T-161",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Graph: front calls match backend routes served under a NestJS global prefix",
+  "files_touched": [],
+  "timestamp": "2026-12-18T23:42:26.191210700Z"
+}

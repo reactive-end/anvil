@@ -1,0 +1,10 @@
+{
+  "entry_id": "01MA5SVGVZ1TYN4W0PYAAZM4Y5",
+  "task_id": "T-163",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Started task: Graph: `new X(...)` in TypeScript links to the class it builds",
+  "files_touched": [],
+  "timestamp": "2026-12-19T00:05:02.010017600Z"
+}

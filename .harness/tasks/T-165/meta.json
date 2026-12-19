@@ -1,0 +1,6 @@
+{
+  "task_id": "T-165",
+  "created_by": "reactive-end",
+  "request": "Graph: resolve TypeScript and Kotlin calls by receiver type without name-collision guesses",
+  "created_at": "2026-12-19T14:57:37.754719700Z"
+}

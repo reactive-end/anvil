@@ -1,0 +1,18 @@
+{
+  "entry_id": "01MA5VMWQPFVKC59H066ZM2MQ0",
+  "task_id": "T-164",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "`export { a }` of an imported binding emits a ReExports edge; ResolutionContext::index_reexports (graph edges + pending raw edges, in full, single-file and batch builds) lets TS call resolution look in the files imported files re-export, up to three levels. `apiUrl` imported from client.ts now resolves to base.ts.",
+  "evidence": "cargo test -p anvil-ast -p anvil-graph -p anvil-mcp -p anvil-cli pass (ts_service_links 6/6, includes an incremental update); clippy + fmt clean; CARGO_BUILD_JOBS=2 anvil check PASS; anvil docs check valid and fresh",
+  "files_touched": [
+    ".harness/docs/anvil-ast/extractors/overview.md",
+    ".harness/docs/anvil-graph/resolvers/overview.md",
+    "crates/anvil-ast/src/extractors/typescript.rs",
+    "crates/anvil-graph/src/builder.rs",
+    "crates/anvil-graph/src/resolvers.rs",
+    "crates/anvil-graph/tests/ts_service_links.rs"
+  ],
+  "timestamp": "2026-12-19T00:36:21.962508200Z"
+}

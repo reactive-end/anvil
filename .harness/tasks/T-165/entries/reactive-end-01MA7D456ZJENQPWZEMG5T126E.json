@@ -1,0 +1,23 @@
+{
+  "entry_id": "01MA7D456ZJENQPWZEMG5T126E",
+  "task_id": "T-165",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "TypeScript and Kotlin calls now resolve by receiver type without name-collision guesses: chained unknown TS callees emit leading-dot markers, Angular template fallback runs only on HTML files, Kotlin loads umbrella Gradle subprojects and drops the arbitrary first-file import fallback.",
+  "evidence": "cargo test -p anvil-ast -p anvil-graph all pass (rust_and_hardening 8/8, graph_accuracy 3/3, ts_service_links 6/6)",
+  "files_touched": [
+    "crates/anvil-ast/src/extractors.rs",
+    "crates/anvil-ast/src/extractors/kotlin.rs",
+    "crates/anvil-ast/src/extractors/kotlin_types.rs",
+    "crates/anvil-ast/src/extractors/typescript.rs",
+    "crates/anvil-ast/src/extractors/typescript/calls.rs",
+    "crates/anvil-ast/src/extractors/typescript/types.rs",
+    "crates/anvil-ast/tests/rust_and_hardening.rs",
+    "crates/anvil-graph/src/resolvers/angular.rs",
+    "crates/anvil-graph/src/resolvers/kotlin.rs",
+    "crates/anvil-graph/src/resolvers/tsconfig.rs",
+    "crates/anvil-graph/tests/graph_accuracy.rs"
+  ],
+  "timestamp": "2026-12-19T15:01:02.334518600Z"
+}

@@ -1,0 +1,10 @@
+{
+  "entry_id": "01MA7D7QHYH1K5BPQBHPR8EQG7",
+  "task_id": "T-168",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Started task: Graph: link Python httpx and Socket.IO routes, NestJS custom providers, and semantic explain labels",
+  "files_touched": [],
+  "timestamp": "2026-12-19T15:02:59.427095100Z"
+}

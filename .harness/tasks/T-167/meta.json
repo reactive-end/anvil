@@ -1,0 +1,6 @@
+{
+  "task_id": "T-167",
+  "created_by": "reactive-end",
+  "request": "Graph: attribute JSX edges to enclosing components and deduplicate analytics metrics",
+  "created_at": "2026-12-19T15:01:49.839263100Z"
+}

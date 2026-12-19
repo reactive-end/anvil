@@ -1,0 +1,24 @@
+{
+  "entry_id": "01MA7D6C11RYJ41W4FDVR381QJ",
+  "task_id": "T-167",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Attributed JSX Calls and UsesProp edges to enclosing components (including forwardRef/memo), excluded tests and external/UsesProp/parallel edges from God Nodes, and deduplicated community file pairs",
+  "files_touched": [
+    "crates/anvil-ast/src/extractors/typescript.rs",
+    "crates/anvil-graph/src/analytics.rs",
+    "crates/anvil-graph/src/impact.rs",
+    "crates/anvil-graph/tests/graph_accuracy.rs"
+  ],
+  "done_steps": [
+    "typescript.rs::extract_jsx",
+    "impact.rs::is_test_file",
+    "analytics.rs",
+    "graph_accuracy JSX/god-node test"
+  ],
+  "next_steps": [
+    "Verify anvil-ast and anvil-graph tests and close T-167"
+  ],
+  "timestamp": "2026-12-19T15:02:14.850800300Z"
+}

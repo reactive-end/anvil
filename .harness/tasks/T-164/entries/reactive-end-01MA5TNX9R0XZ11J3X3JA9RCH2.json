@@ -1,0 +1,10 @@
+{
+  "entry_id": "01MA5TNX9R0XZ11J3X3JA9RCH2",
+  "task_id": "T-164",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/graph-ts-service-links",
+  "summary": "Started task: Graph: calls to a function a TypeScript module re-exports resolve to its definition",
+  "files_touched": [],
+  "timestamp": "2026-12-19T00:19:26.709723300Z"
+}
