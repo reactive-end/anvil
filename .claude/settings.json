@@ -1,5 +1,15 @@
 {
   "hooks": {
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "command": "anvil hook Interrupt --adapter claude",
+            "type": "command"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "hooks": [
@@ -11,11 +21,35 @@
         "matcher": "*"
       }
     ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "command": "anvil hook PostToolUseFailure --adapter claude",
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
+    "PreSkillShellCommand": [
+      {
+        "hooks": [
+          {
+            "command": "anvil hook PreSkillShellCommand --adapter claude",
+            "onFailure": "block",
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
     "PreToolUse": [
       {
         "hooks": [
           {
             "command": "anvil hook PreToolUse --adapter claude",
+            "onFailure": "block",
             "type": "command"
           }
         ],
