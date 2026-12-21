@@ -6,7 +6,9 @@
 //! that calls one of them, or `anvil search|graph|docs search|context`; reading a concept under
 //! `.harness/docs/` or outlining the whole repository covers every search. Searchers fed a file
 //! list (`find | xargs grep`, `find -exec grep`, `gci | sls`) and `code_exec` scripts that only grep
-//! are code searches too; searches of files the agent named and sentence-like text are not. The
+//! are code searches too; searches of files the agent named and sentence-like text are not. A command
+//! that does more than look (`git commit ... && grep ...`) is never refused for its search: the
+//! results come as an advisory, since refusing it would lose the rest. The
 //! terms live in `.harness/.state/search-cascade.json` and are cleared when the user sends a prompt
 //! (`UserPromptSubmit`), not when the harness injects a notification.
 
@@ -36,7 +38,7 @@ const SOURCE: &str = "anvil-search";
 const REPEAT_HINT: &str = "Graph and docs were checked first; repeat the search if you still need the code. Look a new name up with the anvil `search` or `graph_read_symbol` tool before grepping for it.";
 
 /// Answers a code search for words not looked up yet with graph and docs results (`enforce`), or
-/// queues an advisory (`advise`). Returns `None` to let the call through.
+/// queues an advisory (`advise`, and any command that does more than search). Returns `None` to let the call through.
 pub fn check_search_guard(
     root: &Path,
     config: &AnvilConfig,
@@ -77,7 +79,7 @@ fn guard_search(
     if report.found() == 0 {
         return None;
     }
-    if mode == SearchCascadeMode::Advise {
+    if mode == SearchCascadeMode::Advise || call.does_more {
         advise(root, &report);
         return None;
     }

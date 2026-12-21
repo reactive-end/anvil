@@ -9,13 +9,16 @@ use anvil_core::compressor::compress_output;
 use anvil_core::config::AnvilConfig;
 use anvil_core::fs_util::{resolve_godot_bin, resolve_local_or_path_bin};
 use anvil_core::proc_util::run_command_with_timeout;
-use anvil_core::traits::CompressedOutput;
+use anvil_core::traits::{CompressedOutput, SkipReason};
 use anyhow::Result;
 
+use super::declared;
+use super::tests_js::run_js_tests;
 use super::tests_native::{run_kotlin_tests, run_php_tests, run_rust_tests};
 use super::typecheck_godot::resolve_godot_project_for_script;
 
-/// Runs targeted test runners for `related_tests`, skipping gracefully when a runner is absent.
+/// Runs targeted test runners for `related_tests`. An absent runner yields a skipped output that
+/// says whether the project expected it.
 pub fn run_impacted_tests(
     repo_root: &Path,
     config: &AnvilConfig,
@@ -92,101 +95,6 @@ fn partition_tests<'a>(related_tests: &'a [String]) -> TestBuckets<'a> {
     buckets
 }
 
-fn run_js_tests(
-    repo_root: &Path,
-    config: &AnvilConfig,
-    files: &[&str],
-) -> Result<Vec<CompressedOutput>> {
-    let mut outputs = Vec::new();
-    for (work_dir, rel_files) in group_by_subrepo(repo_root, config, files) {
-        let refs: Vec<&str> = rel_files.iter().map(String::as_str).collect();
-        if let Some(vitest) = resolve_bin_subrepo_or_root(&work_dir, repo_root, "vitest") {
-            let mut args = vec!["related", "--run"];
-            args.extend_from_slice(&refs);
-            outputs.push(exec_compressed(
-                repo_root,
-                &work_dir,
-                config,
-                &vitest,
-                "vitest related",
-                &args,
-            )?);
-        } else if let Some(jest) = resolve_bin_subrepo_or_root(&work_dir, repo_root, "jest") {
-            let mut args = vec!["--findRelatedTests"];
-            args.extend_from_slice(&refs);
-            outputs.push(exec_compressed(
-                repo_root,
-                &work_dir,
-                config,
-                &jest,
-                "jest --findRelatedTests",
-                &args,
-            )?);
-        } else if uses_node_test(&work_dir, repo_root) {
-            if let Some(node) = resolve_bin_subrepo_or_root(&work_dir, repo_root, "node") {
-                let test_refs: Vec<&str> =
-                    refs.iter().copied().filter(|p| is_js_test_path(p)).collect();
-                let mut args = vec!["--test"];
-                args.extend_from_slice(&test_refs);
-                outputs.push(exec_compressed(
-                    repo_root,
-                    &work_dir,
-                    config,
-                    &node,
-                    "node --test",
-                    &args,
-                )?);
-            } else {
-                outputs.push(skip_output("node --test", "node binary not found"));
-            }
-        } else {
-            outputs.push(skip_output("vitest/jest", "test runner binary not found"));
-        }
-    }
-    Ok(outputs)
-}
-
-fn uses_node_test(work_dir: &Path, repo_root: &Path) -> bool {
-    let sub_pkg = work_dir.join("package.json");
-    if sub_pkg.is_file() {
-        return package_uses_node_test(&sub_pkg);
-    }
-    work_dir != repo_root && package_uses_node_test(&repo_root.join("package.json"))
-}
-
-fn package_uses_node_test(pkg_path: &Path) -> bool {
-    let Ok(raw) = fs::read_to_string(pkg_path) else {
-        return false;
-    };
-    let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else {
-        return false;
-    };
-    val.get("scripts").and_then(|s| s.as_object()).is_some_and(|scripts| {
-        scripts
-            .iter()
-            .filter(|(k, _)| *k == "test" || k.starts_with("test:"))
-            .filter_map(|(_, v)| v.as_str())
-            .any(cmd_uses_node_test)
-    })
-}
-
-fn cmd_uses_node_test(cmd: &str) -> bool {
-    let parts: Vec<&str> = cmd.split_whitespace().collect();
-    parts.iter().any(|p| *p == "node" || *p == "node.exe")
-        && parts.iter().any(|p| *p == "--test" || p.starts_with("--test="))
-}
-
-fn is_js_test_path(raw: &str) -> bool {
-    let lower = raw.replace('\\', "/").to_ascii_lowercase();
-    let fname = lower.rsplit('/').next().unwrap_or(&lower);
-    lower.starts_with("test/")
-        || lower.starts_with("tests/")
-        || lower.contains("/test/")
-        || lower.contains("/tests/")
-        || fname.contains(".test.")
-        || fname.contains(".spec.")
-}
-
 fn run_dart_flutter_tests(
     repo_root: &Path,
     config: &AnvilConfig,
@@ -204,7 +112,7 @@ fn run_dart_flutter_tests(
         args.extend_from_slice(files);
         return exec_compressed(repo_root, repo_root, config, &dart, "dart test", &args);
     }
-    Ok(skip_output("dart/flutter", "test runner binary not found"))
+    Ok(declared::missing("dart/flutter", true, "install the Dart or Flutter SDK"))
 }
 
 fn run_simple_file_runner(
@@ -217,7 +125,10 @@ fn run_simple_file_runner(
     let mut outputs = Vec::new();
     for (work_dir, rel_files) in group_by_subrepo(repo_root, config, files) {
         let Some(bin_path) = resolve_bin_subrepo_or_root(&work_dir, repo_root, bin) else {
-            outputs.push(skip_output(bin, "binary not found"));
+            let own_files = ["pytest.ini", "conftest.py"];
+            let declared = declared::in_python_project(&work_dir, &own_files, &[bin])
+                || declared::in_python_project(repo_root, &own_files, &[bin]);
+            outputs.push(declared::missing(bin, declared, "install the project's test extras"));
             continue;
         };
         let mut args = base_args.to_vec();
@@ -228,13 +139,17 @@ fn run_simple_file_runner(
     Ok(outputs)
 }
 
-fn resolve_bin_subrepo_or_root(work_dir: &Path, repo_root: &Path, bin: &str) -> Option<PathBuf> {
+pub(super) fn resolve_bin_subrepo_or_root(
+    work_dir: &Path,
+    repo_root: &Path,
+    bin: &str,
+) -> Option<PathBuf> {
     resolve_local_or_path_bin(work_dir, bin).or_else(|| {
         (work_dir != repo_root).then(|| resolve_local_or_path_bin(repo_root, bin)).flatten()
     })
 }
 
-fn group_by_subrepo(
+pub(super) fn group_by_subrepo(
     repo_root: &Path,
     config: &AnvilConfig,
     files: &[&str],
@@ -300,19 +215,6 @@ pub(super) fn exec_compressed(
     )
 }
 
-pub(super) fn skip_output(tool: &str, reason: &str) -> CompressedOutput {
-    CompressedOutput {
-        tool: tool.to_owned(),
-        passed: true,
-        exit_code: 0,
-        summary: format!("SKIP ({tool}): {reason}"),
-        lines: Vec::new(),
-        total_errors: 0,
-        truncated: false,
-        raw_log_path: None,
-    }
-}
-
 fn is_godot_test_path(lower: &str) -> bool {
     if !lower.ends_with(".gd") {
         return false;
@@ -333,10 +235,11 @@ fn run_godot_gut_tests(
 ) -> Result<CompressedOutput> {
     let (proj_dir, _) = resolve_godot_project_for_script(repo_root, files[0]);
     if !proj_dir.join("addons/gut/gut_cmdln.gd").is_file() {
-        return Ok(skip_output("godot-gut", "addons/gut/gut_cmdln.gd not found"));
+        let why = "addons/gut/gut_cmdln.gd not found";
+        return Ok(CompressedOutput::skipped("godot-gut", why, SkipReason::NotConfigured));
     }
     let Some(bin) = resolve_godot_bin() else {
-        return Ok(skip_output("godot-gut", "godot binary not found"));
+        return Ok(declared::missing("godot-gut", true, "install Godot or set GODOT_BIN"));
     };
     let res_tests: Vec<String> = files
         .iter()

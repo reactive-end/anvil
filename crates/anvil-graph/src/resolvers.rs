@@ -12,11 +12,14 @@ mod path;
 pub mod php;
 pub mod python;
 pub mod python_modules;
+mod reexports;
 pub mod rust;
 pub(crate) mod rust_cargo;
+mod rust_symbols;
 pub mod tsconfig;
 
 pub use path::{join_normalized, normalize_join_rel};
+use reexports::add_reexported_files;
 
 use std::path::Path;
 
@@ -36,9 +39,12 @@ pub struct ResolutionContext {
     pub godot: godot::GodotProjectContext,
     pub python_modules: python_modules::PythonModules,
     pub infra: infra::InfraIndex,
-    /// TypeScript/JavaScript file -> the files it re-exports (`export * from`, `export { a } from`,
-    /// or `export { a }` of an imported `a`), filled by [`ResolutionContext::index_reexports`].
+    /// TypeScript/JavaScript or Rust file -> the files it re-exports (`export * from`,
+    /// `export { a } from`, `export { a }` of an imported `a`, `pub use`), filled by
+    /// [`ResolutionContext::index_reexports`].
     pub reexports: FxHashMap<String, Vec<String>>,
+    /// Rust file -> the files it imports, which a child module sees through `use super::*`.
+    pub rust_imports: FxHashMap<String, Vec<String>>,
 }
 
 impl ResolutionContext {
@@ -60,79 +66,13 @@ impl ResolutionContext {
             python_modules: python_modules::PythonModules::from_graph(graph),
             infra: infra::InfraIndex::from_graph(graph),
             reexports: FxHashMap::default(),
+            rust_imports: FxHashMap::default(),
         }
-    }
-
-    /// Records which files each TypeScript/JavaScript file re-exports: those the graph already
-    /// links (files resolved earlier) and those the `pending` files about to be resolved name.
-    pub fn index_reexports(&mut self, graph: &CodeGraph, pending: &[(Language, Vec<EdgeRef>)]) {
-        let mut reexports: FxHashMap<String, Vec<String>> = FxHashMap::default();
-        let mut record = |from: &str, to: String| {
-            let targets = reexports.entry(from.to_owned()).or_default();
-            if !targets.contains(&to) {
-                targets.push(to);
-            }
-        };
-        for edge in &graph.edges {
-            if edge.kind != GraphEdgeKind::ReExports || edge.is_tombstone() || !edge.is_resolved() {
-                continue;
-            }
-            if let (Some(from), Some(to)) =
-                (graph.get_node(edge.source), graph.get_node(edge.target))
-                && !from.file.is_empty()
-                && !to.file.is_empty()
-            {
-                record(&from.file, to.file.clone());
-            }
-        }
-        for (language, edges) in pending {
-            if !is_ts_family(*language) {
-                continue;
-            }
-            for edge in edges.iter().filter(|e| e.kind == EdgeKind::ReExports) {
-                let rules = self.tsconfig.rules_for(&edge.source_file);
-                if let Some(to) = tsconfig::resolve_module_specifier(
-                    &edge.source_file,
-                    &edge.target_path_or_symbol,
-                    graph,
-                    rules,
-                ) {
-                    record(&edge.source_file, to);
-                }
-            }
-        }
-        self.reexports = reexports;
     }
 }
 
 fn is_ts_family(language: Language) -> bool {
     matches!(language, Language::TypeScript | Language::Tsx | Language::JavaScript | Language::Jsx)
-}
-
-/// Adds to `file_imports` the files they re-export, up to three levels: a function imported
-/// from a module that re-exports it is defined in one of those files.
-fn add_reexported_files(
-    file_imports: &mut Vec<String>,
-    reexports: &FxHashMap<String, Vec<String>>,
-) {
-    let mut start = 0;
-    for _ in 0..3 {
-        let end = file_imports.len();
-        for i in start..end {
-            let Some(targets) = reexports.get(&file_imports[i]) else {
-                continue;
-            };
-            for target in targets {
-                if !file_imports.contains(target) {
-                    file_imports.push(target.clone());
-                }
-            }
-        }
-        if file_imports.len() == end {
-            return;
-        }
-        start = end;
-    }
 }
 
 /// Intermediate resolved or kept-external edge produced in parallel before `CodeGraph` insertion.
@@ -179,6 +119,10 @@ pub fn resolve_file_edges(
     if is_ts_family(language) {
         add_reexported_files(&mut file_imports, &ctx.reexports);
     }
+    let reachable = match language {
+        Language::Rust => rust_symbols::reachable_files(raw_edges, &file_imports, graph, ctx),
+        _ => Vec::new(),
+    };
 
     for (edge, pass1) in raw_edges.iter().zip(pass1_targets) {
         if edge.kind == EdgeKind::ExposesRoute {
@@ -192,7 +136,10 @@ pub fn resolve_file_edges(
             continue;
         }
         let targets = if pass1.is_empty() {
-            resolve_single_edge(edge, language, &file_imports, graph, ctx).into_iter().collect()
+            resolve_single_edge(edge, language, &file_imports, graph, ctx)
+                .or_else(|| rust_symbols::resolve_reachable(edge, &reachable, graph))
+                .into_iter()
+                .collect()
         } else {
             pass1
         };
@@ -326,7 +273,7 @@ pub fn resolve_single_edge(
             kotlin::resolve_kotlin_edge(edge, file_imports, graph, &ctx.gradle_subprojects)
         }
         Language::Dart => dart::resolve_dart_edge(edge, file_imports, graph, &ctx.dart_packages),
-        Language::Rust => rust::resolve_rust_edge(edge, file_imports, graph, &ctx.rust_crates),
+        Language::Rust => rust::resolve_rust_edge(edge, file_imports, graph, ctx),
         Language::Php => php::resolve_php_edge(edge, file_imports, graph, &ctx.php_psr4),
         Language::Blade => php::resolve_blade_edge(edge, graph, &ctx.php_psr4),
         Language::GdScript | Language::GodotScene => {

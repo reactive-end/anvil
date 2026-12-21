@@ -1,5 +1,7 @@
 //! Stop: circuit breaker, subrepo, Tier 0, task, and backend database gates before a turn ends.
 
+use std::path::PathBuf;
+
 use super::*;
 
 /// Where in the turn a `Stop` comes.
@@ -7,8 +9,9 @@ use super::*;
 pub(super) enum StopCall {
     /// The agent wants to finish.
     First,
-    /// The agent wants to finish after a gate already held it. The gates do not run again (the
-    /// loop guard); only the docs gate does, which asks for each thing once.
+    /// The agent wants to finish after a gate already held it. The code gates judge it again, a
+    /// bounded number of times ([`stop_holds`]), and so does the docs gate, which asks for each
+    /// thing once.
     Continuation,
     /// The turn has not really ended.
     Unfinished,
@@ -38,9 +41,7 @@ pub(super) fn handle_stop(
     let lang = Lang::detect(config);
     match call {
         StopCall::Unfinished => return HookOutcome::allow(),
-        StopCall::Continuation => {
-            return hold_for_docs(root, config, input, lang).unwrap_or_else(HookOutcome::allow);
-        }
+        StopCall::Continuation => return continue_stop(root, config, input, lang),
         StopCall::First => {}
     }
     let agy_run = adapter == AdapterKind::Antigravity && roles::agy_scope().is_some();
@@ -57,14 +58,17 @@ pub(super) fn handle_stop(
     if !has_root_harness {
         return hold_for_docs(root, config, input, lang).unwrap_or_else(HookOutcome::allow);
     }
-    let changed = files_to_gate(root, input);
+    let changed = match files_to_gate(root, input) {
+        Ok(changed) => changed,
+        Err(err) => return gates_did_not_run(root, lang, &err),
+    };
     if changed.is_empty() {
         // Nothing is left to check, but work committed during the turn may lack its document.
         return hold_for_docs(root, config, input, lang).unwrap_or_else(HookOutcome::allow);
     }
     let errs = collect_changed_gate_errors(root, &changed, config);
     if !errs.is_empty() {
-        return HookOutcome::block_stop(texts::gate_failed(lang, None, &errs));
+        return hold_for_errors(root, input, lang, None, &errs);
     }
     if agy_run {
         // An `anvil agy run` executor: the orchestrator owns tasks, reviews, and advisories.
@@ -86,12 +90,76 @@ pub(super) fn handle_stop(
     if executors_running {
         messages.extend(task_auto::executor_running_advisory(root));
     }
+    messages.extend(broken_rules_notice(root, lang));
     append_stop_advisories(root, config, &changed, lang, &mut messages);
     if adapter == AdapterKind::ClaudeCode {
         queue_for_agent(root, &messages);
     }
     task_auto::mark_stop_completed(root);
     HookOutcome::with_messages(messages)
+}
+
+/// A `Stop` after a hold: the agent may have left the finding in place, or broken something else
+/// while fixing it, so the code gates of every repository judge the turn again.
+fn continue_stop(
+    root: &Path,
+    config: &AnvilConfig,
+    input: &NormalizedHookInput,
+    lang: Lang,
+) -> HookOutcome {
+    let own = root.join(".harness").is_dir().then(|| (root.to_path_buf(), config.clone(), None));
+    let subrepos =
+        gated_subrepos(root, config).into_iter().map(|(dir, cfg, rel)| (dir, cfg, Some(rel)));
+    for (dir, cfg, place) in own.into_iter().chain(subrepos) {
+        if CircuitBreaker::new(&dir, cfg.circuit_breaker_limit).status().is_ok_and(|s| s.is_open())
+        {
+            continue;
+        }
+        let changed = match files_to_gate(&dir, input) {
+            Ok(changed) => changed,
+            Err(err) => return gates_did_not_run(&dir, lang, &err),
+        };
+        let errs = collect_changed_gate_errors(&dir, &changed, &cfg);
+        if !errs.is_empty() {
+            return hold_for_errors(&dir, input, lang, place.as_deref(), &errs);
+        }
+    }
+    hold_for_docs(root, config, input, lang).unwrap_or_else(HookOutcome::allow)
+}
+
+/// Sends the agent back to fix `errs`, or ends the turn telling the person what is left once it has
+/// been held enough. The agent hears the same with the next prompt.
+fn hold_for_errors(
+    dir: &Path,
+    input: &NormalizedHookInput,
+    lang: Lang,
+    place: Option<&str>,
+    errs: &[String],
+) -> HookOutcome {
+    if stop_holds::take(dir, input.session_id.as_deref()) {
+        return HookOutcome::block_stop(texts::gate_failed(lang, place, errs));
+    }
+    let left = texts::gate_gave_up(lang, place, errs);
+    let message = InboxMessage::new("tier0", MessageLevel::Error, left, None);
+    if let Err(err) = anvil_adapters::inbox::push_messages(dir, std::slice::from_ref(&message)) {
+        error_log::log_hook_error(dir, "stop:queue-findings", &err);
+    }
+    HookOutcome::with_messages(vec![message])
+}
+
+/// Git could not say what changed: that is not a turn without changes, so the person is told.
+fn gates_did_not_run(dir: &Path, lang: Lang, err: &anyhow::Error) -> HookOutcome {
+    error_log::log_hook_error(dir, "stop:git-status", &format!("{err:#}"));
+    let text = texts::gates_did_not_run(lang, &format!("{err:#}"));
+    HookOutcome::with_messages(vec![InboxMessage::new("tier0", MessageLevel::Error, text, None)])
+}
+
+/// Promoted rules that cannot be enforced, which would otherwise pass for rules nobody broke.
+fn broken_rules_notice(root: &Path, lang: Lang) -> Option<InboxMessage> {
+    let broken = anvil_core::ratchet::load_enforceable_rules(root).1;
+    (!broken.is_empty()).then(|| {
+        InboxMessage::new("ratchet", MessageLevel::Error, texts::broken_rules(lang, &broken), None)
+    })
 }
 
 /// An open circuit breaker ends the turn with a message for the person, before any gate.
@@ -158,7 +226,8 @@ fn hold_repo_for_docs(
         return None;
     }
     // Not only this turn's files: a task parked earlier may close in a turn without edits.
-    docs_gate::stop_block(dir, config, input, &session_changes(dir, input), lang, place)
+    let changed = session_changes(dir, input).unwrap_or_default();
+    docs_gate::stop_block(dir, config, input, &changed, lang, place)
 }
 
 /// Sources of end-of-turn advisories that ask the agent to do something.
@@ -253,18 +322,8 @@ pub(super) fn check_subrepo_stop_gates(
     lang: Lang,
     agy_run: bool,
 ) -> Option<HookOutcome> {
-    let sub_paths = collect_subrepo_stop_paths(root, config);
-    if sub_paths.is_empty() {
-        return None;
-    }
-    let root_has_git = root.join(".git").exists();
-    for rel_sub in sub_paths {
-        let sub_dir = root.join(&rel_sub);
-        if !sub_dir.join(".harness").is_dir() || (root_has_git && !sub_dir.join(".git").exists()) {
-            continue;
-        }
+    for (sub_dir, sub_cfg, rel_sub) in gated_subrepos(root, config) {
         task_auto::refresh_tasks_json_if_changed(&sub_dir);
-        let sub_cfg = AnvilConfig::load_or_default(&sub_dir).unwrap_or_else(|_| config.clone());
         if let Ok(st) = CircuitBreaker::new(&sub_dir, sub_cfg.circuit_breaker_limit).status()
             && st.is_open()
         {
@@ -276,13 +335,16 @@ pub(super) fn check_subrepo_stop_gates(
                 None,
             )]));
         }
-        let sub_changed = files_to_gate(&sub_dir, input);
+        let sub_changed = match files_to_gate(&sub_dir, input) {
+            Ok(changed) => changed,
+            Err(err) => return Some(gates_did_not_run(&sub_dir, lang, &err)),
+        };
         if sub_changed.is_empty() {
             continue;
         }
         let errs = collect_changed_gate_errors(&sub_dir, &sub_changed, &sub_cfg);
         if !errs.is_empty() {
-            return Some(HookOutcome::block_stop(texts::gate_failed(lang, Some(&rel_sub), &errs)));
+            return Some(hold_for_errors(&sub_dir, input, lang, Some(&rel_sub), &errs));
         }
         if agy_run {
             // An `anvil agy run` executor: the orchestrator owns tasks.
@@ -301,6 +363,22 @@ pub(super) fn check_subrepo_stop_gates(
         task_auto::mark_stop_completed(&sub_dir);
     }
     None
+}
+
+/// The initialized subrepos `Stop` judges on their own: folder, config, and relative path.
+fn gated_subrepos(root: &Path, config: &AnvilConfig) -> Vec<(PathBuf, AnvilConfig, String)> {
+    let root_has_git = root.join(".git").exists();
+    collect_subrepo_stop_paths(root, config)
+        .into_iter()
+        .map(|rel| (root.join(&rel), rel))
+        .filter(|(dir, _)| {
+            dir.join(".harness").is_dir() && (!root_has_git || dir.join(".git").exists())
+        })
+        .map(|(dir, rel)| {
+            let own = AnvilConfig::load_or_default(&dir).unwrap_or_else(|_| config.clone());
+            (dir, own, rel)
+        })
+        .collect()
 }
 
 pub(super) fn collect_subrepo_stop_paths(root: &Path, config: &AnvilConfig) -> Vec<String> {

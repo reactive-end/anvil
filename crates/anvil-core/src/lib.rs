@@ -26,6 +26,7 @@ pub mod self_update;
 pub mod sonar;
 pub mod stack_detector;
 pub mod stats;
+pub mod test_files;
 pub mod test_tampering;
 pub mod tier0_cache;
 pub mod traits;

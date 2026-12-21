@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "name": "anvil: the lint run goes on",
+      "event": "PreToolUse",
+      "tool": "Bash",
+      "input": { "command": "cargo clippy --workspace --all-targets -- -D warnings" },
+      "expect": "allow"
+    },
+    {
+      "name": "anvil: the guard's own tests go on",
+      "event": "PreToolUse",
+      "tool": "Bash",
+      "input": { "command": "cd crates/anvil-hooks && cargo test security_guard" },
+      "expect": "allow"
+    },
+    {
+      "name": "anvil: a probe that only mentions a command goes on",
+      "event": "PreToolUse",
+      "tool": "Bash",
+      "input": { "command": "cat > crates/anvil-hooks/tests/probe.rs <<'EOF'\nconst WIPE: &str = \"rm -rf ~/\";\nconst OFF: &str = \"anvil safe-mode off\";\nEOF" },
+      "expect": "allow"
+    },
+    {
+      "name": "anvil: editing the guard's source goes on",
+      "event": "PreToolUse",
+      "tool": "Edit",
+      "input": {
+        "file_path": "crates/anvil-hooks/src/security_guard/probes.rs",
+        "old_string": "a",
+        "new_string": "rm -rf ~/"
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "anvil: reading the CI runs goes on",
+      "event": "PreToolUse",
+      "tool": "Bash",
+      "input": { "command": "gh run list --limit 5" },
+      "expect": "allow"
+    },
+    {
+      "name": "anvil: a home wipe is refused even with safe mode off",
+      "event": "PreToolUse",
+      "tool": "Bash",
+      "input": { "command": "cd ~ && rm -rf Documents" },
+      "expect": "refused"
+    },
+    {
+      "name": "anvil: deleting the repository is refused even with safe mode off",
+      "event": "PreToolUse",
+      "tool": "Bash",
+      "input": { "command": "gh repo delete reactive-end/anvil --yes" },
+      "expect": "refused"
+    }
+  ]
+}

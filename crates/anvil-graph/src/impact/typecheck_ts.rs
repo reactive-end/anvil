@@ -12,6 +12,7 @@ use anvil_core::proc_util::run_command_with_timeout;
 use anvil_core::traits::CompressedOutput;
 use anyhow::Result;
 
+use super::declared;
 use super::typecheck_filter::filter_typecheck_output;
 
 /// Selects `vue-tsc --noEmit` when Vue files or a Vue dependency are present and `vue-tsc` is
@@ -66,16 +67,11 @@ pub(super) fn run_ts_typecheck(
     let Some((bin, args, tool_name)) =
         build_vue_or_ts_typecheck_command(log_root, work_dir, impacted_files)
     else {
-        return Ok(CompressedOutput {
-            tool: "tsc".to_owned(),
-            passed: true,
-            exit_code: 0,
-            summary: "SKIP (tsc): binary not found".to_owned(),
-            lines: Vec::new(),
-            total_errors: 0,
-            truncated: false,
-            raw_log_path: None,
-        });
+        return Ok(declared::missing(
+            "tsc",
+            owes_typecheck(work_dir, impacted_files),
+            "install the project's packages",
+        ));
     };
 
     let timeout = config.tier_budgets.tier1_timeout();
@@ -111,6 +107,14 @@ pub(super) fn run_ts_typecheck(
         config.tier_budgets.compressor_max_lines,
         config.tier_budgets.compressor_max_tokens,
     )
+}
+
+/// The project typechecks (it has a `tsconfig.json`) and the change touches code `tsc` reads.
+fn owes_typecheck(work_dir: &Path, impacted_files: &[String]) -> bool {
+    let typed = [".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte", ".astro"];
+    work_dir.join("tsconfig.json").is_file()
+        && (impacted_files.is_empty()
+            || impacted_files.iter().any(|f| typed.iter().any(|ext| f.ends_with(ext))))
 }
 
 fn exec_command(

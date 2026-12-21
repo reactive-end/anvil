@@ -1,13 +1,16 @@
 //! Shell command inspection shared by the hook guards: lexing, wrapper expansion, and risk rules.
 
 pub mod cloud;
+mod cmdlets;
 pub mod destructive;
 pub mod dirs;
 pub mod expand;
+pub mod git;
 pub mod lex;
 pub mod secrets;
 pub mod targets;
 pub mod worktree;
+pub mod writes;
 
 use anvil_core::config::security_guard::GuardCategory;
 
@@ -16,11 +19,18 @@ use anvil_core::config::security_guard::GuardCategory;
 pub struct Risk {
     pub category: GuardCategory,
     pub desc: &'static str,
+    /// It destroys what nothing can bring back (a disk, a home, the repository, another project):
+    /// refused, not run, while safe mode is off.
+    pub catastrophic: bool,
 }
 
 impl Risk {
     pub const fn new(category: GuardCategory, desc: &'static str) -> Self {
-        Self { category, desc }
+        Self { category, desc, catastrophic: false }
+    }
+
+    pub const fn catastrophic(category: GuardCategory, desc: &'static str) -> Self {
+        Self { category, desc, catastrophic: true }
     }
 }
 

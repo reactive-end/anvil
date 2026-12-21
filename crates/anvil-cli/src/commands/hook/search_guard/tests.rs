@@ -440,3 +440,21 @@ fn meaningless_queries_and_unindexed_files_are_left_to_grep() {
     }
     denied_reason(guard(&dir, &grep("formatDate")));
 }
+
+#[test]
+fn a_command_that_does_more_than_search_runs_and_gets_an_advisory() {
+    for cmd in [
+        "npm run build && grep -rn formatDate src",
+        "echo done > out.txt; grep -rn formatDate src",
+        "git add -A && git commit -m x && rg formatDate src",
+        "python3 -c 'print(1)'; grep -rn formatDate src",
+    ] {
+        let dir = repo();
+        assert!(guard(&dir, &shell(cmd)).is_none(), "{cmd}");
+        let queued = inbox::drain_inbox(dir.path()).expect("inbox");
+        assert!(queued.iter().any(|m| m.content.contains("formatDate")), "{cmd}: {queued:?}");
+    }
+    for cmd in ["cd src && grep -rn formatDate . | head -5", "git status; rg formatDate src"] {
+        denied_reason(guard(&repo(), &shell(cmd)));
+    }
+}

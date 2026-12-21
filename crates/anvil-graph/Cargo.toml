@@ -11,7 +11,7 @@ anvil-ast.workspace = true
 anyhow.workspace = true
 blake3.workspace = true
 ignore.workspace = true
-postcard = { version = "1", features = ["use-std"] }
+postcard = { version = "1", default-features = false, features = ["use-std"] }
 rayon = "1.10"
 rustc-hash.workspace = true
 serde.workspace = true

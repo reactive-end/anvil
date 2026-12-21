@@ -48,7 +48,7 @@ fn check_schema() -> Value {
 fn issue_report_schema() -> Value {
     tool_schema(
         "issue_report",
-        "Report a defect of Anvil itself, not of the project: a check or rule that flags valid code, a guard or gate that blocks a legitimate step, a crash or internal error, a misleading message. Report it instead of silently working around it; one report per defect. It is sanitized (paths, project names, e-mails, secrets removed) and filed as a GitHub issue on Anvil's repository with the user's `gh` account when this turn ends. Give the exact message as evidence and minimal steps a maintainer can reproduce without the project.",
+        "Report a defect of Anvil itself, not of the project: a check or rule that flags valid code, a guard or gate that blocks a legitimate step, a crash or internal error, a misleading message. Report it instead of silently working around it; one report per defect. It is sanitized (paths, project names, e-mails, secrets removed) and queued; the user files it on Anvil's public repository with `anvil issue send`, or turns on filing at the end of the turn. Give the exact message as evidence and minimal steps a maintainer can reproduce without the project.",
         json!({
             "type": "object",
             "properties": {

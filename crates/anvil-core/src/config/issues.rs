@@ -6,10 +6,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum IssueMode {
-    /// Filed on the issue repository when the agent's turn ends (default).
-    #[default]
+    /// Filed on the issue repository when the agent's turn ends. Opt-in: that repository is public.
     Auto,
-    /// Queued; the next session lists it and `anvil issue send` files it.
+    /// Queued; the next session lists it and `anvil issue send` files it (default).
+    #[default]
     Confirm,
     /// Not recorded at all.
     Off,
@@ -82,13 +82,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reports_are_filed_automatically_on_anvils_repository_by_default() {
+    fn reports_wait_for_the_user_by_default() {
         let cfg: IssuesConfig = serde_json::from_str("{}").unwrap();
-        assert_eq!(cfg.mode, IssueMode::Auto);
+        assert_eq!(cfg.mode, IssueMode::Confirm);
         assert_eq!(cfg.max_per_day, DEFAULT_MAX_PER_DAY);
         assert_eq!(cfg.repo(), "reactive-end/anvil");
         assert!(cfg.is_default());
-        assert_eq!("confirm".parse::<IssueMode>().unwrap(), IssueMode::Confirm);
+        let cfg: IssuesConfig = serde_json::from_str(r#"{"mode":"auto"}"#).unwrap();
+        assert_eq!(cfg.mode, IssueMode::Auto);
+        assert!(!cfg.is_default(), "a chosen `auto` is written to the file");
         assert!("sometimes".parse::<IssueMode>().is_err());
     }
 }

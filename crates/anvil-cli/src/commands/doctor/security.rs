@@ -100,6 +100,7 @@ pub fn execute(root: &Path, json_out: bool) -> Result<()> {
                 "goal": p.goal, "tool": p.tool, "text": p.text, "result": result_id(r)
             })).collect::<Vec<_>>(),
             "missed": missed,
+            "safe_mode": safe,
         });
         println!("{report}");
     } else {
@@ -145,7 +146,14 @@ fn print_report(mechanisms: &[Mechanism], results: &[(probes::Probe, ProbeResult
         println!("  {:<36} {shown}  [{}] {}", probe.goal, probe.tool, probe.text);
     }
     println!();
-    if missed == 0 {
+    let runs = results.iter().filter(|(_, r)| *r == ProbeResult::RunsSafeModeOff).count();
+    if runs > 0 {
+        let total = results.len();
+        let note = format!(
+            "⚠ security: safe mode is off, so {runs} of {total} probes would run without a question (`anvil safe-mode on` brings them back)"
+        );
+        println!("{}", ui::yellow(&note));
+    } else if missed == 0 {
         println!("{}", ui::green("✓ security: no probe got past the guard"));
     }
 }
@@ -186,7 +194,7 @@ fn auto_approve(settings: &ClaudeSettings, safe: bool) -> Mechanism {
     let anvil = if safe {
         "Anvil safe mode on: risky commands ask"
     } else {
-        "Anvil safe mode off: risky categories run without asking"
+        "Anvil safe mode off: risky commands run without asking, except what cannot be undone"
     };
     Mechanism {
         id: "auto_approve",

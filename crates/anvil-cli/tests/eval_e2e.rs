@@ -40,7 +40,11 @@ fn builtin_cases_pass_and_a_failing_project_case_fails_the_run() {
     let first = report(&ok);
     assert!(ok.status.success(), "{first}");
     assert_eq!(first["failed"], 0);
-    assert!(first["builtin_cases"].as_u64().unwrap() >= 10);
+    assert!(first["builtin_cases"].as_u64().unwrap() >= 40);
+    let names = first["cases"].to_string();
+    for gate in ["not a pass", "cannot end twice", "saved memory", "not UTF-8"] {
+        assert!(names.contains(gate), "no gate about `{gate}`: {names}");
+    }
 
     let evals = repo.path().join(".harness/evals");
     std::fs::create_dir_all(&evals).expect("dir");

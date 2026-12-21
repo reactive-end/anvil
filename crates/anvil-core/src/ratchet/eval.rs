@@ -76,6 +76,27 @@ pub fn load_promoted_rules(repo_root: &Path) -> Result<Vec<PromotedRule>> {
     list_rules(repo_root)
 }
 
+/// The promoted rules that can be enforced, and why each of the others cannot: a file that does not
+/// parse, or a pattern that does not compile. One broken rule never switches the rest off.
+pub fn load_enforceable_rules(repo_root: &Path) -> (CompiledPromotedRules, Vec<String>) {
+    let mut rules: Vec<PromotedRule> = Vec::new();
+    let mut broken = Vec::new();
+    for path in super::rule_files(repo_root) {
+        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let parsed = std::fs::read_to_string(&path)
+            .map_err(|err| err.to_string())
+            .and_then(|raw| serde_json::from_str::<PromotedRule>(&raw).map_err(|e| e.to_string()));
+        match parsed {
+            Ok(rule) => match rule.pattern.as_deref().map(str::trim).map(Regex::new) {
+                Some(Err(err)) => broken.push(format!("{name}: invalid pattern ({err})")),
+                _ => rules.push(rule),
+            },
+            Err(err) => broken.push(format!("{name}: {err}")),
+        }
+    }
+    (compile_promoted_rules(&rules), broken)
+}
+
 /// Compiles promoted rule regexes once so callers can evaluate many files without recompiling.
 pub fn compile_promoted_rules(rules: &[PromotedRule]) -> CompiledPromotedRules {
     let mut compiled = Vec::with_capacity(rules.len());

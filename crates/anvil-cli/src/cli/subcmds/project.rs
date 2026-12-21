@@ -399,8 +399,8 @@ pub enum IssueSubcmd {
         #[arg(long, hide = true)]
         background: bool,
     },
-    /// Show or set, for every project of this user, what happens to reports: `auto` (filed when
-    /// the turn ends, default), `confirm` (wait for `anvil issue send`), or `off`.
+    /// Show or set, for every project of this user, what happens to reports: `confirm`
+    /// (wait for `anvil issue send`, default), `auto` (filed when the turn ends), or `off`.
     Mode {
         #[arg(value_parser = ["auto", "confirm", "off"])]
         mode: Option<String>,

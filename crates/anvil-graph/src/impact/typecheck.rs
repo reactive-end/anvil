@@ -11,6 +11,7 @@ use anvil_core::stack_detector::detect_workspace;
 use anvil_core::traits::CompressedOutput;
 use anyhow::Result;
 
+use super::declared;
 use crate::model::CodeGraph;
 
 pub use super::typecheck_filter::filter_typecheck_output;
@@ -245,16 +246,11 @@ fn run_resolved_and_filter(
     args: &[&str],
 ) -> Result<CompressedOutput> {
     let Some(bin_path) = bin_path else {
-        return Ok(CompressedOutput {
-            tool: bin_name.to_owned(),
-            passed: true,
-            exit_code: 0,
-            summary: format!("SKIP ({bin_name}): binary not found"),
-            lines: Vec::new(),
-            total_errors: 0,
-            truncated: false,
-            raw_log_path: None,
-        });
+        // A Python project typechecks only when it says so; the other tools come with their stack.
+        let own_files = ["mypy.ini", ".mypy.ini", "pyrightconfig.json"];
+        let declared = !matches!(bin_name, "mypy" | "pyright")
+            || declared::in_python_project(ctx.work_dir, &own_files, &["mypy", "pyright"]);
+        return Ok(declared::missing(bin_name, declared, "install the project's toolchain"));
     };
 
     let timeout = ctx.config.tier_budgets.tier1_timeout();

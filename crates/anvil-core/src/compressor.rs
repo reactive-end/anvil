@@ -114,16 +114,7 @@ pub fn select_parser(command: &str) -> Box<dyn OutputParser> {
 }
 
 pub(crate) fn pass_output(tool: &str, exit_code: i32, summary: String) -> CompressedOutput {
-    CompressedOutput {
-        tool: tool.to_owned(),
-        passed: true,
-        exit_code,
-        summary,
-        lines: Vec::new(),
-        total_errors: 0,
-        truncated: false,
-        raw_log_path: None,
-    }
+    CompressedOutput { exit_code, ..CompressedOutput::pass(tool, summary) }
 }
 
 pub(crate) fn fail_output(
@@ -142,6 +133,7 @@ pub(crate) fn fail_output(
         total_errors,
         truncated: false,
         raw_log_path: None,
+        skip: None,
     }
 }
 

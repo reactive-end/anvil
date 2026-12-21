@@ -158,9 +158,6 @@ fn update_one_file(
     }
     let stat = walker::file_stat_from_meta(&meta);
     let bytes = fs::read(&abs).with_context(|| format!("failed to read {}", abs.display()))?;
-    if bytes.contains(&0) {
-        return Ok(false);
-    }
     let hash = blake3::hash(&bytes).to_hex().to_string();
     if graph.file_hashes.get(&rel) == Some(&hash) {
         graph.file_stats.insert(rel, stat);

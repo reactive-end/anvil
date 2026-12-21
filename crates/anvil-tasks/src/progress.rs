@@ -79,6 +79,7 @@ pub fn begin_existing_task(
     task_id: &str,
     author: &str,
     summary: Option<&str>,
+    verify: Option<&str>,
 ) -> Result<(ConsolidatedTask, TaskEntry)> {
     let valid_id = validate_task_id_path(task_id)?;
     let meta_path = task_dir(repo, &valid_id).join("meta.json");
@@ -97,6 +98,7 @@ pub fn begin_existing_task(
         ProgressUpdate {
             status: TaskStatus::InProgress,
             summary: &note,
+            verify,
             ..ProgressUpdate::default()
         },
     )

@@ -78,7 +78,7 @@ fn a_report_is_sanitized_queued_once_and_previewed() {
     let root = vite_project(tmp.path());
 
     let first = report(&root, &home);
-    assert!(first.contains("queued"), "{first}");
+    assert!(first.contains("queued; the user files it with `anvil issue send`"), "{first}");
     let again = report(&root, &home);
     assert!(again.contains("already queued") && again.contains("2 times"), "{again}");
 

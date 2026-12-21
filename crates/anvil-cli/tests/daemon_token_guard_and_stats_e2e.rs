@@ -129,8 +129,9 @@ fn anvil_check_never_caches_a_pass_where_nothing_ran() {
         "import { tag } from './tag';\nexport function add(a: number, b: number): number {\n  return a + b + 0;\n}\nexport function sub(a: number, b: number): number {\n  return a - b;\n}\n",
     )
     .unwrap();
-    assert_ok(&run_anvil(root, &["check", "--no-tests"]), "first check");
-    let second = assert_ok(&run_anvil(root, &["check", "--no-tests"]), "second check");
+    assert_ok(&run_anvil(root, &["check", "--no-tests", "--allow-unverified"]), "first check");
+    let second =
+        assert_ok(&run_anvil(root, &["check", "--no-tests", "--allow-unverified"]), "second check");
     assert!(!second.contains("PASS (cached)"), "an empty pass must not be cached: {second}");
 }
 
@@ -162,9 +163,11 @@ fn anvil_check_tier1_cache_hits_until_head_moves() {
 
     fs::write(root.join("src/lib.rs"), "pub fn add(a: i32, b: i32) -> i32 {\n    b + a\n}\n")
         .unwrap();
-    let first = assert_ok(&run_anvil(root, &["check", "--no-tests"]), "first check");
+    let first =
+        assert_ok(&run_anvil(root, &["check", "--no-tests", "--allow-unverified"]), "first check");
     assert!(!first.contains("PASS (cached)"), "first run should not hit cache: {first}");
-    let second = assert_ok(&run_anvil(root, &["check", "--no-tests"]), "second check");
+    let second =
+        assert_ok(&run_anvil(root, &["check", "--no-tests", "--allow-unverified"]), "second check");
     assert!(second.contains("[Tier 1] PASS (cached)"), "expected cache hit, got: {second}");
     let bypass =
         assert_ok(&run_anvil(root, &["check", "--no-tests", "--no-cache"]), "check --no-cache");

@@ -16,7 +16,8 @@ use anvil_tasks::{
     load_first_untracked_edit_at, migrate_legacy_task_ids, parse_feature_list_json,
     read_single_task, record_active_command_outcome, record_curated_task_in_group,
     record_task_progress, record_task_skip, resolve_author, resolve_merge, sanitize_group_name,
-    start_task_in_group, task_progress_rel_path, validate_curated_task_title, write_task_plan,
+    start_task_in_group, task_progress_rel_path, validate_curated_task_title, verification,
+    write_task_plan,
 };
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Utc};
@@ -36,8 +37,13 @@ use verify::*;
 /// Executes `anvil tasks <subcommand>`.
 pub fn execute(root: &Path, sub: TasksSubcmd) -> Result<()> {
     match sub {
-        TasksSubcmd::Start { request, group, id, author } => {
-            cmd_start(root, &request, group.as_deref(), id.as_deref(), author.as_deref())
+        TasksSubcmd::Start { request, group, id, verify, author } => {
+            let target = TaskTarget {
+                author: author.as_deref(),
+                group: group.as_deref(),
+                task_id: id.as_deref(),
+            };
+            cmd_start(root, &request, target, verify.as_deref())
         }
         TasksSubcmd::Record { title, summary, status, group, id, files, author } => cmd_record(
             root,
@@ -131,20 +137,19 @@ fn execute_progress_cmd(root: &Path, sub: TasksSubcmd) -> Result<()> {
 fn cmd_start(
     root: &Path,
     request: &[String],
-    group: Option<&str>,
-    id: Option<&str>,
-    author: Option<&str>,
+    target: TaskTarget<'_>,
+    verify: Option<&str>,
 ) -> Result<()> {
-    let resolved_author = match author {
+    let resolved_author = match target.author {
         Some(a) => a.to_owned(),
         None => resolve_author(root)?,
     };
     if request.len() == 1
-        && group.is_none()
-        && id.is_none()
+        && target.group.is_none()
+        && target.task_id.is_none()
         && read_single_task(root, &request[0]).is_ok()
     {
-        let (task, _) = begin_existing_task(root, &request[0], &resolved_author, None)?;
+        let (task, _) = begin_existing_task(root, &request[0], &resolved_author, None, verify)?;
         println!(
             "started existing task {} [{}] \"{}\" ({})",
             task.task_id,
@@ -152,10 +157,12 @@ fn cmd_start(
             task.request,
             task_progress_rel_path(&task.task_id)
         );
+        print_hint(verification::start_hint(&task.task_id, task.verify.as_deref()));
         return Ok(());
     }
     let clean_title = validate_curated_task_title(&request.join(" "))?;
-    let meta = start_task_in_group(root, &resolved_author, &clean_title, group, id)?;
+    let meta =
+        start_task_in_group(root, &resolved_author, &clean_title, target.group, target.task_id)?;
     let consolidated = build_root_tasks_json(root)?;
     activate_task_from_meta(root, &meta)?;
     println!(
@@ -165,7 +172,15 @@ fn cmd_start(
         task_progress_rel_path(&meta.task_id),
         consolidated.task_count
     );
+    verification::record_start_details(root, &meta.task_id, &resolved_author, None, verify)?;
+    print_hint(verification::start_hint(&meta.task_id, verify));
     Ok(())
+}
+
+fn print_hint(hint: Option<String>) {
+    if let Some(hint) = hint {
+        println!("verify-hint: {hint}");
+    }
 }
 
 fn cmd_record(
@@ -248,6 +263,7 @@ fn cmd_append(
         println!(
             "memory-hint: if this task settled a decision, a non-obvious root cause, or a constraint, save it with `anvil mem save` (or MCP `mem_save`) with --topic-key and --files."
         );
+        print_hint(verification::close_hint(&task));
         print_docs_steps(root, &task.files_touched, Some(task.created_at));
     }
     Ok(())

@@ -30,7 +30,7 @@ pub(super) fn cmd_verify(root: &Path, task_id: &str, record: bool) -> Result<()>
     )?;
     let _ = record_active_command_outcome(root, verify_cmd, compressed.passed);
     if record {
-        let ev = format!("verify (exit={}): {}", timed.status_code, compressed.summary);
+        let ev = verification::run_evidence(timed.status_code, &compressed.summary);
         record_verify_result(root, task_id, compressed.passed, &ev)?;
     }
     print_verify_result(task_id, &compressed);

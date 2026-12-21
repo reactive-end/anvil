@@ -165,7 +165,7 @@ pub(crate) fn execute_in_worker(
         Ended::TimedOut => bail!("Code Mode execution timed out after {} ms", policy.timeout_ms),
         Ended::Exited => {
             let stderr = stderr_text.join().unwrap_or_default();
-            if stderr.contains("memory allocation of") {
+            if crate::limits::died_of_memory(&stderr) {
                 bail!(
                     "Code Mode script ran out of memory (cap {} MiB) and was stopped",
                     policy.max_memory_mb

@@ -811,3 +811,47 @@ fn assert_modern_list(list: &Value) {
     assert!(list["ttlMs"].as_u64().unwrap() > 0);
     assert!(list["tools"].as_array().unwrap().iter().any(|t| t["name"] == "check"));
 }
+
+#[test]
+fn mcp_tasks_ask_for_a_verify_command_and_say_when_it_never_ran() {
+    let repo = setup_sample_repo();
+    let mut server = McpServer::new(repo.path()).unwrap();
+    let resps = run_session(
+        &mut server,
+        &[
+            call_req(1, "task_start", json!({ "title": "Round the invoice totals" })),
+            call_req(2, "task_done", json!({ "task_id": "T-001", "summary": "Rounded" })),
+            call_req(
+                3,
+                "task_start",
+                json!({ "task_id": "T-001", "verify": "cargo test -p billing" }),
+            ),
+            call_req(
+                4,
+                "task_done",
+                json!({ "task_id": "T-001", "summary": "Rounded", "evidence": "looked at it" }),
+            ),
+        ],
+    );
+    let hint = |at: usize| parse_tool_json(&resps[at])["verify_hint"].to_string();
+    assert!(hint(0).contains("has no verify command"), "{}", hint(0));
+    assert!(hint(1).contains("neither a verify command nor evidence"), "{}", hint(1));
+    assert_eq!(hint(2), "null", "the command given to an existing task is kept");
+    assert!(hint(3).contains("cargo test -p billing"), "{}", hint(3));
+
+    let ran = anvil_tasks::verification::run_evidence(0, "PASS");
+    anvil_tasks::record_task_progress(
+        repo.path(),
+        "T-001",
+        "ana",
+        anvil_tasks::ProgressUpdate {
+            status: anvil_tasks::TaskStatus::Done,
+            summary: "Rounded",
+            evidence: Some(&ran),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let task = anvil_tasks::read_single_task(repo.path(), "T-001").unwrap();
+    assert_eq!(anvil_tasks::verification::close_hint(&task), None);
+}

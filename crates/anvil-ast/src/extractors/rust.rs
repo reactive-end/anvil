@@ -5,6 +5,9 @@ use tree_sitter::Node;
 
 use super::ExtractState;
 
+/// Longest callee text kept with its receiver.
+const MAX_CALLEE_LEN: usize = 80;
+
 /// Visits a single Rust AST node to extract symbols, imports, trait impls, and calls.
 pub fn visit_node(node: Node<'_>, state: &mut ExtractState<'_>) {
     match node.kind() {
@@ -18,6 +21,7 @@ pub fn visit_node(node: Node<'_>, state: &mut ExtractState<'_>) {
         "type_item" => extract_named_item(node, SymbolKind::TypeAlias, None, state),
         "impl_item" => extract_impl(node, state),
         "call_expression" => extract_call(node, state),
+        "token_tree" => extract_macro_calls(node, state),
         _ => {}
     }
 }
@@ -247,6 +251,46 @@ fn extract_call(node: Node<'_>, state: &mut ExtractState<'_>) {
     }
 }
 
+/// Calls written in a macro's arguments (`assert!(is_ready())`, `println!("{}", ui::badge())`),
+/// which the grammar leaves as loose tokens: a name right before a parenthesised group.
+fn extract_macro_calls(node: Node<'_>, state: &mut ExtractState<'_>) {
+    let is_code = std::iter::successors(node.parent(), Node::parent)
+        .take_while(|n| !matches!(n.kind(), "function_item" | "source_file"))
+        .all(|n| {
+            !matches!(n.kind(), "attribute_item" | "inner_attribute_item" | "macro_definition")
+        });
+    if !is_code {
+        return;
+    }
+    let mut cursor = node.walk();
+    let tokens: Vec<Node<'_>> = node.children(&mut cursor).collect();
+    for (at, pair) in tokens.windows(2).enumerate() {
+        let opens = pair[1].kind() == "token_tree"
+            && pair[1].child(0).is_some_and(|open| open.kind() == "(");
+        if pair[0].kind() != "identifier" || !opens {
+            continue;
+        }
+        let start = callee_start(&tokens, at);
+        let written = tokens[start..=at].iter().map(|n| state.node_text(*n).trim());
+        let target = ExtractState::sanitize_call_target(written.collect());
+        if let Some(callee) = target.filter(|callee| callee.len() <= MAX_CALLEE_LEN) {
+            state.push_edge(None, callee, EdgeKind::Calls, ExtractState::line_of(pair[0]));
+        }
+    }
+}
+
+/// Walks back from the called name over `a::b::` and `x.y.` to where the callee begins.
+fn callee_start(tokens: &[Node<'_>], name: usize) -> usize {
+    let mut start = name;
+    while start >= 2
+        && matches!(tokens[start - 1].kind(), "::" | ".")
+        && matches!(tokens[start - 2].kind(), "identifier" | "self" | "super" | "crate")
+    {
+        start -= 2;
+    }
+    start
+}
+
 fn clean_rust_callee(node: Node<'_>, state: &ExtractState<'_>) -> Option<String> {
     match node.kind() {
         "identifier" | "scoped_identifier" => {
@@ -261,7 +305,7 @@ fn clean_rust_callee(node: Node<'_>, state: &ExtractState<'_>) -> Option<String>
                 && let Some(recv) = clean_rust_receiver(val, state)
             {
                 let combined = format!("{recv}.{field_name}");
-                if combined.len() <= 80 {
+                if combined.len() <= MAX_CALLEE_LEN {
                     return ExtractState::sanitize_call_target(combined);
                 }
             }

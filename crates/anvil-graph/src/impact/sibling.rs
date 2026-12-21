@@ -1,24 +1,49 @@
 //! Test-file classification and directory-scoped sibling test discovery.
 
-use crate::impact::ImpactedItem;
+use std::fs;
+use std::path::Path;
+
+use anvil_core::test_files::{has_rust_tests, is_runnable_test_file};
+
+use crate::impact::{BlastRadiusReport, ImpactedItem};
 use crate::model::CodeGraph;
 
+/// Adds the changed and impacted Rust sources that hold their own unit tests (`#[cfg(test)] mod`):
+/// no other file names those tests, so without this a change that breaks them would look untested.
+pub fn add_inline_tests(repo_root: &Path, report: &mut BlastRadiusReport) {
+    let sources = report.changed_files.iter().chain(report.impacted_files.iter().map(|i| &i.file));
+    let inline: Vec<String> = sources
+        .filter(|rel| rel.ends_with(".rs") && !report.related_tests.contains(rel))
+        .filter(|rel| {
+            fs::read_to_string(repo_root.join(rel)).is_ok_and(|source| has_rust_tests(&source))
+        })
+        .cloned()
+        .collect();
+    report.related_tests.extend(inline);
+    report.related_tests.sort();
+    report.related_tests.dedup();
+}
+
+/// Adds the test files next to the changed and impacted sources, and the changed tests themselves.
 pub(crate) fn collect_sibling_tests(
     graph: &CodeGraph,
     changed: &[String],
     impacted: &[ImpactedItem],
     tests: &mut Vec<String>,
 ) {
+    let changed_tests =
+        changed.iter().filter(|f| is_runnable_test_file(f) && graph.file_hashes.contains_key(*f));
+    tests.extend(changed_tests.cloned());
     let mut targets: Vec<(&str, String)> = Vec::new();
     for f in changed.iter().chain(impacted.iter().map(|i| &i.file)) {
-        if !is_test_file(f)
+        if !is_runnable_test_file(f)
             && let Some(stem) = file_stem_name(f)
         {
             targets.push((parent_dir(f), stem));
         }
     }
     for candidate in graph.file_hashes.keys() {
-        if is_test_file(candidate)
+        if is_runnable_test_file(candidate)
             && let Some(c_stem) = test_base_stem(candidate)
         {
             let cand_dir = parent_dir(candidate);
@@ -84,28 +109,6 @@ fn split_laravel_subrepo<'a>(dir: &'a str, root_seg: &str) -> (&'a str, bool) {
 
 fn parent_dir(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(dir, _)| dir)
-}
-
-pub(crate) fn is_test_file(path: &str) -> bool {
-    let lower = path.to_ascii_lowercase();
-    let fname = lower.rsplit('/').next().unwrap_or(&lower);
-    lower.contains(".test.")
-        || lower.contains(".spec.")
-        || lower.contains("/__tests__/")
-        || fname.starts_with("test_")
-        || fname.ends_with("_test.py")
-        || fname.ends_with("_test.dart")
-        || fname.ends_with("test.kt")
-        || fname.ends_with("test.php")
-        || fname.ends_with("_test.rs")
-        || fname.ends_with("_tests.rs")
-        || fname.ends_with("_test.gd")
-        || (lower.ends_with(".gd")
-            && (lower.starts_with("test/")
-                || lower.starts_with("tests/")
-                || lower.contains("/test/")
-                || lower.contains("/tests/")))
-        || (lower.ends_with(".rs") && (lower.contains("/tests/") || lower.starts_with("tests/")))
 }
 
 pub(crate) fn is_screen_file(path: &str) -> bool {

@@ -205,10 +205,10 @@ pub fn staged_content(repo_root: &Path, rel: &str) -> Result<Option<String>> {
         return Ok(None);
     }
     let bytes = out.stdout;
-    if bytes.len() > MAX_STAGED_CONTENT_BYTES || bytes.contains(&0) {
+    if bytes.len() > MAX_STAGED_CONTENT_BYTES {
         return Ok(None);
     }
-    Ok(String::from_utf8(bytes).ok())
+    Ok(crate::fs_util::decode_source(bytes))
 }
 
 /// Untracked files larger than this are left out of [`pending_diffs`].

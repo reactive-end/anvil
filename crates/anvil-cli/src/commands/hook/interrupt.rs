@@ -52,7 +52,7 @@ pub(super) fn interrupted_turn_notice(
         return None;
     }
     let _ = std::fs::remove_file(&path);
-    let files = files_to_gate(root, input);
+    let files = files_to_gate(root, input).unwrap_or_default();
     if files.is_empty() {
         return None;
     }

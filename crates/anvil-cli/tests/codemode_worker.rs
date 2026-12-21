@@ -1,5 +1,5 @@
 //! Code Mode scripts run in a worker process of the `anvil` binary: tool calls go through the
-//! host, errors and timeouts come back, and (on Linux) a script past its memory cap dies alone.
+//! host, errors and timeouts come back, and a script past its memory cap dies alone.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -54,7 +54,6 @@ fn a_long_native_call_is_stopped_at_the_deadline() {
     assert!(started.elapsed() < Duration::from_secs(5), "stopped late: {:?}", started.elapsed());
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn a_script_past_its_memory_cap_dies_alone() {
     let policy = CodeModePolicy { max_memory_mb: 768, ..CodeModePolicy::default() };
@@ -63,4 +62,10 @@ fn a_script_past_its_memory_cap_dies_alone() {
     assert!(err.contains("ran out of memory"), "{err}");
     let (next, _) = run("return 1 + 1;", &CodeModePolicy::default());
     assert_eq!(next.expect("the host keeps serving"), json!(2));
+
+    let policy = CodeModePolicy { max_memory_mb: 256, timeout_ms: 20_000, ..policy };
+    let growing = "let text = 'x'.repeat(100000); while (true) { text += text; }";
+    let (outcome, _) = run(growing, &policy);
+    let err = format!("{:#}", outcome.expect_err("a script that keeps growing"));
+    assert!(err.contains("ran out of memory"), "{err}");
 }

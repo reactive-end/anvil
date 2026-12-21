@@ -14,6 +14,8 @@ pub struct Segment {
     pub piped_in: bool,
     /// Whether stdout is consumed by a pipe or a file instead of reaching the terminal.
     pub captured_out: bool,
+    /// The `( ... )` subshells around the command, outermost first, numbered per script.
+    pub subshells: Vec<usize>,
 }
 
 /// Parsed command text: top-level segments plus the text of every command substitution.
@@ -21,6 +23,8 @@ pub struct Segment {
 pub struct Script {
     pub segments: Vec<Segment>,
     pub nested: Vec<String>,
+    /// The index of the segment each `nested` script belongs to.
+    pub nested_in: Vec<usize>,
 }
 
 /// Parses `cmd` without executing or expanding anything.
@@ -61,6 +65,8 @@ struct Lexer {
     seg: Segment,
     heredocs: Vec<Heredoc>,
     ambiguous_escape: Option<usize>,
+    /// How many `(` were opened so far, to number each subshell.
+    opened: usize,
     /// The command runs in a POSIX shell: `\"` is never a closing quote.
     posix: bool,
     out: Script,
@@ -122,8 +128,23 @@ impl Lexer {
             return;
         }
         self.seg.captured_out |= pipes_into_next;
-        let next = Segment { piped_in: pipes_into_next, ..Segment::default() };
+        let next = Segment {
+            piped_in: pipes_into_next,
+            subshells: self.seg.subshells.clone(),
+            ..Segment::default()
+        };
         self.out.segments.push(std::mem::replace(&mut self.seg, next));
+    }
+
+    /// Records a script that runs while segment `segment` is evaluated.
+    fn nest(&mut self, script: String, segment: usize) {
+        self.out.nested.push(script);
+        self.out.nested_in.push(segment);
+    }
+
+    /// The index the segment being read will have.
+    fn current(&self) -> usize {
+        self.out.segments.len()
     }
 
     fn newline(&mut self) {
@@ -138,7 +159,9 @@ impl Lexer {
         for doc in std::mem::take(&mut self.heredocs) {
             let body = self.read_heredoc_body(&doc.delimiter);
             if doc.expands {
-                self.out.nested.extend(substitutions_in(&body));
+                for script in substitutions_in(&body) {
+                    self.nest(script, doc.segment);
+                }
             }
             if let Some(seg) = self.out.segments.get_mut(doc.segment) {
                 seg.stdin_text.push(body);
@@ -197,7 +220,8 @@ impl Lexer {
     fn read_backtick(&mut self) {
         let rest = &self.chars[self.pos + 1..];
         if let Some(len) = rest.iter().position(|c| *c == '`') {
-            self.out.nested.push(rest[..len].iter().collect());
+            let script = rest[..len].iter().collect();
+            self.nest(script, self.current());
             self.pos += len + 2;
             self.in_word = true;
         } else {
@@ -217,7 +241,7 @@ impl Lexer {
         self.word.extend(&self.chars[self.pos..start]);
         self.word.push_str(&inner);
         self.word.push(')');
-        self.out.nested.push(inner);
+        self.nest(inner, self.current());
         self.pos = (end + 1).min(self.chars.len());
         self.in_word = true;
     }
@@ -240,7 +264,7 @@ impl Lexer {
         }
         // PowerShell ends the string at `\"`, so the text after it may run there as commands.
         if let Some(at) = self.ambiguous_escape.take() {
-            self.out.nested.push(self.chars[at..].iter().collect());
+            self.nest(self.chars[at..].iter().collect(), self.current());
         }
     }
 
@@ -294,7 +318,7 @@ impl Lexer {
         let text: String = body[..len].iter().collect();
         // A POSIX shell ends the string at the first quote of the body and runs what follows.
         if let Some(at) = text.find(quote) {
-            self.out.nested.push(text[at + quote.len_utf8()..].to_owned());
+            self.nest(text[at + quote.len_utf8()..].to_owned(), self.current());
         }
         self.word.pop();
         self.word.push_str(&text);
@@ -376,6 +400,7 @@ impl Lexer {
             '&' | ';' | '(' | ')' => {
                 self.pos += if ch == '&' && next == Some('&') { 2 } else { 1 };
                 self.end_segment(false);
+                self.track_subshell(ch);
             }
             '{' if self.word == "%" || next.is_none_or(char::is_whitespace) => {
                 self.pos += 1;
@@ -389,6 +414,17 @@ impl Lexer {
                 self.push(ch);
                 self.pos += 1;
             }
+        }
+    }
+}
+
+impl Lexer {
+    fn track_subshell(&mut self, ch: char) {
+        if ch == '(' {
+            self.opened += 1;
+            self.seg.subshells.push(self.opened);
+        } else if ch == ')' {
+            self.seg.subshells.pop();
         }
     }
 }

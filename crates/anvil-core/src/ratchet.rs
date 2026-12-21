@@ -7,7 +7,8 @@ pub mod types;
 
 pub use eval::{
     CandidateTestMatch, CandidateTestReport, CompiledPromotedRules, compile_promoted_rules,
-    evaluate_compiled, evaluate_promoted_rules, load_promoted_rules, test_candidate,
+    evaluate_compiled, evaluate_promoted_rules, load_enforceable_rules, load_promoted_rules,
+    test_candidate,
 };
 pub use matcher::glob_matches;
 pub use types::{
@@ -226,16 +227,26 @@ pub(crate) fn save_candidate(dir: &Path, candidate: &RatchetCandidate) -> Result
     atomic_write(&path, format!("{json}\n").as_bytes())
 }
 
-fn read_json_dir<T: for<'de> Deserialize<'de>>(dir: &Path) -> Result<Vec<T>> {
-    if !dir.exists() {
-        return Ok(Vec::new());
-    }
+/// The files of the promoted rules, in order.
+fn rule_files(repo_root: &Path) -> Vec<PathBuf> {
+    json_files(&rules_dir(repo_root)).unwrap_or_default()
+}
+
+fn json_files(dir: &Path) -> Result<Vec<PathBuf>> {
     let mut paths: Vec<PathBuf> = fs::read_dir(dir)?
         .flatten()
         .map(|e| e.path())
         .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("json"))
         .collect();
     paths.sort();
+    Ok(paths)
+}
+
+fn read_json_dir<T: for<'de> Deserialize<'de>>(dir: &Path) -> Result<Vec<T>> {
+    if !dir.exists() {
+        return Ok(Vec::new());
+    }
+    let paths = json_files(dir)?;
     let mut items = Vec::with_capacity(paths.len());
     for path in paths {
         let raw = fs::read_to_string(&path)

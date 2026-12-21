@@ -43,18 +43,10 @@ pub fn filter_typecheck_output(
     {
         let tool = label.split_whitespace().next().unwrap_or(label).to_owned();
         let count = part.suppressed_other_file;
-        return Ok(CompressedOutput {
-            tool: tool.clone(),
-            passed: true,
-            exit_code: 0,
-            summary: format!(
-                "PASS ({tool}): 0 errors in modified/impacted files ({count} unrelated error(s) suppressed)"
-            ),
-            lines: Vec::new(),
-            total_errors: 0,
-            truncated: false,
-            raw_log_path: None,
-        });
+        let summary = format!(
+            "PASS ({tool}): 0 errors in modified/impacted files ({count} unrelated error(s) suppressed)"
+        );
+        return Ok(CompressedOutput::pass(&tool, summary));
     }
 
     let payload = if has_kept_error { part.kept.join("\n") } else { raw_output.to_owned() };

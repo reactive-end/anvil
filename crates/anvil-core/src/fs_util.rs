@@ -18,6 +18,38 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use ulid::Ulid;
 
+/// The text of a source file in whatever encoding it was saved: UTF-8, UTF-16 with a byte-order
+/// mark, else one byte per character (Latin-1, Windows-1252), so a legacy file is analysed instead
+/// of skipped. `None` for binary content.
+pub fn decode_source(bytes: Vec<u8>) -> Option<String> {
+    let utf16 = |unit: fn([u8; 2]) -> u16| {
+        let units: Vec<u16> = bytes[2..].as_chunks::<2>().0.iter().map(|b| unit(*b)).collect();
+        String::from_utf16(&units).ok()
+    };
+    if bytes.starts_with(&[0xFF, 0xFE]) {
+        return utf16(u16::from_le_bytes);
+    }
+    if bytes.starts_with(&[0xFE, 0xFF]) {
+        return utf16(u16::from_be_bytes);
+    }
+    if bytes.contains(&0) {
+        return None;
+    }
+    Some(match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(err) => err.into_bytes().into_iter().map(char::from).collect(),
+    })
+}
+
+/// Reads a source file of at most `max_bytes` with [`decode_source`].
+pub fn read_source(path: &Path, max_bytes: u64) -> Option<String> {
+    let meta = fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > max_bytes {
+        return None;
+    }
+    decode_source(fs::read(path).ok()?)
+}
+
 /// Atomically writes `bytes` to `path` via a unique temp file and rename.
 pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent =

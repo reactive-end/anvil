@@ -148,6 +148,9 @@ pub enum TasksSubcmd {
         /// Optional short custom ID (e.g. `F039`); defaults to `T-001`, `T-002`, ...
         #[arg(long)]
         id: Option<String>,
+        /// Command that checks the task (`cargo test -p x`), run by `anvil tasks verify <ID>`.
+        #[arg(long)]
+        verify: Option<String>,
         #[arg(long)]
         author: Option<String>,
     },

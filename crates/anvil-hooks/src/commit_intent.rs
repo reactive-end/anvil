@@ -16,9 +16,9 @@ use anvil_core::git::repo_root;
 use anvil_core::isolation::resolve;
 
 use crate::payload::{extract_command_field, strip_tool_namespace, working_dir};
-use crate::roles::writes::with_directories;
-use crate::shell::destructive::split_git_subcommand;
+use crate::shell::dirs::with_directories;
 use crate::shell::expand::{Invocation, expand_for_tool};
+use crate::shell::git::split_git_subcommand;
 
 /// Subcommands after which the index is no longer the one read here.
 const REWRITE_INDEX: &[&str] = &[

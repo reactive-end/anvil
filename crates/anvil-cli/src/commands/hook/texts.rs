@@ -40,6 +40,42 @@ pub fn gate_failed(lang: Lang, subrepo: Option<&str>, errors: &[String]) -> Stri
     }
 }
 
+/// The turn ends with findings the agent did not fix in the holds it had.
+pub fn gate_gave_up(lang: Lang, subrepo: Option<&str>, errors: &[String]) -> String {
+    let count = errors.len();
+    let list = errors.join("; ");
+    let place = subrepo.map(|sub| format!(" (`{sub}`)")).unwrap_or_default();
+    match lang {
+        Lang::En => format!(
+            "The turn ended with {count} Tier 0 error(s) unresolved{place} after several attempts; a person should look: {list}"
+        ),
+        Lang::Es => format!(
+            "El turno terminó con {count} error(es) Tier 0 sin resolver{place} tras varios intentos; conviene que lo revise una persona: {list}"
+        ),
+    }
+}
+
+/// Git failed, so nothing is known about this turn's changes.
+pub fn gates_did_not_run(lang: Lang, error: &str) -> String {
+    match lang {
+        Lang::En => format!(
+            "Git could not list this turn's changes, so the Stop checks did not run ({error}). Run `anvil check` once it works."
+        ),
+        Lang::Es => format!(
+            "Git no pudo listar los cambios de este turno, así que las comprobaciones de Stop no corrieron ({error}). Ejecuta `anvil check` cuando funcione."
+        ),
+    }
+}
+
+/// Promoted rules that cannot be read or compiled.
+pub fn broken_rules(lang: Lang, broken: &[String]) -> String {
+    let list = broken.join("; ");
+    match lang {
+        Lang::En => format!("{} ratchet rule(s) are not enforced: {list}", broken.len()),
+        Lang::Es => format!("{} regla(s) de ratchet no se están aplicando: {list}", broken.len()),
+    }
+}
+
 /// The active task was never closed or checkpointed.
 pub fn task_in_progress(lang: Lang, id: &str) -> String {
     match lang {

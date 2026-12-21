@@ -162,3 +162,29 @@ fn overengineering_check_accepts_a_new_abstraction_with_one_consumer() {
         orphan.findings
     );
 }
+
+#[test]
+fn rust_unit_tests_and_changed_tests_are_related_tests() {
+    let dir = TempDir::new().expect("tempdir");
+    let root = dir.path();
+    write_repo_file(root, "Cargo.toml", "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n");
+    write_repo_file(root, "src/lib.rs", "pub mod calc;\npub mod shape;\n");
+    write_repo_file(
+        root,
+        "src/calc.rs",
+        "pub fn add(a: i32) -> i32 {\n    a\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn adds() {}\n}\n",
+    );
+    write_repo_file(root, "src/shape.rs", "pub fn area() {}\n\n#[cfg(test)]\nmod tests;\n");
+    write_repo_file(
+        root,
+        "src/shape/tests.rs",
+        "use super::*;\n\n#[test]\nfn areas() {\n    area();\n}\n",
+    );
+    let engine = CodeGraphEngine::build(root, AnvilConfig::default()).expect("build graph");
+    let related = |file: &str| engine.blast_radius(&[file.to_owned()], 2).related_tests;
+
+    assert_eq!(related("src/calc.rs"), ["src/calc.rs"]);
+    assert_eq!(related("src/shape.rs"), ["src/shape/tests.rs"]);
+    assert_eq!(related("src/shape/tests.rs"), ["src/shape/tests.rs"], "a changed test runs");
+    assert!(related("src/lib.rs").is_empty());
+}

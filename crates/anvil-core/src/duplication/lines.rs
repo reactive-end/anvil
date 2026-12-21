@@ -1,6 +1,6 @@
 //! Line normalization, triviality, and path eligibility for the duplication check.
 
-use crate::test_tampering::is_test_file;
+use crate::test_files::is_test_file;
 
 const CODE_EXTENSIONS: [&str; 14] =
     ["rs", "ts", "tsx", "js", "jsx", "mjs", "php", "py", "kt", "java", "dart", "gd", "go", "cs"];

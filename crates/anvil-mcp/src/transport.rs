@@ -24,6 +24,8 @@ enum BoundedLine {
     Eof,
     Line(String),
     Oversize,
+    /// Bytes that are not UTF-8: one bad frame is answered with an error, and the server goes on.
+    Invalid(Vec<u8>),
 }
 
 /// Incoming JSON-RPC 2.0 request or notification.
@@ -111,6 +113,7 @@ where
         match read_bounded_line(&mut reader, max_bytes)? {
             BoundedLine::Eof => break,
             BoundedLine::Oversize => write_response(&mut writer, &oversize_error_response())?,
+            BoundedLine::Invalid(raw) => write_response(&mut writer, &invalid_utf8_response(&raw))?,
             BoundedLine::Line(line) => {
                 let trimmed = line.trim();
                 if trimmed.is_empty() {
@@ -162,8 +165,7 @@ fn read_bounded_line<R: BufRead>(reader: &mut R, max_bytes: usize) -> Result<Bou
             if oversized {
                 return Ok(BoundedLine::Oversize);
             }
-            let line = String::from_utf8(raw).context("invalid UTF-8 in JSON-RPC frame")?;
-            return Ok(BoundedLine::Line(line));
+            return Ok(decode_line(raw));
         }
         let len = buf.len();
         if raw.len().saturating_add(len) > max_bytes {
@@ -180,8 +182,14 @@ fn finish_eof_line(raw: Vec<u8>) -> Result<BoundedLine> {
     if raw.is_empty() {
         return Ok(BoundedLine::Eof);
     }
-    let line = String::from_utf8(raw).context("invalid UTF-8 in JSON-RPC frame")?;
-    Ok(BoundedLine::Line(line))
+    Ok(decode_line(raw))
+}
+
+fn decode_line(raw: Vec<u8>) -> BoundedLine {
+    match String::from_utf8(raw) {
+        Ok(line) => BoundedLine::Line(line),
+        Err(err) => BoundedLine::Invalid(err.into_bytes()),
+    }
 }
 
 fn drain_until_newline<R: BufRead>(reader: &mut R) -> Result<()> {
@@ -213,7 +221,7 @@ fn consume_header_terminator<R: BufRead>(reader: &mut R, max_bytes: usize) -> Re
         match read_bounded_line(reader, max_bytes)? {
             BoundedLine::Eof => return Ok(false),
             BoundedLine::Line(hdr) if hdr.trim().is_empty() => return Ok(true),
-            BoundedLine::Line(_) | BoundedLine::Oversize => continue,
+            BoundedLine::Line(_) | BoundedLine::Oversize | BoundedLine::Invalid(_) => continue,
         }
     }
 }
@@ -271,13 +279,19 @@ where
     let mut body = vec![0u8; len];
     reader.read_exact(&mut body).context("failed to read Content-Length body")?;
     let Ok(text) = std::str::from_utf8(&body) else {
-        return Ok(Some(JsonRpcResponse::err(
-            Value::Null,
-            PARSE_ERROR,
-            "invalid UTF-8 in JSON-RPC frame",
-        )));
+        return Ok(Some(invalid_utf8_response(&body)));
     };
     Ok(process_line(text.trim(), handler))
+}
+
+/// The error for a frame that is not UTF-8, addressed to the request when its `id` can still be
+/// read, so a client waiting for the answer does not hang.
+fn invalid_utf8_response(raw: &[u8]) -> JsonRpcResponse {
+    let id = serde_json::from_str::<Value>(String::from_utf8_lossy(raw).trim())
+        .ok()
+        .and_then(|frame| frame.get("id").cloned())
+        .unwrap_or(Value::Null);
+    JsonRpcResponse::err(id, PARSE_ERROR, "invalid UTF-8 in JSON-RPC frame")
 }
 
 fn oversize_error_response() -> JsonRpcResponse {
@@ -383,6 +397,24 @@ mod tests {
         assert_eq!(lines[0].result, Some(json!({ "method": "ping" })));
         assert_eq!(lines[1].id, json!(2));
         assert_eq!(lines[1].result, Some(json!({ "method": "tools/list" })));
+    }
+
+    #[test]
+    fn an_invalid_utf8_frame_is_answered_and_the_server_goes_on() {
+        let mut input =
+            b"{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"caf\xe9\"}\n\xff\xfe\n".to_vec();
+        input.extend_from_slice(b"{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"ping\"}\n\xff");
+        let mut out = Vec::new();
+        serve_reader_writer(Cursor::new(input), &mut out, echo_handler).unwrap();
+        let answers: Vec<JsonRpcResponse> = String::from_utf8(out)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        let ids: Vec<Value> = answers.iter().map(|a| a.id.clone()).collect();
+        assert_eq!(ids, [json!(7), Value::Null, json!(8), Value::Null]);
+        assert_eq!(answers[0].error.as_ref().map(|e| e.code), Some(PARSE_ERROR));
+        assert_eq!(answers[2].result, Some(json!({ "method": "ping" })));
     }
 
     #[test]

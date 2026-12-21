@@ -12,7 +12,8 @@ use anvil_core::config::security_guard::{
 use anvil_core::safe_mode;
 
 use super::payload::{extract_rel_file, is_mutating_file_tool, strip_tool_namespace};
-use super::shell::{Risk, destructive, expand, secrets};
+use super::shell::dirs::{join, with_directories};
+use super::shell::{Risk, destructive, expand, git, secrets};
 use inputs::{GuardText, TextKind};
 
 /// What the guard decided about one tool call, and why.
@@ -21,13 +22,15 @@ pub struct Verdict {
     pub decision: GuardDecision,
     /// Category of the risk that drove the decision; absent for patterns and fixed rules.
     pub category: Option<GuardCategory>,
+    /// What it destroys cannot be brought back; see [`Risk::catastrophic`].
+    pub catastrophic: bool,
     /// Message shown to the user (empty when nothing was found).
     pub reason: String,
 }
 
 impl Verdict {
     fn new(decision: GuardDecision, category: Option<GuardCategory>, reason: String) -> Self {
-        Self { decision, category, reason }
+        Self { decision, category, catastrophic: false, reason }
     }
 
     fn allow() -> Self {
@@ -51,14 +54,14 @@ pub fn check_security_guard(
 }
 
 /// The hook outcome of `verdict`. With safe mode off Anvil never asks: a risk category that would
-/// ask lets the call through, and everything else that would ask (reading secrets, code nobody can
-/// inspect, ask patterns, the guard's self-protection) is refused so the agent goes on without it.
+/// ask lets the call through, and everything else that would ask (what nothing can bring back,
+/// reading secrets, code nobody can inspect, ask patterns, the guard's self-protection) is refused
+/// so the agent goes on without it.
 pub fn outcome_for(verdict: Verdict, safe: bool) -> Option<HookOutcome> {
     match (verdict.decision, verdict.category) {
         (GuardDecision::Allow, _) => None,
         (GuardDecision::Ask, category) if !safe => {
-            let runs = category
-                .is_some_and(|c| !matches!(c, GuardCategory::Secrets | GuardCategory::Opaque));
+            let runs = category.is_some_and(|c| !refused_unasked(c, verdict.catastrophic));
             (!runs).then(|| {
                 HookOutcome::deny(format!(
                     "{} Safe mode is off, so Anvil refuses this instead of asking: go on without it, or leave it for the user.",
@@ -85,7 +88,8 @@ pub fn evaluate(root: &Path, config: &SecurityGuardConfig, input: &NormalizedHoo
             ),
         );
     }
-    if let Some(what) = inputs::protects_config(root, input, &texts) {
+    let session = session_dir(root, input);
+    if let Some(what) = protected::describe(root, &session, input, &texts) {
         return Verdict::new(
             GuardDecision::Ask,
             None,
@@ -107,7 +111,7 @@ pub fn evaluate(root: &Path, config: &SecurityGuardConfig, input: &NormalizedHoo
         );
         return Verdict::new(GuardDecision::Ask, None, reason);
     }
-    strictest(config, find_risks(root, input, &texts))
+    strictest(config, find_risks(root, &session, input, &texts))
         .map_or_else(Verdict::allow, |found| verdict_for(config, &found))
 }
 
@@ -117,7 +121,8 @@ pub fn tool_input_for(tool_name: &str, text: &str) -> serde_json::Value {
     if inputs::is_mcp_tool(Some(tool_name)) {
         return serde_json::json!({ "cli_command": text, "sql": text });
     }
-    let is_file_tool = is_file_read_tool(Some(tool_name)) || is_mutating_file_tool(Some(tool_name));
+    let is_file_tool =
+        secret_files::is_file_read_tool(Some(tool_name)) || is_mutating_file_tool(Some(tool_name));
     if is_file_tool {
         return serde_json::json!({ "file_path": text });
     }
@@ -126,7 +131,7 @@ pub fn tool_input_for(tool_name: &str, text: &str) -> serde_json::Value {
 
 /// Returns `true` when any git invocation reachable from `cmd` disables repository hooks.
 pub fn bypasses_git_hooks(cmd: &str) -> bool {
-    expand::expand(cmd).invocations.iter().any(destructive::bypasses_git_hooks)
+    expand::expand(cmd).invocations.iter().any(git::bypasses_git_hooks)
 }
 
 fn generated_file_block(root: &Path, input: &NormalizedHookInput) -> Option<Verdict> {
@@ -145,11 +150,16 @@ fn generated_file_block(root: &Path, input: &NormalizedHookInput) -> Option<Verd
     })
 }
 
-fn find_risks(root: &Path, input: &NormalizedHookInput, texts: &[GuardText<'_>]) -> Vec<Found> {
+fn find_risks(
+    root: &Path,
+    session: &str,
+    input: &NormalizedHookInput,
+    texts: &[GuardText<'_>],
+) -> Vec<Found> {
     let mut found = Vec::new();
     for text in texts {
         let risks = match text.kind {
-            TextKind::Shell => describe_shell(root, text.text, shell_of(input)),
+            TextKind::Shell => describe_shell(root, session, text.text, shell_of(input)),
             TextKind::Query => destructive::describe_query(
                 text.text,
                 destructive::sql::is_database_tool(input.tool_name.as_deref()),
@@ -160,7 +170,7 @@ fn find_risks(root: &Path, input: &NormalizedHookInput, texts: &[GuardText<'_>])
         let subject = snippet(text.text);
         found.extend(risks.into_iter().map(|risk| Found { risk, subject: subject.clone() }));
     }
-    found.extend(secret_file_risk(root, input));
+    found.extend(secret_files::describe(root, input));
     found
 }
 
@@ -183,71 +193,59 @@ fn shell_of(input: &NormalizedHookInput) -> ShellKind {
     }
 }
 
-fn describe_shell(root: &Path, cmd: &str, shell: ShellKind) -> Vec<Risk> {
+/// The folder the session's shell is in: relative to `root` (empty for `root` itself) or absolute.
+fn session_dir(root: &Path, input: &NormalizedHookInput) -> String {
+    let Some(cwd) = input.cwd.as_deref().map(Path::new) else {
+        return String::new();
+    };
+    cwd.strip_prefix(root).unwrap_or(cwd).to_string_lossy().replace('\\', "/")
+}
+
+fn describe_shell(root: &Path, session: &str, cmd: &str, shell: ShellKind) -> Vec<Risk> {
     let expansion = match shell {
         ShellKind::Posix => expand::expand_posix(cmd),
         ShellKind::PowerShell => expand::expand_powershell(cmd),
         ShellKind::Unknown => expand::expand(cmd),
     };
     let secret = |desc| Risk::new(GuardCategory::Secrets, desc);
-    let mut risks: Vec<Risk> = expansion
-        .invocations
-        .iter()
-        .filter_map(|inv| {
-            destructive::describe(root, inv).or_else(|| secrets::describe(inv).map(secret))
-        })
-        .collect();
-    risks.extend(expansion.inline_code.iter().filter_map(|code| {
-        destructive::describe_code(root, code).or_else(|| secrets::describe_code(code).map(secret))
-    }));
+    let mut risks = Vec::new();
+    let mut before: Option<&expand::Invocation> = None;
+    for (inv, dir) in with_directories(&expansion.invocations) {
+        // A directory only the shell knows is read as the session's.
+        let dir = dir.and_then(|dir| join(Some(session), &dir)).filter(|dir| dir != ".");
+        let dir = dir.as_deref().unwrap_or(session);
+        let risk = destructive::describe(root, dir, inv)
+            .or_else(|| destructive::describe_method(root, dir, before?, inv))
+            .or_else(|| secrets::describe(inv).map(secret));
+        risks.extend(risk);
+        before = Some(inv);
+    }
+    let code_reads = expansion.inline_code.iter().filter_map(|code| secrets::describe_code(code));
+    risks.extend(code_reads.map(secret));
     risks.extend(expansion.opaque.map(|desc| Risk::new(GuardCategory::Opaque, desc)));
     risks
 }
 
-fn secret_file_risk(root: &Path, input: &NormalizedHookInput) -> Option<Found> {
-    if let Some(found) = anvil_tool_secret_risk(input) {
-        return Some(found);
-    }
-    let touches_file = is_file_read_tool(input.tool_name.as_deref())
-        || is_mutating_file_tool(input.tool_name.as_deref());
-    let rel = touches_file.then(|| extract_rel_file(root, input.tool_input.as_ref()))??;
-    secrets::is_secret_file(&rel).then(|| Found {
-        risk: Risk::new(GuardCategory::Secrets, "accessing a secret/credential file"),
-        subject: rel,
-    })
-}
-
-/// Anvil's own MCP tools read files too (`grep` with explicit `paths`, `code_exec` scripts that call
-/// it), so a secret file named anywhere in their input is treated like a `Read` of it.
-fn anvil_tool_secret_risk(input: &NormalizedHookInput) -> Option<Found> {
-    let tool = input.tool_name.as_deref()?;
-    if !tool.starts_with("mcp__anvil__") {
-        return None;
-    }
-    let mut strings = Vec::new();
-    inputs::collect_strings(input.tool_input.as_ref()?, 0, &mut strings);
-    let named = strings.iter().find_map(|text| {
-        std::iter::once((*text).to_owned())
-            .chain(expand::string_literals(text))
-            .find(|candidate| secrets::is_secret_file(candidate))
-    })?;
-    Some(Found {
-        risk: Risk::new(GuardCategory::Secrets, "accessing a secret/credential file"),
-        subject: named,
-    })
-}
-
-/// The risk whose configured decision is the most restrictive; the first one wins ties.
+/// The risk whose configured decision is the most restrictive. Among equals, one that is refused
+/// while safe mode is off comes first, then the first found.
 fn strictest(config: &SecurityGuardConfig, found: Vec<Found>) -> Option<Found> {
-    let rank = |f: &Found| match config.decision(f.risk.category) {
-        GuardDecision::Deny => 2,
-        GuardDecision::Ask => 1,
-        GuardDecision::Allow => 0,
+    let rank = |f: &Found| {
+        let decision = match config.decision(f.risk.category) {
+            GuardDecision::Deny => 2,
+            GuardDecision::Ask => 1,
+            GuardDecision::Allow => 0,
+        };
+        (decision, refused_unasked(f.risk.category, f.risk.catastrophic))
     };
     found.into_iter().fold(None, |best, next| match best {
         Some(current) if rank(&current) >= rank(&next) => Some(current),
         _ => Some(next),
     })
+}
+
+/// Whether a risk is refused, not run, while safe mode is off and nobody is asked.
+fn refused_unasked(category: GuardCategory, catastrophic: bool) -> bool {
+    catastrophic || matches!(category, GuardCategory::Secrets | GuardCategory::Opaque)
 }
 
 fn verdict_for(config: &SecurityGuardConfig, found: &Found) -> Verdict {
@@ -264,7 +262,8 @@ fn verdict_for(config: &SecurityGuardConfig, found: &Found) -> Verdict {
             "Security Guard blocked {desc} (`{subject}`). Run it yourself, or relax it with `anvil guard set {name} ask`."
         ),
     };
-    Verdict::new(decision, Some(category), reason)
+    let verdict = Verdict::new(decision, Some(category), reason);
+    Verdict { catastrophic: found.risk.catastrophic, ..verdict }
 }
 
 /// Shortens `text` for messages: one line, at most 100 characters, no backticks.
@@ -276,12 +275,6 @@ fn snippet(text: &str) -> String {
     }
 }
 
-fn is_file_read_tool(tool_name: Option<&str>) -> bool {
-    strip_tool_namespace(tool_name).is_some_and(|bare| {
-        matches!(bare, "read_file" | "Read" | "view_file" | "Grep" | "grep_search")
-    })
-}
-
 fn is_godot_generated_file(rel: &str) -> bool {
     let lower = rel.replace('\\', "/").to_ascii_lowercase();
     lower.starts_with(".godot/") || lower.contains("/.godot/") || lower.ends_with(".import")
@@ -289,6 +282,8 @@ fn is_godot_generated_file(rel: &str) -> bool {
 
 pub mod inputs;
 pub mod probes;
+mod protected;
+mod secret_files;
 
 #[cfg(test)]
 mod bypass_tests;
