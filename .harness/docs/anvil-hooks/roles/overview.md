@@ -4,8 +4,8 @@ title: roles
 description: "Role enforcement in orchestrator mode: the orchestrator inspects and judges, executors write only inside the scope of their brief."
 status: draft
 generated:
-  by: anvil/0.14.4
-  at: "2026-12-18T13:51:23.282Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:18:00.212Z"
 sources:
   - id: roles
     resource: "../../../../crates/anvil-hooks/src/roles/"
@@ -14,12 +14,12 @@ sources:
   - id: roles.rs
     resource: "../../../../crates/anvil-hooks/src/roles.rs"
     title: crates/anvil-hooks/src/roles.rs
-    last_modified: "2026-12-12T13:46:43-04:00"
+    last_modified: "2026-12-18T09:53:30-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/roles/**
   - crates/anvil-hooks/src/roles.rs
-x-anvil-synced-commit: 81797b0768fb
-x-anvil-synced-digest: 4778ed7bcde091a8
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: c6cd9f11c2130159
 ---
 
 # Purpose
@@ -29,7 +29,7 @@ Orchestrator mode only works if the roles hold; this module decides, for each to
 # Responsibilities
 
 - `roles.rs`: the decision per role and tool.
-- `writes`: the paths a shell command visibly writes, resolved against the directories it `cd`s into; `with_directories` pairs each invocation with that directory, which the commit intent check also uses.
+- The paths a command writes come from [shell](../shell/overview.md) (`writes::written_paths`, resolved through `dirs`).
 - Orchestrator mode is read from the session's project (`payload::session_root`: the folder the host opened, else `cwd`) or the repository the call was routed to, so a `cd` into one repository of an umbrella folder does not turn the roles off.
 - `cmdlets`: the path operands of PowerShell cmdlets that write files.
 - `orchestrator_cmds`: the `git` and `gh` operations reserved to the orchestrator (staging, committing, publishing).
@@ -43,8 +43,8 @@ Orchestrator mode only works if the roles hold; this module decides, for each to
 - `function` `check_roles` - `crates/anvil-hooks/src/roles.rs:51`
 - `function` `mode_reminder` - `crates/anvil-hooks/src/roles.rs:64`
 - `function` `check_mode_off` - `crates/anvil-hooks/src/roles.rs:82`
-- `function` `agy_scope` - `crates/anvil-hooks/src/roles.rs:190`
-- `function` `check_agy_executor` - `crates/anvil-hooks/src/roles.rs:202`
+- `function` `agy_scope` - `crates/anvil-hooks/src/roles.rs:189`
+- `function` `check_agy_executor` - `crates/anvil-hooks/src/roles.rs:201`
 - `function` `powershell_writes` - `crates/anvil-hooks/src/roles/cmdlets.rs:42`
 - `function` `is_orchestrator_git` - `crates/anvil-hooks/src/roles/orchestrator_cmds.rs:34`
 - `function` `is_orchestrator_gh` - `crates/anvil-hooks/src/roles/orchestrator_cmds.rs:58`

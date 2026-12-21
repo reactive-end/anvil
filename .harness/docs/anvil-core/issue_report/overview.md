@@ -1,11 +1,11 @@
 ---
 type: Code Module
 title: issue_report
-description: "Auto-issue: defects of Anvil that agents report are sanitized, queued per user, and filed on GitHub with the signed-in gh account when the turn ends."
+description: "Auto-issue: defects of Anvil that agents report are sanitized, queued per user, and filed on GitHub with the signed-in gh account when the user sends them."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:47.413Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:42.293Z"
 sources:
   - id: issue_report.rs
     resource: "../../../../crates/anvil-core/src/issue_report.rs"
@@ -38,18 +38,19 @@ x-anvil-paths:
   - crates/anvil-cli/src/commands/issue.rs
   - crates/anvil-cli/src/commands/issue/**
   - crates/anvil-mcp/src/tools_issue.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 4f27fcd5a4d58a1c
 ---
 
 # Purpose
 
-Agents hit Anvil's own defects (a Vite app's root files flagged by root hygiene, a guard blocking a legitimate step) and could only tell the user, who had to file them by hand. Agents now report them with `issue_report` / `anvil issue report`; Anvil files them on its repository at the end of the turn, as the user's `gh` account, so the maintainer can judge whether each one is real and reproducible.
+Agents hit Anvil's own defects (a Vite app's root files flagged by root hygiene, a guard blocking a legitimate step) and could only tell the user, who had to file them by hand. Agents now report them with `issue_report` / `anvil issue report`; they wait in the user's queue until the user files them on Anvil's repository with `anvil issue send`, as their `gh` account (or, with `anvil issue mode auto`, at the end of the turn), so the maintainer can judge whether each one is real and reproducible.
 
 # Responsibilities
 
 - `anvil_core::issue_report`: `IssueDraft` to `QueuedIssue` (sanitize, validate, fingerprint), `IssueStore` (`~/.anvil/issues/pending|sent/<id>.json`), `report` (honours `issues.mode`), the issue title, body and repeat comment.
 - `anvil_core::issue_report::sanitize`: removes secrets (the memory redactor, passed in), the repository and home paths (as given, resolved, and without macOS's `/private` prefix), other absolute paths (keeps the file name), the project and parent folder names (unless generic), e-mail addresses; caps every field.
-- `anvil_core::config::issues`: `IssuesConfig` (`mode` auto|confirm|off, `max_per_day` 5, `repo` reactive-end/anvil) in `~/.anvil/config.json`.
+- `anvil_core::config::issues`: `IssuesConfig` (`mode` confirm (default: the repository is public) | auto | off, `max_per_day` 5, `repo` reactive-end/anvil) in `~/.anvil/config.json`.
 - `anvil-cli` `commands/issue`: `anvil issue report|list|send|mode`, `after_turn()` for the `Stop` hook (starts `anvil issue send --background` detached in `auto` mode), `session_notice()` for `SessionStart`; `issue/gh.rs` files through the GitHub CLI.
 - `anvil-mcp` `tools_issue`: the `issue_report` tool.
 - Not responsible for deciding what is a defect: the agent does, following the managed instructions.

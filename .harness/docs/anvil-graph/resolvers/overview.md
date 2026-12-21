@@ -4,22 +4,22 @@ title: resolvers
 description: "Turns the raw edges the extractors emit (imports, calls, inheritance, routes) into graph node ids, with one resolution strategy per language."
 status: draft
 generated:
-  by: anvil/0.14.5
-  at: "2026-12-19T15:19:57.815Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:46.368Z"
 sources:
   - id: resolvers
     resource: "../../../../crates/anvil-graph/src/resolvers/"
     title: crates/anvil-graph/src/resolvers/**
-    last_modified: "2026-11-30T12:46:47-04:00"
+    last_modified: "2026-12-19T11:24:13-04:00"
   - id: resolvers.rs
     resource: "../../../../crates/anvil-graph/src/resolvers.rs"
     title: crates/anvil-graph/src/resolvers.rs
-    last_modified: "2026-11-30T12:23:19-04:00"
+    last_modified: "2026-12-19T11:24:13-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/resolvers/**
   - crates/anvil-graph/src/resolvers.rs
-x-anvil-synced-commit: a805ae4f0817
-x-anvil-synced-digest: 4bd94b7c6a8372fa
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 1517bdc1d6bf7bba
 ---
 
 # Purpose
@@ -60,7 +60,13 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
   A bare call resolves to a member of the caller's file, then a top-level symbol of an imported
   or same-package file, never to another class's method of that name. Gradle subprojects are loaded from both the repository root and depth-1 child directories (umbrella repositories). Missing symbols in a package only fall back to `{sym}.kt` or parent type resolution, never to an arbitrary first file. Dotted calls match `Owner.member` for uppercase owners and imported/local top-level functions only for lowercase receivers.
 - Rust: bare `use super::*` and `use crate::*` resolve to the parent module file and the crate
-  root; the extractor already rewrote the `super`s an inline `mod` consumes.
+  root; the extractor already rewrote the `super`s an inline `mod` consumes. A path that starts
+  with neither `crate`, `super`, `self` nor a workspace crate is relative to the file's own
+  module, so `pub use audit::run` and `mod audit; audit::run()` reach `audit.rs`. A call looks in
+  the caller's file, in the files its imports name, in what those files re-export with `pub use`
+  (`reexports.rs`), and, through `use super::*`, in what the parent module imports
+  (`rust_symbols.rs`, `reachable`). A crate named on its own (`shop_core::total()`) is its
+  `lib.rs`, with that file's re-exports.
 
 # Public interface
 
@@ -76,17 +82,17 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - `module` `php` - `crates/anvil-graph/src/resolvers.rs:12`
 - `module` `python` - `crates/anvil-graph/src/resolvers.rs:13`
 - `module` `python_modules` - `crates/anvil-graph/src/resolvers.rs:14`
-- `module` `rust` - `crates/anvil-graph/src/resolvers.rs:15`
-- `module` `rust_cargo` - `crates/anvil-graph/src/resolvers.rs:16`
-- `module` `tsconfig` - `crates/anvil-graph/src/resolvers.rs:17`
-- `class` `ResolutionContext` - `crates/anvil-graph/src/resolvers.rs:30`
-- `method` `load` - `crates/anvil-graph/src/resolvers.rs:48`
-- `method` `index_reexports` - `crates/anvil-graph/src/resolvers.rs:68`
-- `class` `ResolvedEdge` - `crates/anvil-graph/src/resolvers.rs:139`
-- `class` `EdgeTarget` - `crates/anvil-graph/src/resolvers.rs:147`
-- `function` `resolve_file_edges` - `crates/anvil-graph/src/resolvers.rs:153`
-- `function` `resolve_single_edge` - `crates/anvil-graph/src/resolvers.rs:306`
-- `function` `pick_preferred_symbol` - `crates/anvil-graph/src/resolvers.rs:343`
+- `module` `rust` - `crates/anvil-graph/src/resolvers.rs:16`
+- `module` `rust_cargo` - `crates/anvil-graph/src/resolvers.rs:17`
+- `module` `tsconfig` - `crates/anvil-graph/src/resolvers.rs:19`
+- `class` `ResolutionContext` - `crates/anvil-graph/src/resolvers.rs:33`
+- `method` `load` - `crates/anvil-graph/src/resolvers.rs:54`
+- `class` `ResolvedEdge` - `crates/anvil-graph/src/resolvers.rs:79`
+- `class` `EdgeTarget` - `crates/anvil-graph/src/resolvers.rs:87`
+- `function` `resolve_file_edges` - `crates/anvil-graph/src/resolvers.rs:93`
+- `function` `resolve_single_edge` - `crates/anvil-graph/src/resolvers.rs:253`
+- `function` `pick_preferred_symbol` - `crates/anvil-graph/src/resolvers.rs:290`
+- `function` `pick_symbol_with_suffix` - `crates/anvil-graph/src/resolvers.rs:323`
 - `function` `resolve_angular_edge` - `crates/anvil-graph/src/resolvers/angular.rs:9`
 - `function` `resolve_css_import` - `crates/anvil-graph/src/resolvers/css.rs:9`
 - `function` `load_dart_packages` - `crates/anvil-graph/src/resolvers/dart.rs:13`
@@ -106,7 +112,7 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - `function` `load_gradle_subprojects` - `crates/anvil-graph/src/resolvers/kotlin.rs:14`
 - `function` `extract_kotlin_package` - `crates/anvil-graph/src/resolvers/kotlin.rs:54`
 - `function` `resolve_kotlin_edge` - `crates/anvil-graph/src/resolvers/kotlin.rs:68`
-- `function` `wildcard_import_files` - `crates/anvil-graph/src/resolvers/kotlin.rs:191`
+- `function` `wildcard_import_files` - `crates/anvil-graph/src/resolvers/kotlin.rs:173`
 - `function` `resolve_nestjs_edge` - `crates/anvil-graph/src/resolvers/nestjs.rs:9`
 - `function` `normalize_join_rel` - `crates/anvil-graph/src/resolvers/path.rs:4`
 - `function` `join_normalized` - `crates/anvil-graph/src/resolvers/path.rs:15`
@@ -119,13 +125,13 @@ Cargo crates, Composer PSR-4, Godot project). It does not parse source files; th
 - `class` `PythonModules` - `crates/anvil-graph/src/resolvers/python_modules.rs:14`
 - `method` `from_graph` - `crates/anvil-graph/src/resolvers/python_modules.rs:20`
 - `method` `resolve` - `crates/anvil-graph/src/resolvers/python_modules.rs:38`
+- `method` `index_reexports` - `crates/anvil-graph/src/resolvers/reexports.rs:25`
+- `function` `add_reexported_files` - `crates/anvil-graph/src/resolvers/reexports.rs:75`
 - `function` `resolve_rust_edge` - `crates/anvil-graph/src/resolvers/rust.rs:12`
+- `function` `resolve_rust_path` - `crates/anvil-graph/src/resolvers/rust.rs:33`
 - `function` `load_rust_crates` - `crates/anvil-graph/src/resolvers/rust_cargo.rs:9`
 - `function` `parse_package_name` - `crates/anvil-graph/src/resolvers/rust_cargo.rs:51`
-- `class` `TsConfigRules` - `crates/anvil-graph/src/resolvers/tsconfig.rs:44`
-- `class` `TsConfigScopes` - `crates/anvil-graph/src/resolvers/tsconfig.rs:58`
-- `method` `load` - `crates/anvil-graph/src/resolvers/tsconfig.rs:66`
-- ... and 4 more exported symbols
+- ... and 11 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

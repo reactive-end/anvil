@@ -4,8 +4,8 @@ title: analytics
 description: "Graph analytics for `anvil graph`: community detection, god nodes, import cycles, a Markdown report, and a self-contained HTML visualization."
 status: draft
 generated:
-  by: anvil/0.14.5
-  at: "2026-12-19T15:09:24.677Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:44.460Z"
 sources:
   - id: analytics
     resource: "../../../../crates/anvil-graph/src/analytics/"
@@ -14,12 +14,12 @@ sources:
   - id: analytics.rs
     resource: "../../../../crates/anvil-graph/src/analytics.rs"
     title: crates/anvil-graph/src/analytics.rs
-    last_modified: "2026-11-26T09:03:34-04:00"
+    last_modified: "2026-12-19T11:24:13-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/analytics/**
   - crates/anvil-graph/src/analytics.rs
-x-anvil-synced-commit: a805ae4f0817
-x-anvil-synced-digest: 1abfd33beb24f4a4
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 4088984b57877a26
 ---
 
 # Purpose
@@ -35,11 +35,11 @@ The graph answers queries, but a codebase also needs an overview: where the hubs
 # Public interface
 
 <!-- anvil:outline:start -->
-- `class` `CommunitySummary` - `crates/anvil-graph/src/analytics.rs:18`
-- `class` `GodNode` - `crates/anvil-graph/src/analytics.rs:26`
-- `function` `detect_communities` - `crates/anvil-graph/src/analytics.rs:36`
-- `function` `find_god_nodes` - `crates/anvil-graph/src/analytics.rs:141`
-- `function` `generate_report` - `crates/anvil-graph/src/analytics.rs:182`
+- `class` `CommunitySummary` - `crates/anvil-graph/src/analytics.rs:19`
+- `class` `GodNode` - `crates/anvil-graph/src/analytics.rs:27`
+- `function` `detect_communities` - `crates/anvil-graph/src/analytics.rs:37`
+- `function` `find_god_nodes` - `crates/anvil-graph/src/analytics.rs:146`
+- `function` `generate_report` - `crates/anvil-graph/src/analytics.rs:192`
 - `function` `detect_cycles` - `crates/anvil-graph/src/analytics/cycles.rs:10`
 - `function` `export_html` - `crates/anvil-graph/src/analytics/export.rs:11`
 <!-- anvil:outline:end -->

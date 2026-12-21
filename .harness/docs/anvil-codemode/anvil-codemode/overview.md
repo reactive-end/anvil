@@ -4,8 +4,8 @@ title: anvil-codemode
 description: "Boa-based JavaScript sandbox for Code Mode: agent scripts call allowlisted tools under call, loop, recursion, time, memory, and output budgets, in a killable worker process."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:17.018Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T23:11:06.969Z"
 sources:
   - id: src
     resource: "../../../../crates/anvil-codemode/src/"
@@ -13,7 +13,8 @@ sources:
     last_modified: "2026-11-30T02:19:15-04:00"
 x-anvil-paths:
   - crates/anvil-codemode/src/**
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: f7183a3b3084e497
 ---
 
 # Purpose
@@ -41,8 +42,9 @@ runs on a thread of the caller's process (library tests, embedders).
 - `class` `CodeModeResult` - `crates/anvil-codemode/src/lib.rs:64`
 - `function` `execute_script` - `crates/anvil-codemode/src/lib.rs:112`
 - `function` `execute_in_process` - `crates/anvil-codemode/src/lib.rs:130`
-- `function` `cap_own_memory` - `crates/anvil-codemode/src/limits.rs:9`
-- `function` `cap_own_memory` - `crates/anvil-codemode/src/limits.rs:23`
+- `function` `died_of_memory` - `crates/anvil-codemode/src/limits.rs:15`
+- `function` `cap_own_memory` - `crates/anvil-codemode/src/limits.rs:25`
+- `function` `cap_own_memory` - `crates/anvil-codemode/src/limits.rs:39`
 - `constant` `WORKER_ARG` - `crates/anvil-codemode/src/worker.rs:25`
 - `function` `use_worker_process` - `crates/anvil-codemode/src/worker.rs:38`
 - `function` `worker_program` - `crates/anvil-codemode/src/worker.rs:43`
@@ -54,15 +56,18 @@ runs on a thread of the caller's process (library tests, embedders).
 
 - The host kills the worker at the script's deadline plus a short grace, so a single native call
   Boa cannot interrupt (a huge `Array.from`) stops there; in-process, only the caller returns.
-- On Unix the worker caps its address space at `max_memory_mb` (`RLIMIT_AS`, default 1024 MiB):
-  an allocation past it aborts the worker alone and the host reports "ran out of memory".
-  Windows has no cap (a Job Object needs `unsafe` FFI, which the workspace forbids), so there
-  the timeout is the bound; macOS does not enforce `RLIMIT_AS`.
+- The worker caps its own memory at `max_memory_mb` (default 1024 MiB), and one past the cap dies
+  alone with "ran out of memory". On Linux the cap is `RLIMIT_AS`, so the allocation itself fails.
+  Windows would need a Job Object (`unsafe` FFI, which the workspace forbids) and macOS does not
+  enforce `RLIMIT_AS`; there a watchdog thread reads the process's memory every 20 ms (commit charge
+  on Windows, resident memory on macOS) and ends the worker. A script can go a little past the cap
+  between two readings.
 - Tool calls always run in the host process, so allowlist and call limits hold in both modes.
 
 # Dependencies
 
-`boa_engine` for the VM; `rustix` (Unix) for the worker's `setrlimit`. The host binary must call
+`boa_engine` for the VM; `rustix` (Linux) for the worker's `setrlimit`, `sysinfo` elsewhere for
+its watchdog. The host binary must call
 `worker_main` when its first argument is `WORKER_ARG`.
 
 # Related

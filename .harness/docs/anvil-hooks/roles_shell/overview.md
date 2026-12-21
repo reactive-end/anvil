@@ -4,8 +4,8 @@ title: roles_shell
 description: "Shell policies of orchestrator mode: an allowlist of inspection commands for the orchestrator and a denylist of the commands executors may not run."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:06:01.764Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:46.836Z"
 sources:
   - id: roles_shell
     resource: "../../../../crates/anvil-hooks/src/roles_shell/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/roles_shell/**
   - crates/anvil-hooks/src/roles_shell.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 12b4a85d44f0fe35
 ---
 
 # Purpose
@@ -40,6 +41,7 @@ The orchestrator must be able to read and verify freely without writing; executo
 - `function` `why_not_executor` - `crates/anvil-hooks/src/roles_shell.rs:129`
 - `class` `AnvilArgs` - `crates/anvil-hooks/src/roles_shell.rs:220`
 - `function` `anvil_subcommand` - `crates/anvil-hooks/src/roles_shell.rs:229`
+- `function` `is_inspector` - `crates/anvil-hooks/src/roles_shell.rs:269`
 <!-- anvil:outline:end -->
 
 # Invariants

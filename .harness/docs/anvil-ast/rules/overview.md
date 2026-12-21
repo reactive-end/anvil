@@ -4,8 +4,8 @@ title: rules
 description: "Tier 0 AST rules run on each changed file: escape hatches, deferred-work markers, narrative comments, swallowed errors, debug leftovers, commented-out code, `any`, barrels, and root hygiene."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:15.514Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:37.380Z"
 sources:
   - id: rules
     resource: "../../../../crates/anvil-ast/src/rules/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-ast/src/rules/**
   - crates/anvil-ast/src/rules.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: c2ea5e102c95b645
 ---
 
 # Purpose

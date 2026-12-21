@@ -4,13 +4,13 @@ title: isolation
 description: "PreToolUse isolation guard: a tool call whose path leaves the repository asks the user, or is refused with safe mode off."
 status: draft
 generated:
-  by: anvil/0.14.4
-  at: "2026-12-18T13:51:10.372Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:21:36.605Z"
 sources:
   - id: isolation.rs
     resource: "../../../../crates/anvil-hooks/src/isolation.rs"
     title: crates/anvil-hooks/src/isolation.rs
-    last_modified: "2026-12-15T00:41:29-04:00"
+    last_modified: "2026-12-18T09:53:30-04:00"
   - id: isolation
     resource: "../../../../crates/anvil-hooks/src/isolation/"
     title: crates/anvil-hooks/src/isolation/**
@@ -18,8 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/isolation.rs
   - crates/anvil-hooks/src/isolation/**
-x-anvil-synced-commit: 81797b0768fb
-x-anvil-synced-digest: 427acb22e2fef6ad
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: da6ad3158049e826
 ---
 
 # Purpose
@@ -28,15 +28,15 @@ Asked to build a login, an agent may go looking in a sibling project for one to 
 
 # Responsibilities
 
-- Paths of Claude Code and Antigravity file tools (`Read`, `Edit`, `Grep`, `Glob`, `view_file`, `grep_search`, ...), of filesystem MCP servers, and the operands of shell programs that read, list, search, copy, change into, or run a path (`cat`, `ls`, `grep` without its pattern, `cd`, `cp`, `git -C`, `node`, ...), plus redirections.
-- Relative operands resolve from the hook's working directory when it is inside the repository.
+- Paths of Claude Code and Antigravity file tools (`Read`, `Edit`, `Grep`, `Glob`, `view_file`, `grep_search`, ...), of filesystem MCP servers, and what shell programs touch: the operands of those that read, list, search, change into, or run a path (`cat`, `ls`, `grep` without its pattern, `cd`, `node`, ...), every path a command writes (`shell::writes`: `rm`, `mkdir`, `tee`, `git clone`, `curl -o`, redirections), and the folder an option sends a program to (`git -C`, `npm --prefix`, `cargo --manifest-path`; `operands::working_folders`).
+- Relative operands resolve from the directory their command runs in (`shell::dirs`), starting at the hook's working directory when it is inside the boundary. After a `cd` only the shell can follow, only absolute paths are judged.
 - Outside the boundary ([isolation](../../anvil-core/isolation/overview.md)): `ask` with safe mode on; refused with safe mode off or `isolation.mode: deny`; `off` skips the check.
 - Not responsible for secrets or destructive commands: the [security guard](../security_guard/overview.md) runs first.
 
 # Public interface
 
 <!-- anvil:outline:start -->
-- `function` `check_isolation` - `crates/anvil-hooks/src/isolation.rs:137`
+- `function` `check_isolation` - `crates/anvil-hooks/src/isolation.rs:138`
 - `function` `takes_pattern` - `crates/anvil-hooks/src/isolation/operands.rs:43`
 - `function` `operands` - `crates/anvil-hooks/src/isolation/operands.rs:48`
 <!-- anvil:outline:end -->

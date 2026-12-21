@@ -4,13 +4,13 @@ title: shell
 description: "Shell command inspection shared by the hook guards: a quote-aware lexer, wrapper expansion, and the rules for destructive, cloud, infrastructure, container, SQL, and secret-file operations."
 status: draft
 generated:
-  by: anvil/0.14.1
-  at: "2026-12-15T03:31:51.249Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:22:26.862Z"
 sources:
   - id: shell
     resource: "../../../../crates/anvil-hooks/src/shell/"
     title: crates/anvil-hooks/src/shell/**
-    last_modified: "2026-12-14T10:23:04-04:00"
+    last_modified: "2026-12-15T00:41:29-04:00"
   - id: shell.rs
     resource: "../../../../crates/anvil-hooks/src/shell.rs"
     title: crates/anvil-hooks/src/shell.rs
@@ -18,8 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-hooks/src/shell/**
   - crates/anvil-hooks/src/shell.rs
-x-anvil-synced-commit: 0527e2e6a3fa
-x-anvil-synced-digest: 6305155c6a9b210c
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: f06c2eb991b72f03
 ---
 
 # Purpose
@@ -28,12 +28,14 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 
 # Responsibilities
 
-- `lex`: splits POSIX and PowerShell text into segments and nested scripts.
-- `expand`: flattens wrappers, nested shells, and substitutions into invocations.
-- `destructive`, `targets`, `worktree`: recursive deletions and whether they would destroy tracked or unsaved work.
-- `cloud`, `cloud/infra`, `containers`, `sql`: destructive AWS, Google Cloud, Azure, Terraform, Pulumi, Kubernetes, container, and SQL operations.
-- `secrets`: secret and credential files touched by file tools or commands.
-- `destructive` also treats inline code that deletes recursively at a home-directory expression (`homedir()`, `Path.home()`, `expanduser(`, `process.env.HOME`...) as dangerous, without needing a path literal.
+- `lex`: splits POSIX and PowerShell text into segments and nested scripts, and numbers the `( ... )` subshells around each segment.
+- `expand`: flattens wrappers, nested shells, substitutions and `ForEach-Object` blocks into invocations, each with its depth and the shells around it (`scope`). `expand/inline` reads what inline source starts, whether it is one line of text (`os.system("rm -rf ~")`) or a list of arguments (`subprocess.run(["rm", "-rf", "/"])`); `expand/download` finds code that arrives from the network and runs in the same line, piped, substituted, evaluated or saved first.
+- `dirs`: the directory each invocation runs in, followed through `cd`, `pushd`/`popd`, `cd -`, `~`, subshells and `eval`; a directory only the shell knows is `None`. `writes` (with `cmdlets`) lists the paths an invocation writes. Every guard that judges paths uses these two.
+- `git`: the subcommand past the global options, and the commands that discard work, lose history or skip hooks.
+- `destructive`: one entry point over `deletion` (recursive and bulk deletions, `find`, mirroring copies, permissions), `listing` (what a deletion fed by a pipe reaches), `disk`, `code` (inline interpreter source) and `sql`. `targets::Site` says how far a path goes from where the command runs: routine, the working tree, or outside; `worktree` counts the tracked or unsaved files under it.
+- `cloud`, `cloud/infra`, `cloud/containers`, `cloud/hosted`: destructive AWS, Google Cloud, Azure, Terraform, Pulumi, Kubernetes, container and hosted-service (GitHub, Vercel, Fly, Heroku, Supabase, npm...) operations.
+- `secrets`: files that hold credentials (`secrets/files`) and commands that print one (`secrets/printers`); a token captured in a variable or piped into the program that needs it is routine.
+- `Risk::catastrophic` marks what nothing can bring back (a disk, a home, the working tree, anything outside the repository). The guard refuses it even while safe mode is off.
 
 # Public interface
 
@@ -52,6 +54,9 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - `function` `describe` - `crates/anvil-hooks/src/shell/cloud.rs:95`
 - `function` `describe_docker` - `crates/anvil-hooks/src/shell/cloud/containers.rs:40`
 - `function` `describe_standalone_compose` - `crates/anvil-hooks/src/shell/cloud/containers.rs:68`
+- `function` `is_hosted` - `crates/anvil-hooks/src/shell/cloud/hosted.rs:79`
+- `function` `describe` - `crates/anvil-hooks/src/shell/cloud/hosted.rs:84`
+- `function` `describe_registry` - `crates/anvil-hooks/src/shell/cloud/hosted.rs:124`
 - `function` `describe_cdk` - `crates/anvil-hooks/src/shell/cloud/infra.rs:79`
 - `function` `describe_sam` - `crates/anvil-hooks/src/shell/cloud/infra.rs:83`
 - `function` `describe_serverless` - `crates/anvil-hooks/src/shell/cloud/infra.rs:87`
@@ -88,17 +93,14 @@ A command such as `bash -c "cd x && rm -rf y"` hides what it runs; the guards ne
 - `function` `is_search_command` - `crates/anvil-hooks/src/shell/expand.rs:106`
 - `function` `expand` - `crates/anvil-hooks/src/shell/expand.rs:123`
 - `function` `expand_posix` - `crates/anvil-hooks/src/shell/expand.rs:130`
-- `function` `expand_powershell` - `crates/anvil-hooks/src/shell/expand.rs:135`
-- `function` `string_literals` - `crates/anvil-hooks/src/shell/expand.rs:594`
-- `class` `Segment` - `crates/anvil-hooks/src/shell/lex.rs:5`
-- `class` `Script` - `crates/anvil-hooks/src/shell/lex.rs:21`
-- `function` `parse` - `crates/anvil-hooks/src/shell/lex.rs:27`
-- `function` `parse_posix` - `crates/anvil-hooks/src/shell/lex.rs:34`
-- `function` `is_secret_file` - `crates/anvil-hooks/src/shell/secrets.rs:83`
-- `function` `describe` - `crates/anvil-hooks/src/shell/secrets.rs:98`
-- `function` `describe_code` - `crates/anvil-hooks/src/shell/secrets.rs:105`
-- `function` `is_dangerous` - `crates/anvil-hooks/src/shell/targets.rs:36`
-- ... and 2 more exported symbols
+- `function` `expand_for_tool` - `crates/anvil-hooks/src/shell/expand.rs:135`
+- `function` `expand_powershell` - `crates/anvil-hooks/src/shell/expand.rs:144`
+- `function` `string_literals` - `crates/anvil-hooks/src/shell/expand.rs:603`
+- `function` `evaluates_download` - `crates/anvil-hooks/src/shell/expand/download.rs:20`
+- `function` `substitutes_download` - `crates/anvil-hooks/src/shell/expand/download.rs:34`
+- `function` `producer_downloads` - `crates/anvil-hooks/src/shell/expand/download.rs:44`
+- `function` `runs_download` - `crates/anvil-hooks/src/shell/expand/download.rs:53`
+- ... and 18 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

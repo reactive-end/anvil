@@ -4,8 +4,8 @@ title: duplication
 description: "Tier 0 check that rejects windows of added lines already present elsewhere in the repository, unless waived with `anvil-allow(duplication)`."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:18.554Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:40.855Z"
 sources:
   - id: duplication
     resource: "../../../../crates/anvil-core/src/duplication/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/duplication/**
   - crates/anvil-core/src/duplication.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: ef1788f87bddfc0a
 ---
 
 # Purpose
@@ -33,8 +34,8 @@ Copy-pasted code is a common agent shortcut; catching it at commit time keeps on
 # Public interface
 
 <!-- anvil:outline:start -->
-- `constant` `RULE` - `crates/anvil-core/src/duplication.rs:20`
-- `function` `check_added_duplication` - `crates/anvil-core/src/duplication.rs:43`
+- `constant` `RULE` - `crates/anvil-core/src/duplication.rs:19`
+- `function` `check_added_duplication` - `crates/anvil-core/src/duplication.rs:42`
 - `typealias` `NormLine` - `crates/anvil-core/src/duplication/lines.rs:57`
 - `function` `collapse` - `crates/anvil-core/src/duplication/lines.rs:69`
 - `function` `normalize` - `crates/anvil-core/src/duplication/lines.rs:74`

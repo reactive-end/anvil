@@ -4,17 +4,17 @@ title: payload
 description: "Reads hook payloads for the guards: which repository a call belongs to, which project the session belongs to, the command or file it names, and what kind of tool made it."
 status: draft
 generated:
-  by: anvil/0.14.4
-  at: "2026-12-18T13:52:47.475Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:18:00.777Z"
 sources:
   - id: payload.rs
     resource: "../../../../crates/anvil-hooks/src/payload.rs"
     title: crates/anvil-hooks/src/payload.rs
-    last_modified: "2026-12-15T10:30:06-04:00"
+    last_modified: "2026-12-18T09:53:30-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/payload.rs
-x-anvil-synced-commit: 81797b0768fb
-x-anvil-synced-digest: 83bf940b61f86abe
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: e03bcb9d17229e9a
 ---
 
 # Purpose

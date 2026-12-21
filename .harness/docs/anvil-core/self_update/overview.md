@@ -1,11 +1,11 @@
 ---
 type: Code Module
 title: self_update
-description: "anvil update: install the latest GitHub release in place of the running binary, by hand or once a day from SessionStart."
+description: "anvil update: install the latest GitHub release in place of the running binary, by hand, or unasked once a day when the user chose `auto`; SessionStart says when a newer one exists."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:47.879Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:43.911Z"
 sources:
   - id: self_update.rs
     resource: "../../../../crates/anvil-core/src/self_update.rs"
@@ -28,19 +28,20 @@ x-anvil-paths:
   - crates/anvil-core/src/config/self_update.rs
   - crates/anvil-cli/src/commands/update.rs
   - crates/anvil-cli/src/commands/update/**
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: cef8db42d97a313d
 ---
 
 # Purpose
 
-Anvil ships as GitHub releases (`reactive-end/anvil`). Without a self update every machine stayed on whatever version was installed by hand. `anvil update` installs the latest release in place of the running binary, and the `SessionStart` hook keeps it current automatically.
+Anvil ships as GitHub releases (`reactive-end/anvil`). Without a self update every machine stayed on whatever version was installed by hand. `anvil update` installs the latest release in place of the running binary, and the `SessionStart` hook says when a newer one exists. Installing it unasked is opt-in: the checksum an archive is checked against is published in the same release, so it proves the download is intact, not who built it.
 
 # Responsibilities
 
 - `anvil_core::self_update`: HTTP fetch with timeouts and a size cap, SHA-256 verification, unpacking (tar.gz with `tar -xzf` on Linux and macOS; zip with Windows' own `System32	ar.exe`, then PowerShell `Expand-Archive`, `unzip`, and plain `tar`, never trusting the first `tar` on `PATH`, which under Git Bash is GNU tar and cannot read zip), and the staged binary swap with cleanup of binaries moved aside.
-- `anvil_core::config::self_update`: `UpdateMode` (`auto` default, `notify`, `off`) stored as `update.mode` in `~/.anvil/config.json`.
+- `anvil_core::config::self_update`: `UpdateMode` (`notify` default, `auto`, `off`) stored as `update.mode` in `~/.anvil/config.json`.
 - `anvil-cli` `commands/update`: release JSON, version comparison, this platform's target triple and asset names (`release.rs`), `~/.anvil/update-state.json` (`state.rs`), the `anvil update [--check|--mode]` command, the hidden `--background` run, and `session_notice()` for `SessionStart`.
-- Not responsible for building or publishing releases (the CI `release` job does that).
+- Not responsible for building or publishing releases (the CI `release` job does that, and attests each archive so `gh attestation verify` can prove which workflow built it).
 
 # Public interface
 

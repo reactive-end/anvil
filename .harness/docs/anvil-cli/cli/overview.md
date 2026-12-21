@@ -4,8 +4,8 @@ title: cli
 description: "The `clap` definition of the `anvil` command line: top-level commands and the nested subcommands grouped by area."
 status: draft
 generated:
-  by: anvil/0.14.1
-  at: "2026-12-15T03:33:11.375Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:37.853Z"
 sources:
   - id: cli
     resource: "../../../../crates/anvil-cli/src/cli/"
@@ -14,12 +14,12 @@ sources:
   - id: cli.rs
     resource: "../../../../crates/anvil-cli/src/cli.rs"
     title: crates/anvil-cli/src/cli.rs
-    last_modified: "2026-12-12T19:02:30-04:00"
+    last_modified: "2026-12-15T00:41:45-04:00"
 x-anvil-paths:
   - crates/anvil-cli/src/cli/**
   - crates/anvil-cli/src/cli.rs
-x-anvil-synced-commit: 0527e2e6a3fa
-x-anvil-synced-digest: c1318b821436a663
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 534add0231684138
 ---
 
 # Purpose

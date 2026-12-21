@@ -4,8 +4,8 @@ title: review_gate
 description: "Review gate of orchestrator mode: a task with changed files closes only after the orchestrator read a review packet of its current content and approved it."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:20.126Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:43.389Z"
 sources:
   - id: review_gate
     resource: "../../../../crates/anvil-core/src/review_gate/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/review_gate/**
   - crates/anvil-core/src/review_gate.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 043586ecec02f040
 ---
 
 # Purpose
@@ -39,7 +40,7 @@ Executors write and the orchestrator judges; the gate makes the judgement mandat
 - `function` `record_packet` - `crates/anvil-core/src/review_gate.rs:53`
 - `function` `approve` - `crates/anvil-core/src/review_gate.rs:66`
 - `function` `ensure_reviewed` - `crates/anvil-core/src/review_gate.rs:92`
-- `function` `build_packet` - `crates/anvil-core/src/review_gate/packet.rs:27`
+- `function` `build_packet` - `crates/anvil-core/src/review_gate/packet.rs:28`
 <!-- anvil:outline:end -->
 
 # Invariants
