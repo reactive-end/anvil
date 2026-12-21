@@ -15,22 +15,26 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
 
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Test & Clippy (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           components: clippy, rustfmt
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -58,13 +62,38 @@ jobs:
           done < <(find crates -type f -name '*.rs' -print0)
           echo "Advisory SRP scan finished ($count file(s) above 350 lines)."
 
+  msrv:
+    name: Minimum supported Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Read rust-version from Cargo.toml
+        id: msrv
+        shell: bash
+        run: echo "version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)" >> "${GITHUB_OUTPUT}"
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: ${{ steps.msrv.outputs.version }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: msrv
+
+      - name: Check with the minimum supported Rust
+        run: cargo check --workspace --all-targets --locked
+
   release:
     name: Release (${{ matrix.target }})
-    needs: [check]
+    needs: [check, msrv]
     # Tag pushes publish a GitHub release; manual runs are dry runs that only upload workflow artifacts.
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     permissions:
       contents: write
+      # Signing the build attestation.
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
@@ -94,13 +123,11 @@ jobs:
             bin: anvil
             archive: tar.gz
             native: false
-          # macOS minutes cost 10x on the Free plan: the only macOS test run lives on this entry.
           - target: aarch64-apple-darwin
             os: macos-latest
             bin: anvil
             archive: tar.gz
             native: true
-            test: true
           - target: x86_64-apple-darwin
             os: macos-latest
             bin: anvil
@@ -108,13 +135,14 @@ jobs:
             native: false
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: release-${{ matrix.target }}
 
@@ -149,10 +177,6 @@ jobs:
             echo "AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar"
           } >> "${GITHUB_ENV}"
 
-      - name: Test workspace on macOS
-        if: matrix.test == true
-        run: cargo test --workspace
-
       - name: Build release binary
         run: cargo build --release -p anvil-cli --target ${{ matrix.target }}
 
@@ -185,15 +209,23 @@ jobs:
           tar -C "${bin_dir}" -czf "dist/${name}" "${{ matrix.bin }}"
           (cd dist && shasum -a 256 "${name}" > "${name}.sha256")
 
+      - name: Attest the archives (gh attestation verify)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.zip
+            dist/*.tar.gz
+
       - name: Publish release assets
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: dist/*
 
       - name: Upload dry-run artifacts
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: anvil-${{ env.VERSION }}-${{ matrix.target }}
           path: dist/*

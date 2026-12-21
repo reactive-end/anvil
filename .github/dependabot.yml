@@ -1,0 +1,11 @@
+# The workflows pin actions by commit; this proposes the newer ones, all in one pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
