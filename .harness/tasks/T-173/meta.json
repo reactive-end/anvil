@@ -1,0 +1,6 @@
+{
+  "task_id": "T-173",
+  "created_by": "reactive-end",
+  "request": "Memory redactor: catch named credentials in every spelling and more vendor tokens; update serde_json past its advisories",
+  "created_at": "2026-12-21T22:21:58.334367600Z"
+}

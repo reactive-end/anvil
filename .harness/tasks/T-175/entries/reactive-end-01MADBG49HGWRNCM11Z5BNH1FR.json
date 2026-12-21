@@ -1,0 +1,10 @@
+{
+  "entry_id": "01MADBG49HGWRNCM11Z5BNH1FR",
+  "task_id": "T-175",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: MCP server survives invalid UTF-8 frames, and the search cascade refuses only commands that do nothing but search",
+  "files_touched": [],
+  "timestamp": "2026-12-21T22:28:04.069502900Z"
+}

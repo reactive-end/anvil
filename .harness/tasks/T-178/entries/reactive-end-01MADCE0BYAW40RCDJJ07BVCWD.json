@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADCE0BYAW40RCDJJ07BVCWD",
+  "task_id": "T-178",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Audit finding 21. A watchdog thread in the worker reads its own memory (safe crate memory-stats) and ends the worker past the cap; Linux keeps RLIMIT_AS.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-codemode && cargo test -p anvil-cli --test codemode_worker",
+  "timestamp": "2026-12-21T22:44:23.087453500Z"
+}

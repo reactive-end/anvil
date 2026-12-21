@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADD75B6T9T03J6XMRG4Z890",
+  "task_id": "T-183",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Every crate's tests, clippy, format, evals, security probes and the audit's own probes with the new binary.",
+  "files_touched": [],
+  "verify": "cargo test --workspace",
+  "timestamp": "2026-12-21T22:58:07.383506900Z"
+}

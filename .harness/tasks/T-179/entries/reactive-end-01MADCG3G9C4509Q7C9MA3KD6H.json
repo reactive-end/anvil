@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADCG3G9C4509Q7C9MA3KD6H",
+  "task_id": "T-179",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Audit findings 6 (rest), 24 and 25: bundled SQLite and heapless advisories, no audit job, no MSRV job, actions by tag, macOS tested only when publishing, working copies that show as modified only by line endings.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-memory -p anvil-graph",
+  "timestamp": "2026-12-21T22:45:31.833893700Z"
+}

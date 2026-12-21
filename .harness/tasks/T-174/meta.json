@@ -1,0 +1,6 @@
+{
+  "task_id": "T-174",
+  "created_by": "reactive-end",
+  "request": "Stop gates: check again after a hold with a bounded number of holds, and never read a failure (git, corrupt rule, analysis, config) as a clean turn",
+  "created_at": "2026-12-21T22:24:18.206774800Z"
+}

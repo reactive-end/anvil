@@ -1,0 +1,6 @@
+{
+  "task_id": "T-175",
+  "created_by": "reactive-end",
+  "request": "MCP server survives invalid UTF-8 frames, and the search cascade refuses only commands that do nothing but search",
+  "created_at": "2026-12-21T22:28:02.631430Z"
+}

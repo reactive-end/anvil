@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADB99807GSPEHSBFFWCGZC6",
+  "task_id": "T-174",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Set the verify command",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-cli --test hooks_ratchet_and_doctor_e2e",
+  "timestamp": "2026-12-21T22:24:19.761281600Z"
+}

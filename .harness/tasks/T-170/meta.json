@@ -1,0 +1,6 @@
+{
+  "task_id": "T-170",
+  "created_by": "reactive-end",
+  "request": "Check: no PASS when a declared tool is missing, Jest through the project's test script, and every source encoding analysed",
+  "created_at": "2026-12-21T21:47:35.168654700Z"
+}

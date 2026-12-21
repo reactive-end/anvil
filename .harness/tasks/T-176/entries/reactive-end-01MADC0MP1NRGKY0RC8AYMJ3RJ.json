@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADC0MP1NRGKY0RC8AYMJ3RJ",
+  "task_id": "T-176",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Audit finding 11. Caller recall on this repository was 69.2%: calls inside macro arguments (format!, assert!, vec!…), `pub use` re-exports, `use super::*` and relative module paths were not linked.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-graph -p anvil-ast",
+  "timestamp": "2026-12-21T22:37:05.140065Z"
+}

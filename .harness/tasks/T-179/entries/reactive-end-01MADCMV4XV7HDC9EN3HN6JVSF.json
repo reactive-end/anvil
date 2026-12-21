@@ -1,0 +1,16 @@
+{
+  "entry_id": "01MADCMV4XV7HDC9EN3HN6JVSF",
+  "task_id": "T-179",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "rusqlite 0.44 (bundled SQLite 3.54.1, RUSTSEC-2026-0459) and postcard without heapless (9 unsound advisories). CI: weekly and per-change `cargo audit` that fails on vulnerable or unsound crates, a job with the declared minimum Rust, macOS in the test matrix, every action pinned by commit with Dependabot proposing newer ones, read-only default permissions, and build attestations on releases. `.gitattributes` keeps every working copy in LF, so files no longer show as modified by line endings alone.",
+  "evidence": "anvil-memory + anvil-graph: 151 passed; OSV over Cargo.lock: no vulnerability or unsound crate left, 5 unmaintained (chrono, paste, zbus_names, zvariant, zvariant_derive); workflows parse as YAML but have not run on GitHub",
+  "files_touched": [
+    ".gitattributes",
+    ".github/dependabot.yml",
+    ".github/workflows/audit.yml",
+    ".github/workflows/ci.yml"
+  ],
+  "timestamp": "2026-12-21T22:48:07.116691Z"
+}

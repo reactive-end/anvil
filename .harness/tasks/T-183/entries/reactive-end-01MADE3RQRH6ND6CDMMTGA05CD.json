@@ -1,0 +1,22 @@
+{
+  "entry_id": "01MADE3RQRH6ND6CDMMTGA05CD",
+  "task_id": "T-183",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Whole workspace verified with the new binary. The run also turned up and fixed: a moved or renamed test file read as dropped assertions by no-test-tampering, a memory watchdog crate older than the project's 24-month limit (now sysinfo), and managed instructions out of date with their templates.",
+  "evidence": "1399 tests passed, 0 failed (140 binaries); clippy -D warnings and fmt clean; eval run 50/50; docs check valid and fresh; guard probe 0 safe commands stopped of 141",
+  "files_touched": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "Cargo.lock",
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/src/commands/hook/gates.rs",
+    "crates/anvil-cli/tests/codemode_worker.rs",
+    "crates/anvil-codemode/Cargo.toml",
+    "crates/anvil-codemode/src/limits.rs",
+    "crates/anvil-core/src/test_tampering.rs",
+    "crates/anvil-core/tests/test_tampering_tests.rs"
+  ],
+  "timestamp": "2026-12-21T23:13:44.745624900Z"
+}

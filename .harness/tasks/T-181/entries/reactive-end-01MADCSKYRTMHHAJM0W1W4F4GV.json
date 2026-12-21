@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADCSKYRTMHHAJM0W1W4F4GV",
+  "task_id": "T-181",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Audit finding 23. None of the 168 tasks had a verify command; `task_start` with an existing id also drops the one it is given.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-tasks -p anvil-mcp",
+  "timestamp": "2026-12-21T22:50:43.590869200Z"
+}

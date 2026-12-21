@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADC575TQP3PT60YBNKGKKMZ",
+  "task_id": "T-177",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Audit finding 19. A release is only checked against a checksum published with it, so installing it unasked is risky; issue reports go to a public repository. Both become opt-in; an explicit mode in ~/.anvil/config.json is kept. Release archives get build attestations.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-core config && cargo test -p anvil-cli --test update_e2e --test issue_e2e",
+  "timestamp": "2026-12-21T22:39:35.148149100Z"
+}

@@ -1,0 +1,17 @@
+{
+  "entry_id": "01MADCSHVQ20N0V33AQZ6MY608",
+  "task_id": "T-180",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "`anvil eval run` has 43 built-in cases (39 hook calls in both directions, 4 gates that must not give a false green: a check without its tools, a turn ended twice over a finding, a token saved to memory, an MCP line that is not UTF-8) and 7 cases of this project. Baseline refreshed to 0.14.6; the footprint is measured before the gates.",
+  "evidence": "eval run: 50 cases ok, no footprint regression; eval_e2e 2 passed",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/eval.rs",
+    "crates/anvil-cli/src/commands/eval/builtin.rs",
+    "crates/anvil-cli/src/commands/eval/cases.rs",
+    "crates/anvil-cli/src/commands/eval/gates.rs",
+    "crates/anvil-cli/tests/eval_e2e.rs"
+  ],
+  "timestamp": "2026-12-21T22:50:41.445632800Z"
+}

@@ -1,0 +1,19 @@
+{
+  "entry_id": "01MADDGDJPG9AFCG9XDBAPTPYF",
+  "task_id": "T-183",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "1395 of 1397 tests passed on the first full run; both failures fixed (instructions out of date with the templates, a slow memory test). `anvil check` on this change still reports two things to fix: a moved test file read as removed assertions, and memory-stats older than 24 months.",
+  "files_touched": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "crates/anvil-cli/tests/codemode_worker.rs"
+  ],
+  "next_steps": [
+    "Test tampering: follow test files moved to another path",
+    "Replace memory-stats with a maintained way to read the process's memory",
+    "Rerun everything"
+  ],
+  "timestamp": "2026-12-21T23:03:10.728056Z"
+}

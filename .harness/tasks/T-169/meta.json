@@ -1,0 +1,6 @@
+{
+  "task_id": "T-169",
+  "created_by": "reactive-end",
+  "request": "Check: Rust unit tests inside sources run in Tier 1 and are covered by the test-tampering rule",
+  "created_at": "2026-12-21T21:39:59.676321700Z"
+}
