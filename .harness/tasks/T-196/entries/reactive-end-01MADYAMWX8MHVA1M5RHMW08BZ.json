@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADYAMWX8MHVA1M5RHMW08BZ",
+  "task_id": "T-196",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "verify (exit=101): FAIL (verify-T-196): exit 101 (9 lines)",
+  "evidence": "verify (exit=101): FAIL (verify-T-196): exit 101 (9 lines)",
+  "files_touched": [],
+  "timestamp": "2026-12-22T03:57:07.397742100Z"
+}

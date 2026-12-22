@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 183,
-  "updated_at": "2026-12-21T23:13:44.745624900Z",
+  "task_count": 198,
+  "updated_at": "2026-12-22T04:19:32.297492700Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -3423,6 +3423,291 @@
       "progress_file": ".harness/tasks/T-183/progress.md",
       "created_at": "2026-12-21T22:58:05.795661600Z",
       "updated_at": "2026-12-21T23:13:44.745624900Z"
+    },
+    {
+      "task_id": "T-184",
+      "request": "Smaller development builds: line tables only, no debug info for dependencies",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "fix/audit-findings"
+      ],
+      "summary": "The dev profile keeps line tables for this workspace and no debug info for dependencies: a full build with every test goes from 12.72 GB to 5.07 GB (debug files 7.94 to 1.77 GB). The change in Cargo.toml is not committed yet.",
+      "evidence": "Full run from a clean build with the new profile: 1399 passed, 0 failed; both sizes measured on the same code, each from an empty target folder",
+      "entry_count": 4,
+      "files_count": 1,
+      "progress_file": ".harness/tasks/T-184/progress.md",
+      "created_at": "2026-12-22T00:26:18.920811800Z",
+      "updated_at": "2026-12-22T00:34:49.285084900Z"
+    },
+    {
+      "task_id": "T-185",
+      "request": "`anvil check --base <ref>`: verify the committed change of a branch, for CI",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-185): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-185): exit 0",
+      "entry_count": 4,
+      "files_count": 11,
+      "progress_file": ".harness/tasks/T-185/progress.md",
+      "created_at": "2026-12-22T03:10:01.943449900Z",
+      "updated_at": "2026-12-22T03:14:18.988418Z"
+    },
+    {
+      "task_id": "T-186",
+      "request": "Task evidence holds only for the code it checked",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-186): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-186): exit 0",
+      "entry_count": 3,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-186/progress.md",
+      "created_at": "2026-12-22T03:14:28.448425400Z",
+      "updated_at": "2026-12-22T03:18:17.997339800Z"
+    },
+    {
+      "task_id": "T-187",
+      "request": "Guard what leaves the machine: uploads, unknown remotes, publishing and merging",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-187): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-187): exit 0",
+      "entry_count": 3,
+      "files_count": 0,
+      "progress_file": ".harness/tasks/T-187/progress.md",
+      "created_at": "2026-12-22T03:18:27.916404700Z",
+      "updated_at": "2026-12-22T03:25:54.858105200Z"
+    },
+    {
+      "task_id": "T-188",
+      "request": "Memories about non-code files are not stale while the file exists",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-188): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-188): exit 0",
+      "entry_count": 4,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-188/progress.md",
+      "created_at": "2026-12-22T03:25:55.100236600Z",
+      "updated_at": "2026-12-22T03:28:58.727040400Z"
+    },
+    {
+      "task_id": "T-189",
+      "request": "Guard does not mistake a pattern or a flag value after an unknown cd for its own settings",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-189): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-189): exit 0",
+      "entry_count": 4,
+      "files_count": 2,
+      "progress_file": ".harness/tasks/T-189/progress.md",
+      "created_at": "2026-12-22T03:29:12.702843800Z",
+      "updated_at": "2026-12-22T03:30:54.298708300Z"
+    },
+    {
+      "task_id": "T-190",
+      "request": "Loops tell the agent what budget is left and let it report blockers and problems",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-190): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-190): exit 0",
+      "entry_count": 4,
+      "files_count": 5,
+      "progress_file": ".harness/tasks/T-190/progress.md",
+      "created_at": "2026-12-22T03:30:55.572384800Z",
+      "updated_at": "2026-12-22T03:33:22.990571700Z"
+    },
+    {
+      "task_id": "T-191",
+      "request": "Search cascade holds only what the graph can answer",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-191): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-191): exit 0",
+      "entry_count": 4,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-191/progress.md",
+      "created_at": "2026-12-22T03:33:29.400472500Z",
+      "updated_at": "2026-12-22T03:35:27.918049300Z"
+    },
+    {
+      "task_id": "T-192",
+      "request": "Shorter managed instructions: reasons instead of boosters, and the new rules",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-192): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-192): exit 0",
+      "entry_count": 4,
+      "files_count": 23,
+      "progress_file": ".harness/tasks/T-192/progress.md",
+      "created_at": "2026-12-22T03:35:50.613866Z",
+      "updated_at": "2026-12-22T03:39:03.101458700Z"
+    },
+    {
+      "task_id": "T-193",
+      "request": "Property tests: the guard judges equivalent spellings alike and the redactor leaks nothing",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-193): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-193): exit 0",
+      "entry_count": 4,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-193/progress.md",
+      "created_at": "2026-12-22T03:39:04.039060700Z",
+      "updated_at": "2026-12-22T03:44:29.553331700Z"
+    },
+    {
+      "task_id": "T-194",
+      "request": "Failed tests are told apart: broken by the change, already failing before it, or unstable",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-194): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-194): exit 0",
+      "entry_count": 4,
+      "files_count": 13,
+      "progress_file": ".harness/tasks/T-194/progress.md",
+      "created_at": "2026-12-22T03:44:36.516010100Z",
+      "updated_at": "2026-12-22T03:49:30.151537600Z"
+    },
+    {
+      "task_id": "T-195",
+      "request": "Honeytokens: a planted secret that shows up in a command or a tool result stops the agent",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-195): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-195): exit 0",
+      "entry_count": 4,
+      "files_count": 14,
+      "progress_file": ".harness/tasks/T-195/progress.md",
+      "created_at": "2026-12-22T03:49:30.865510100Z",
+      "updated_at": "2026-12-22T03:53:16.298570800Z"
+    },
+    {
+      "task_id": "T-196",
+      "request": "Memory review: a list of the records the code has left behind, and of the ones that repeat each other",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-196): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-196): exit 0",
+      "entry_count": 5,
+      "files_count": 13,
+      "progress_file": ".harness/tasks/T-196/progress.md",
+      "created_at": "2026-12-22T03:53:17.670921200Z",
+      "updated_at": "2026-12-22T03:57:27.221212800Z"
+    },
+    {
+      "task_id": "T-197",
+      "request": "Skills over MCP: the server publishes Anvil's skills to clients that ask for them",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-197): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-197): exit 0",
+      "entry_count": 4,
+      "files_count": 7,
+      "progress_file": ".harness/tasks/T-197/progress.md",
+      "created_at": "2026-12-22T03:58:48.762453400Z",
+      "updated_at": "2026-12-22T04:00:37.414380800Z"
+    },
+    {
+      "task_id": "T-198",
+      "request": "README, living docs and full verification of the hardening work",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "verify (exit=0): PASS (verify-T-198): exit 0",
+      "evidence": "verify (exit=0): PASS (verify-T-198): exit 0",
+      "entry_count": 4,
+      "files_count": 6,
+      "progress_file": ".harness/tasks/T-198/progress.md",
+      "created_at": "2026-12-22T04:00:38.233132200Z",
+      "updated_at": "2026-12-22T04:19:32.297492700Z"
     }
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADYDT0QKEWRJPNG9AQ1VMFZ",
+  "task_id": "T-197",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "skills/list, skills/get, resources/list and resources/read for the embedded skills (SEP-2640), without repeating the ones already synced on disk",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-mcp",
+  "timestamp": "2026-12-22T03:58:50.961532Z"
+}

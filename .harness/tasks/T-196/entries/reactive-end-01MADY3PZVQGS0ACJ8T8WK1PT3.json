@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADY3PZVQGS0ACJ8T8WK1PT3",
+  "task_id": "T-196",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "anvil mem review: broken quotes and links, linked files committed since the record was saved, near-duplicates; the agent checks each one and saves or forgets it",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-memory review && cargo test -q -p anvil-cli --test mem_review_e2e",
+  "timestamp": "2026-12-22T03:53:20.196910600Z"
+}

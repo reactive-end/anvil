@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADXWRW0G722TQ2S6YVMGQ2C",
+  "task_id": "T-195",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "anvil canary plant|status|remove; PreToolUse refuses a call that carries the token, PostToolUse warns when a result shows it; doctor --security reports it",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-core canary && cargo test -q -p anvil-cli --test canary_e2e",
+  "timestamp": "2026-12-22T03:49:32.722403Z"
+}

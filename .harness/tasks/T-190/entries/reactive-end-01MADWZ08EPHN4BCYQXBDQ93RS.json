@@ -1,0 +1,26 @@
+{
+  "entry_id": "01MADWZ08EPHN4BCYQXBDQ93RS",
+  "task_id": "T-190",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Budget line in the prompt, ANVIL-BLOCKED/ANVIL-NOTE read from the closing message, verifier exit traced",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-cli/src/commands/loops.rs",
+    "crates/anvil-cli/src/commands/loops/runner.rs",
+    "crates/anvil-cli/tests/loop_e2e.rs",
+    "crates/anvil-core/src/loops.rs"
+  ],
+  "done_steps": [
+    "core/loops.rs agent_report",
+    "runner.rs",
+    "loops.rs report",
+    "README",
+    "tests"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-12-22T03:33:17.247363600Z"
+}

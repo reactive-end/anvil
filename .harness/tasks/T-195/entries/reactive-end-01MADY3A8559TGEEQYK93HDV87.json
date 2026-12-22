@@ -1,0 +1,36 @@
+{
+  "entry_id": "01MADY3A8559TGEEQYK93HDV87",
+  "task_id": "T-195",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Canary planted by the user; calls refused, results warned, doctor partial",
+  "files_touched": [
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/cli/subcmds/quality.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/canary.rs",
+    "crates/anvil-cli/src/commands/doctor/security.rs",
+    "crates/anvil-cli/src/commands/hook/tools.rs",
+    "crates/anvil-cli/tests/canary_e2e.rs",
+    "crates/anvil-core/src/canary.rs",
+    "crates/anvil-core/src/lib.rs",
+    "crates/anvil-hooks/src/canary.rs",
+    "crates/anvil-hooks/src/lib.rs",
+    "crates/anvil-hooks/src/security_guard/protected.rs",
+    "crates/anvil-hooks/src/security_guard/protected/commands.rs",
+    "crates/anvil-hooks/src/security_guard/tests.rs"
+  ],
+  "done_steps": [
+    "canary.rs (core",
+    "hooks",
+    "cli)",
+    "guard",
+    "doctor",
+    "tests"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-12-22T03:53:07.121271300Z"
+}

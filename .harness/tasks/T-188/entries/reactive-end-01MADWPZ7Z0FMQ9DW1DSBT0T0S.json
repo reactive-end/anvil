@@ -1,0 +1,23 @@
+{
+  "entry_id": "01MADWPZ7Z0FMQ9DW1DSBT0T0S",
+  "task_id": "T-188",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Judge linked files by the disk; keep pending verifications",
+  "files_touched": [
+    "crates/anvil-graph/src/freshness.rs",
+    "crates/anvil-graph/tests/analytics_query_merge.rs",
+    "crates/anvil-memory/src/staleness.rs",
+    "crates/anvil-memory/tests/memory_integration.rs"
+  ],
+  "done_steps": [
+    "freshness.rs judges files by the disk",
+    "staleness.rs keeps needs_verification",
+    "tests added"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-12-22T03:28:54.048845700Z"
+}

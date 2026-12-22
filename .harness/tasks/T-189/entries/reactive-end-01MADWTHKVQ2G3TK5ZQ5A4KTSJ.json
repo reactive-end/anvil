@@ -1,0 +1,19 @@
+{
+  "entry_id": "01MADWTHKVQ2G3TK5ZQ5A4KTSJ",
+  "task_id": "T-189",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Patterns are matched whole, in linear time",
+  "files_touched": [
+    "crates/anvil-hooks/src/security_guard/protected.rs",
+    "crates/anvil-hooks/src/security_guard/protected/tests.rs"
+  ],
+  "done_steps": [
+    "segment_reaches in protected.rs compares every literal of a pattern; tests for unknown directories"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-12-22T03:30:51.164628400Z"
+}

@@ -1,0 +1,22 @@
+{
+  "entry_id": "01MADX2VTF4ZGR68SGM96A702E",
+  "task_id": "T-191",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Hits must carry a searched word and lie in the searched folders; sweeps and named files pass",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook/search_guard.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/detect.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/tests.rs"
+  ],
+  "done_steps": [
+    "search_guard.rs keep_answers",
+    "detect.rs is_sweep/folder_of",
+    "tests"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-12-22T03:35:23.763058200Z"
+}

@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADYH4X68WX57YVNW8062M5V",
+  "task_id": "T-198",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Document T-186 to T-197, refresh the OKF concepts, clippy, the whole test suite, evals and check --base",
+  "files_touched": [],
+  "verify": "cargo test -q --workspace",
+  "timestamp": "2026-12-22T04:00:40.428390300Z"
+}

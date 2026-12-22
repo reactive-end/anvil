@@ -1,0 +1,13 @@
+{
+  "entry_id": "01MADJR78E7FFM84XQBQ5AV4TV",
+  "task_id": "T-184",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "fix/audit-findings",
+  "summary": "The dev profile keeps line tables for this workspace and no debug info for dependencies: a full build with every test goes from 12.72 GB to 5.07 GB (debug files 7.94 to 1.77 GB). The change in Cargo.toml is not committed yet.",
+  "evidence": "Full run from a clean build with the new profile: 1399 passed, 0 failed; both sizes measured on the same code, each from an empty target folder",
+  "files_touched": [
+    "Cargo.toml"
+  ],
+  "timestamp": "2026-12-22T00:34:49.285084900Z"
+}

@@ -1,0 +1,33 @@
+{
+  "entry_id": "01MADXWF8NTY5346T1PKEFNX04",
+  "task_id": "T-194",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Failed tests rerun alone; unstable ones known by history; --against-base runs them before the change",
+  "files_touched": [
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/src/commands/check/failures.rs",
+    "crates/anvil-cli/src/commands/check/tier1.rs",
+    "crates/anvil-cli/tests/test_verdict_e2e.rs",
+    "crates/anvil-core/src/git.rs",
+    "crates/anvil-core/src/git/base_checkout.rs",
+    "crates/anvil-core/src/lib.rs",
+    "crates/anvil-core/src/test_history.rs",
+    "crates/anvil-graph/src/impact.rs",
+    "crates/anvil-graph/src/impact/tests_runner.rs",
+    "crates/anvil-graph/src/lib.rs"
+  ],
+  "done_steps": [
+    "test_history.rs",
+    "base_checkout.rs",
+    "failures.rs",
+    "tests"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-12-22T03:49:22.877423800Z"
+}

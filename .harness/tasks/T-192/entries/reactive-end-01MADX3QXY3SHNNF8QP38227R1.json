@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADX3QXY3SHNNF8QP38227R1",
+  "task_id": "T-192",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "One shared body of about 3 KB for the five adapter templates, skills without mandatory delegation, eval baseline refreshed",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-adapters",
+  "timestamp": "2026-12-22T03:35:52.562231500Z"
+}

@@ -1,0 +1,10 @@
+{
+  "entry_id": "01MADWTQKTT8M9RWSKEG6WJSDF",
+  "task_id": "T-190",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Loops tell the agent what budget is left and let it report blockers and problems",
+  "files_touched": [],
+  "timestamp": "2026-12-22T03:30:57.335672700Z"
+}

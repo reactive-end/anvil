@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADVMFQ6G1TZ63EPAFXRG1HB",
+  "task_id": "T-185",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Cloud threads, `/ship` commits and teammates without Anvil skip the hooks, so CI is the only gate left there; today `anvil check` only sees uncommitted changes and passes a committed violation. Add `--base <ref>`: compare the merge base with the working tree in every layer (files, added lines, tampering diffs, sonar, docs, cache key), fail when the ref is unknown, and run it in this repository's CI.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-core -p anvil-cli",
+  "timestamp": "2026-12-22T03:10:04.074074100Z"
+}

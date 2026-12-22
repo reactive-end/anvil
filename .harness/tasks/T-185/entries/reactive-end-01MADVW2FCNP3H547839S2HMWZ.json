@@ -1,0 +1,33 @@
+{
+  "entry_id": "01MADVW2FCNP3H547839S2HMWZ",
+  "task_id": "T-185",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "`ChangeSet` (uncommitted, staged, since a commit) feeds every layer of the check; `--base <ref>` uses the merge base, fails on an unknown ref and names changed files that judge the change; a clean tree says there was nothing to check; CI step and README section added.",
+  "files_touched": [
+    ".github/workflows/ci.yml",
+    "README.md",
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/src/commands/check/judges.rs",
+    "crates/anvil-cli/tests/check_integrity_e2e.rs",
+    "crates/anvil-core/src/git.rs",
+    "crates/anvil-core/src/git/change_set.rs",
+    "crates/anvil-core/src/git/diff.rs",
+    "crates/anvil-core/tests/git_tests.rs"
+  ],
+  "done_steps": [
+    "ChangeSet in anvil-core git",
+    "anvil check --base",
+    "judges report",
+    "CI step and README"
+  ],
+  "next_steps": [
+    "run the verify command",
+    "refresh docs in the last task"
+  ],
+  "verify": "cargo test -q -p anvil-core --test git_tests -p anvil-cli --test check_integrity_e2e --test check_verdict_e2e",
+  "timestamp": "2026-12-22T03:14:12.647112500Z"
+}

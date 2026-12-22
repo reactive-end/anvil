@@ -1,0 +1,10 @@
+{
+  "entry_id": "01MADJ8PRTMFD55ZF2SN1AQ07Q",
+  "task_id": "T-184",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/audit-findings",
+  "summary": "Started task: Smaller development builds: line tables only, no debug info for dependencies",
+  "files_touched": [],
+  "timestamp": "2026-12-22T00:26:20.942927200Z"
+}

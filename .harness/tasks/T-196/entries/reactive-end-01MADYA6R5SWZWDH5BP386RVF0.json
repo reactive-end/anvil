@@ -1,0 +1,34 @@
+{
+  "entry_id": "01MADYA6R5SWZWDH5BP386RVF0",
+  "task_id": "T-196",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "anvil mem review lists records left behind, repeated or unlinked",
+  "files_touched": [
+    ".agents/skills/memory-hygiene/SKILL.md",
+    ".claude/skills/memory-hygiene/SKILL.md",
+    "crates/anvil-cli/src/cli/subcmds/knowledge.rs",
+    "crates/anvil-cli/src/commands/mem.rs",
+    "crates/anvil-cli/src/commands/mem/review.rs",
+    "crates/anvil-cli/tests/mem_review_e2e.rs",
+    "crates/anvil-core/src/git.rs",
+    "crates/anvil-core/src/git/commit_times.rs",
+    "crates/anvil-memory/src/lib.rs",
+    "crates/anvil-memory/src/review.rs",
+    "crates/anvil-memory/src/store.rs",
+    "crates/anvil-memory/tests/review_tests.rs",
+    "templates/skills/memory-hygiene/SKILL.md"
+  ],
+  "done_steps": [
+    "review.rs",
+    "commit_times.rs",
+    "mem/review.rs",
+    "skill",
+    "tests"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-12-22T03:56:52.905787100Z"
+}

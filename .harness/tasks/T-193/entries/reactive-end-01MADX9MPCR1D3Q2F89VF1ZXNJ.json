@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADX9MPCR1D3Q2F89VF1ZXNJ",
+  "task_id": "T-193",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "proptest as a dev-dependency; metamorphic tests over shell wrappers, no panic on arbitrary input, redaction idempotent and complete",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-hooks -p anvil-memory",
+  "timestamp": "2026-12-22T03:39:05.854911300Z"
+}
