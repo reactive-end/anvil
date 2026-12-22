@@ -43,7 +43,7 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Run workspace tests
-        run: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
 
       - name: Harness evals (guards both ways, injected-context footprint vs baseline)
         run: cargo run -q -p anvil-cli -- eval run

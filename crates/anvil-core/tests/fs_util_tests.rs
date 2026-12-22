@@ -188,7 +188,13 @@ fn tools_of_a_python_virtualenv_are_found() -> Result<()> {
     let (dir, name) = if cfg!(windows) { ("Scripts", "mytool.exe") } else { ("bin", "mytool") };
     let bin = tmp.path().join(".venv").join(dir);
     fs::create_dir_all(&bin)?;
-    fs::write(bin.join(name), "")?;
+    let tool = bin.join(name);
+    fs::write(&tool, "")?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&tool, fs::Permissions::from_mode(0o755))?;
+    }
     let found = resolve_local_or_path_bin(tmp.path(), "mytool").expect("virtualenv tool");
     assert_eq!(found.parent(), Some(bin.as_path()));
     Ok(())
