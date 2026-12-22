@@ -121,6 +121,15 @@ pub enum MemSubcmd {
     Sync,
     /// Cross-check memory observations against `anvil-graph` freshness.
     CheckStale,
+    /// List the records to look at again: the ones the code has left behind and the ones that repeat
+    /// each other. Changes nothing.
+    Review {
+        /// List every record found instead of the first ten of each kind.
+        #[arg(long)]
+        all: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// Remove expired `session` observations.
     Cleanup,
     /// Delete an observation by ID or topic_key from SQLite and the committed chunk files, leaving

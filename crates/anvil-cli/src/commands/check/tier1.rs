@@ -13,14 +13,17 @@ use anvil_graph::impact::BlastRadiusReport;
 use anyhow::Result;
 use chrono::Utc;
 
+use super::failures::Failures;
 use crate::ui;
 
 #[derive(Clone, Copy)]
-pub(super) struct Tier1Options {
+pub(super) struct Tier1Options<'a> {
     pub full: bool,
     pub no_tests: bool,
     pub no_cache: bool,
     pub tier0_passed: bool,
+    /// The commit failed tests are also run on (`--against-base`).
+    pub base: Option<&'a str>,
 }
 
 /// What Tier 1 found out about the change.
@@ -54,7 +57,7 @@ pub(super) fn run_tier1(
     added_paths: &[String],
     added_lines: &AddedLines,
     classification: &DiffClassification,
-    opts: Tier1Options,
+    opts: Tier1Options<'_>,
 ) -> Result<Tier1Outcome> {
     let engine = CodeGraphEngine::load_or_build(root, config.clone())?;
     let blast = engine.blast_radius(changed, 2);
@@ -92,7 +95,14 @@ pub(super) fn run_tier1(
     let mut outcome = Tier1Outcome { failed: boundaries_failed, ..Tier1Outcome::default() };
     outcome.absorb("typecheck", &engine.run_impacted_typecheck(&tc_scope)?);
     if !opts.no_tests && !blast.related_tests.is_empty() {
-        outcome.absorb("test", &engine.run_impacted_tests(&blast.related_tests)?);
+        let judge = Failures { root, config, code: cache_key.as_deref(), base: opts.base };
+        for run in engine.run_test_groups(&blast.related_tests)? {
+            let failed_so_far = outcome.failed;
+            outcome.absorb("test", &run.outputs);
+            if run.failed() && !judge.count_against_the_change(&run)? {
+                outcome.failed = failed_so_far;
+            }
+        }
     }
     // A pass where something could not run proves too little to be cached.
     if !outcome.failed && outcome.verified && outcome.missing.is_empty() && opts.tier0_passed {

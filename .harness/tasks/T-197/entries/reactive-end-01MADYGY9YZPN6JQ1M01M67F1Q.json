@@ -1,0 +1,27 @@
+{
+  "entry_id": "01MADYGY9YZPN6JQ1M01M67F1Q",
+  "task_id": "T-197",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "skills/list, skills/get, resources/list and read; synced skills are not listed twice",
+  "files_touched": [
+    "Cargo.lock",
+    "crates/anvil-mcp/Cargo.toml",
+    "crates/anvil-mcp/src/lib.rs",
+    "crates/anvil-mcp/src/protocol.rs",
+    "crates/anvil-mcp/src/router.rs",
+    "crates/anvil-mcp/src/skills.rs",
+    "crates/anvil-mcp/tests/mcp_stdio.rs"
+  ],
+  "done_steps": [
+    "skills.rs",
+    "protocol.rs",
+    "router.rs",
+    "tests"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-12-22T04:00:33.633260800Z"
+}

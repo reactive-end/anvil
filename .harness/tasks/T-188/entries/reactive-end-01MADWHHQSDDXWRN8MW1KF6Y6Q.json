@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADWHHQSDDXWRN8MW1KF6Y6Q",
+  "task_id": "T-188",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Set the verify command",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-graph -p anvil-memory",
+  "timestamp": "2026-12-22T03:25:56.379928800Z"
+}

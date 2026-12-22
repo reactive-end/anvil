@@ -4,22 +4,22 @@ title: impact
 description: "Tier 1 of `anvil check`: reverse-BFS blast radius, targeted tests, filtered typechecks, architecture boundaries, and the unused-new-code guard."
 status: draft
 generated:
-  by: anvil/0.14.6
-  at: "2026-12-21T22:57:45.438Z"
+  by: anvil/0.14.7
+  at: "2026-12-22T04:04:12.509Z"
 sources:
   - id: impact
     resource: "../../../../crates/anvil-graph/src/impact/"
     title: crates/anvil-graph/src/impact/**
-    last_modified: "2026-12-01T11:59:33-04:00"
+    last_modified: "2026-12-21T19:22:56-04:00"
   - id: impact.rs
     resource: "../../../../crates/anvil-graph/src/impact.rs"
     title: crates/anvil-graph/src/impact.rs
-    last_modified: "2026-12-19T11:24:13-04:00"
+    last_modified: "2026-12-21T19:22:56-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/impact/**
   - crates/anvil-graph/src/impact.rs
-x-anvil-synced-commit: 2374acae0854
-x-anvil-synced-digest: 22a6ab45205dd498
+x-anvil-synced-commit: a5c36a46dd1f
+x-anvil-synced-digest: 1590426073f8891e
 ---
 
 # Purpose
@@ -30,6 +30,8 @@ Running every test and a full typecheck after each edit is slow; following the g
 
 - `impact.rs`: reverse BFS from the changed files and the mapping to test suites.
 - `tests_runner`, `tests_native`, `sibling`: targeted test runs (including Rust and Kotlin/Gradle) and sibling test discovery. A changed test file is a related test itself, and so is a changed or impacted Rust source with `#[test]` functions inside (`add_inline_tests`): `cargo test -p` runs for its crate.
+- `run_test_groups` gives each result with the test files it is about; `run_impacted_tests` is the flat
+  list. In a checkout of an earlier commit the tools come from the repository it was made from.
 - `tests_js`: Vitest, Jest, and `node --test`. Jest runs through the `test` script of `package.json` when that script gives it Node flags, environment, or its own config.
 - `declared`: whether the project says it uses a tool this machine lacks. A declared one makes the result a `SkipReason::ToolMissing`, which `anvil check` reports as NOT VERIFIED; an unused one is `NotConfigured`.
 - `typecheck*`: native compilers and typecheckers per stack (TypeScript, PHP, Godot, ...), output filtered to the changed files and compressed.
@@ -72,10 +74,14 @@ Running every test and a full typecheck after each edit is slow; following the g
 - `function` `run_kotlin_tests` - `crates/anvil-graph/src/impact/tests_native.rs:23`
 - `function` `run_rust_tests` - `crates/anvil-graph/src/impact/tests_native.rs:68`
 - `function` `run_php_tests` - `crates/anvil-graph/src/impact/tests_native.rs:132`
-- `function` `run_impacted_tests` - `crates/anvil-graph/src/impact/tests_runner.rs:22`
-- `function` `resolve_bin_subrepo_or_root` - `crates/anvil-graph/src/impact/tests_runner.rs:142`
-- `function` `group_by_subrepo` - `crates/anvil-graph/src/impact/tests_runner.rs:152`
-- `function` `exec_compressed` - `crates/anvil-graph/src/impact/tests_runner.rs:179`
+- `function` `run_impacted_tests` - `crates/anvil-graph/src/impact/tests_runner.rs:23`
+- `class` `TestRun` - `crates/anvil-graph/src/impact/tests_runner.rs:34`
+- `method` `failed` - `crates/anvil-graph/src/impact/tests_runner.rs:40`
+- `method` `passed` - `crates/anvil-graph/src/impact/tests_runner.rs:45`
+- `function` `run_test_groups` - `crates/anvil-graph/src/impact/tests_runner.rs:51`
+- `function` `resolve_bin_subrepo_or_root` - `crates/anvil-graph/src/impact/tests_runner.rs:163`
+- `function` `group_by_subrepo` - `crates/anvil-graph/src/impact/tests_runner.rs:177`
+- `function` `exec_compressed` - `crates/anvil-graph/src/impact/tests_runner.rs:204`
 - `function` `run_impacted_typecheck` - `crates/anvil-graph/src/impact/typecheck.rs:28`
 - `function` `resolve_gradle_bin` - `crates/anvil-graph/src/impact/typecheck.rs:158`
 - `function` `filter_typecheck_output` - `crates/anvil-graph/src/impact/typecheck_filter.rs:16`

@@ -9,11 +9,11 @@ use clap::{Args, Parser, Subcommand};
 
 use crate::ui::PLAIN_ANVIL_BANNER;
 use subcmds::{
-    AgySubcmd, ArchitectureSubcmd, BriefSubcmd, CheckpointSubcmd, CircuitSubcmd, CodeSubcmd,
-    ContextSubcmd, DaemonSubcmd, DbSubcmd, DocsSubcmd, EvalSubcmd, GraphSubcmd, GuardSubcmd,
-    IssueSubcmd, LoopSubcmd, MemSubcmd, OrchestratorSubcmd, PinSubcmd, PluginSubcmd, PrereqsSubcmd,
-    PromptSubcmd, QaSubcmd, RatchetSubcmd, ReviewSubcmd, SafeModeSubcmd, SonarSubcmd, SpecSubcmd,
-    TasksSubcmd, UpdateArgs, WorktreeSubcmd,
+    AgySubcmd, ArchitectureSubcmd, BriefSubcmd, CanarySubcmd, CheckpointSubcmd, CircuitSubcmd,
+    CodeSubcmd, ContextSubcmd, DaemonSubcmd, DbSubcmd, DocsSubcmd, EvalSubcmd, GraphSubcmd,
+    GuardSubcmd, IssueSubcmd, LoopSubcmd, MemSubcmd, OrchestratorSubcmd, PinSubcmd, PluginSubcmd,
+    PrereqsSubcmd, PromptSubcmd, QaSubcmd, RatchetSubcmd, ReviewSubcmd, SafeModeSubcmd,
+    SonarSubcmd, SpecSubcmd, TasksSubcmd, UpdateArgs, WorktreeSubcmd,
 };
 
 fn clap_styles() -> Styles {
@@ -192,6 +192,10 @@ pub enum Command {
         /// Verify only git staged files (`git diff --cached --name-only`).
         #[arg(long)]
         staged: bool,
+        /// Check everything since this branch left <REF> (`origin/main`), committed or not: what a
+        /// CI job needs, since hooks do not run in every clone. Needs the history up to there.
+        #[arg(long, value_name = "REF", conflicts_with = "staged")]
+        base: Option<String>,
         /// Explicitly run opt-in SonarQube checks (complexity, duplication, quality gate).
         #[arg(long)]
         sonar: bool,
@@ -201,12 +205,16 @@ pub enum Command {
         /// Accept a change that a missing typechecker or test runner of the project left unverified.
         #[arg(long)]
         allow_unverified: bool,
+        /// When tests fail, run them on the code before the change too (a temporary checkout of
+        /// HEAD, or of where the branch left --base) and say which ones already failed there.
+        #[arg(long)]
+        against_base: bool,
         /// Check only changes inside these files or directories (an executor's `SCOPE:`).
         #[arg(long, value_delimiter = ',')]
         scope: Vec<String>,
         /// Only compare the staged change with this commit message file: a commit that removes many
         /// files must say how many (what the `commit-msg` git hook runs).
-        #[arg(long, value_name = "FILE", conflicts_with_all = ["full", "tier", "staged", "scope"])]
+        #[arg(long, value_name = "FILE", conflicts_with_all = ["full", "tier", "staged", "base", "scope"])]
         commit_msg: Option<PathBuf>,
     },
     /// Analyze reverse-BFS blast radius and upstream origin via `anvil-graph`.
@@ -346,6 +354,11 @@ pub enum Command {
     Pin {
         #[command(subcommand)]
         sub: PinSubcmd,
+    },
+    /// A made-up secret planted as bait: a call of the agent that carries it is refused.
+    Canary {
+        #[command(subcommand)]
+        sub: CanarySubcmd,
     },
     /// Record and list review findings that surfaced after `anvil check` was green.
     Review {

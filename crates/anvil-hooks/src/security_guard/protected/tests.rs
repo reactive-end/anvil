@@ -89,6 +89,33 @@ fn reading_the_guard_and_working_next_to_it_is_routine() {
 }
 
 #[test]
+fn a_pattern_in_an_unknown_directory_counts_only_when_it_can_name_a_guard_file() {
+    for cmd in [
+        "D=\"/tmp/x/rel\"; mkdir \"$D\" && cd \"$D\"; gh release download v1 --repo o/anvil --pattern '*darwin*'",
+        "cd \"$OUT\" && gh release download v1 --repo o/anvil --pattern '*darwin*'",
+        "cd \"$OUT\" && tar czf anvil.tgz *.txt",
+        "cd \"$OUT\" && mv anvil-*.zip done",
+    ] {
+        let (_, reason) = shell(cmd);
+        assert!(!reason.contains("only the user should do this"), "{cmd}: {reason}");
+    }
+    for cmd in [
+        "cd \"$OUT\" && mv anvil.json config.json",
+        "cd \"$OUT\" && sed -i s/anvil// *.json",
+        "cd \"$OUT\" && sed -i s/anvil// c?nfig.*",
+        "cd \"$OUT\" && sed -i s/anvil// {config,x}.json",
+        "cd \"$OUT\" && sed -i s/anvil// {x,{config,y}}.json",
+        "cd \"$OUT\" && sed -i s/anvil// [a-d]onfig.json",
+        "cd \"$OUT\" && sed -i s/anvil// []c]onfig.json",
+        "cd \"$OUT\" && sed -i s/anvil// *",
+    ] {
+        let (decision, reason) = shell(cmd);
+        assert_eq!(decision, GuardDecision::Ask, "{cmd}: {reason}");
+        assert!(reason.contains("only the user should do this"), "{cmd}: {reason}");
+    }
+}
+
+#[test]
 fn settings_edits_pass_unless_they_drop_the_hooks() {
     let dir = tempfile::tempdir().expect("tmp");
     let root = dir.path();

@@ -59,9 +59,9 @@ fn embedded_templates_meet_size_and_content_constraints() {
         "graph_read_symbol",
         "anvil diff",
         "anvil grep",
-        "anvil daemon start|stop|status",
-        "anvil stats",
-        "PreToolUse",
+        "anvil check",
+        "mem_search",
+        "anvil-allow(<rule>): <reason>",
     ];
     for doc in [templates::AGENTS_MD, templates::CLAUDE_MD] {
         for token in required_tokens {

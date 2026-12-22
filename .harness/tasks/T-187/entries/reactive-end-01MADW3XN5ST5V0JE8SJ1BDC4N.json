@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADW3XN5ST5V0JE8SJ1BDC4N",
+  "task_id": "T-187",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "New `outbound` guard category (ask by default): sending local files, the environment or command output to a host with curl, wget, scp, rsync, nc or PowerShell; pushing to a URL or a remote the repository did not have; public gists and repositories; publishing packages and releases; merging a pull request. Safe mode off keeps running what can be undone but refuses what cannot: publishing a package and sending the environment.",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-hooks && cargo test -q -p anvil-cli --test security_guard_config_e2e --test safe_mode_e2e --test security_boundaries_and_git_hooks_e2e --test eval_e2e",
+  "timestamp": "2026-12-22T03:18:29.850911100Z"
+}

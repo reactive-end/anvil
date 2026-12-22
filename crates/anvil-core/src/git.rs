@@ -1,9 +1,14 @@
 //! Fast Git helpers: pure-Rust repo root walk and batched/NUL-safe status & diff queries.
 
+pub mod base_checkout;
+mod change_set;
+mod commit_times;
 mod diff;
 
+pub use change_set::{ChangeSet, ChangedPaths};
+pub use commit_times::{CommitTimes, commit_times};
 pub use diff::{
-    AddedLines, LineChanges, RemovedAt, added_lines_of, batched_staged_diffs,
+    AddedLines, LineChanges, RemovedAt, added_lines_of, batched_diffs_since, batched_staged_diffs,
     batched_working_tree_diffs, line_changes_of, parse_added_lines,
 };
 
@@ -211,19 +216,12 @@ pub fn staged_content(repo_root: &Path, rel: &str) -> Result<Option<String>> {
     Ok(crate::fs_util::decode_source(bytes))
 }
 
-/// Untracked files larger than this are left out of [`pending_diffs`].
+/// Untracked files larger than this are left out of [`ChangeSet::diffs`].
 const MAX_UNTRACKED_DIFF_BYTES: u64 = 1024 * 1024;
 
-/// Per-file diffs of the pending change against `HEAD`, with each untracked file as a new file
-/// that adds all its lines, so rules over diffs also see files git does not track yet.
+/// Per-file diffs of the pending change against `HEAD`, untracked files included.
 pub fn pending_diffs(repo_root: &Path) -> Result<FxHashMap<String, String>> {
-    let mut diffs = batched_working_tree_diffs(repo_root)?;
-    for rel in working_tree_status(repo_root)?.untracked {
-        if let Some(diff) = new_file_diff(repo_root, &rel) {
-            diffs.entry(rel).or_insert(diff);
-        }
-    }
-    Ok(diffs)
+    ChangeSet::Uncommitted.diffs(repo_root)
 }
 
 /// The unified diff git would show for adding `rel` as a new file; `None` when it cannot be read
@@ -254,21 +252,8 @@ pub fn added_line_ranges(repo_root: &Path, staged: bool) -> Result<AddedLines> {
 
 /// Added line ranges and removal points of the pending change, untracked files included.
 pub fn line_changes(repo_root: &Path, staged: bool) -> Result<LineChanges> {
-    let diffs = if staged {
-        batched_staged_diffs(repo_root)?
-    } else {
-        batched_working_tree_diffs(repo_root)?
-    };
-    let mut changes = line_changes_of(&diffs);
-    if !staged {
-        for path in working_tree_status(repo_root)?.untracked {
-            let lines = fs::read_to_string(repo_root.join(&path)).map(|text| text.lines().count());
-            if let Ok(count @ 1..) = lines {
-                changes.added.insert(path, vec![(1, u32::try_from(count).unwrap_or(u32::MAX))]);
-            }
-        }
-    }
-    Ok(changes)
+    let change = if staged { ChangeSet::Staged } else { ChangeSet::Uncommitted };
+    change.line_changes(repo_root)
 }
 
 fn sort_dedup(items: &mut Vec<String>) {

@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADXKSNKNV1HVMRNXH4X30XR",
+  "task_id": "T-194",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "On a Tier 1 test failure, rerun the failed suite once (unstable) and at the base commit in a temporary worktree (failing before); keep a local history per suite",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-core test_history && cargo test -q -p anvil-cli --test test_verdict_e2e",
+  "timestamp": "2026-12-22T03:44:38.652191100Z"
+}

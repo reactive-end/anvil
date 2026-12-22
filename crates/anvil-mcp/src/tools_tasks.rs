@@ -218,7 +218,7 @@ fn handle_task_done(root: &Path, args: &Value) -> Result<Value> {
         "files_touched": task.files_touched,
         "memory": memory,
     });
-    add_verify_hint(&mut result, verification::close_hint(&task));
+    add_verify_hint(&mut result, verification::close_hint(root, &task));
     add_docs_steps(root, &mut result, &task.files_touched, Some(task.created_at));
     Ok(result)
 }

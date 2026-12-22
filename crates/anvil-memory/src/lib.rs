@@ -5,6 +5,7 @@ pub mod model;
 pub mod query;
 pub mod quotes;
 pub mod redactor;
+pub mod review;
 pub mod schema;
 mod scoped;
 pub mod staleness;
@@ -356,6 +357,12 @@ impl MemoryEngine {
         provider: &dyn SymbolFreshnessProvider,
     ) -> Result<Vec<StalenessUpdate>> {
         staleness::evaluate_staleness(&mut self.store, provider)
+    }
+
+    /// Lists the records of a repository's memory that need another look (see [`review`]).
+    pub fn review(&self, commits: &review::Commits) -> Result<review::Review> {
+        let root = self.project_root.as_deref().unwrap_or(Path::new("."));
+        Ok(review::review(&self.store.list_all()?, root, commits))
     }
 
     /// Fast PostToolUse invalidation marking observations tied to `changed_files` as `NeedsVerification`.

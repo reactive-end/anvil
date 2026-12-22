@@ -76,6 +76,23 @@ fn a_loop_that_keeps_failing_the_same_way_halts_with_exit_2() {
 }
 
 #[test]
+fn a_blocked_agent_ends_the_loop_and_its_notes_reach_the_report() {
+    let repo = repo();
+    write_spec(repo.path(), "blocked", &[], 5);
+    let path = repo.path().join(".harness/loops/blocked.json");
+    let mut spec: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).expect("read")).expect("json");
+    let said = "loop.say=ANVIL-NOTE: the port is taken\nANVIL-BLOCKED: no API key";
+    spec["agent"] = json!(["git", "-c", said, "config", "--get", "loop.say"]);
+    std::fs::write(&path, spec.to_string()).expect("write");
+    let out = run(repo.path(), &["loop", "run", "blocked"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(2), "{text}");
+    assert!(text.contains("Result: blocked (the agent is blocked: no API key)"), "{text}");
+    assert!(text.contains("Iterations: 1") && text.contains("- the port is taken"), "{text}");
+}
+
+#[test]
 fn the_kill_switch_stops_the_loop_before_its_next_iteration() {
     let repo = repo();
     write_spec(repo.path(), "halt", &["loop", "stop", "halt"], 5);

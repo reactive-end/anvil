@@ -6,8 +6,8 @@ use anyhow::{Result, bail};
 use tempfile::TempDir;
 
 use anvil_core::git::{
-    DiffScope, all_diff, batched_working_tree_diffs, changed_files, current_branch, file_diff,
-    head_commit, repo_root, working_tree_status,
+    ChangeSet, DiffScope, all_diff, batched_working_tree_diffs, changed_files, current_branch,
+    file_diff, head_commit, repo_root, working_tree_status,
 };
 
 fn git(cwd: &Path, args: &[&str]) -> Result<()> {
@@ -105,5 +105,43 @@ fn working_tree_status_and_batched_diffs_handle_spaces_and_non_ascii() -> Result
     assert!(diffs.get("dir with spaces/café file.txt").is_some_and(|d| d.contains("+v2")));
     assert!(diffs.get("added.txt").is_some_and(|d| d.contains("+new")));
     assert!(diffs.get("to_delete.txt").is_some_and(|d| d.contains("-bye")));
+    Ok(())
+}
+
+#[test]
+fn a_change_since_a_ref_has_commits_edits_renames_and_untracked_files() -> Result<()> {
+    let tmp = TempDir::new()?;
+    let dir = tmp.path();
+    git(dir, &["init", "-b", "main"])?;
+    git(dir, &["config", "user.name", "Anvil Test"])?;
+    git(dir, &["config", "user.email", "test@anvil.local"])?;
+    for name in ["kept", "gone", "moved"] {
+        fs::write(dir.join(format!("{name}.txt")), format!("{name} one\ntwo\nthree\nfour\n"))?;
+    }
+    git(dir, &["add", "-A"])?;
+    git(dir, &["commit", "-m", "base"])?;
+    git(dir, &["checkout", "-b", "feature"])?;
+    git(dir, &["mv", "moved.txt", "new name.txt"])?;
+    git(dir, &["rm", "gone.txt"])?;
+    fs::write(dir.join("committed.txt"), "a\nb\n")?;
+    git(dir, &["add", "-A"])?;
+    git(dir, &["commit", "-m", "change"])?;
+    fs::write(dir.join("kept.txt"), "kept one\ntwo\nthree\nfour\nfive\n")?;
+    fs::write(dir.join("untracked.txt"), "x\n")?;
+
+    let change = ChangeSet::since(dir, "main")?;
+    let paths = change.paths(dir)?;
+    let all = ["committed.txt", "gone.txt", "kept.txt", "new name.txt", "untracked.txt"];
+    assert_eq!(paths.all, all);
+    assert_eq!(paths.added, ["committed.txt", "new name.txt", "untracked.txt"]);
+    let lines = change.line_changes(dir)?;
+    assert_eq!(lines.added["committed.txt"], [(1, 2)]);
+    assert_eq!(lines.added["kept.txt"], [(5, 5)]);
+    assert_eq!(lines.added["untracked.txt"], [(1, 1)]);
+    assert!(!lines.added.contains_key("new name.txt"));
+    assert!(change.diffs(dir)?.contains_key("untracked.txt"));
+
+    assert_eq!(ChangeSet::Uncommitted.paths(dir)?.all, ["kept.txt", "untracked.txt"]);
+    assert!(ChangeSet::since(dir, "origin/main").is_err());
     Ok(())
 }

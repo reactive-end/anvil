@@ -73,12 +73,13 @@ fn cmd_run(root: &Path, name: &str) -> Result<()> {
     let spec = loops::load(root, name)?;
     let summary = runner::run(root, name, &spec)?;
     let report = format!(
-        "# Loop `{name}`\n\n- Result: {} ({})\n- Iterations: {}\n- Cost: ${:.2}\n- Tokens: {}\n- Trace: `.harness/.state/loops/{name}/trace.jsonl`\n{}",
+        "# Loop `{name}`\n\n- Result: {} ({})\n- Iterations: {}\n- Cost: ${:.2}\n- Tokens: {}\n- Trace: `.harness/.state/loops/{name}/trace.jsonl`\n{}{}",
         summary.end.as_str(),
         summary.detail,
         summary.iterations,
         summary.cost_usd,
         summary.tokens,
+        notes(&summary.notes),
         next_step(summary.end, name)
     );
     let _ = std::fs::write(loops::state_dir(root, name).join("report.md"), &report);
@@ -89,6 +90,14 @@ fn cmd_run(root: &Path, name: &str) -> Result<()> {
     Err(ExitCodeError::with_message(2, format!("loop `{name}` halted: {}", summary.detail)).into())
 }
 
+/// The problems the agent reported, which a passing check does not show.
+fn notes(reported: &[String]) -> String {
+    if reported.is_empty() {
+        return String::new();
+    }
+    format!("\nReported by the agent:\n- {}\n", reported.join("\n- "))
+}
+
 /// What the person should do after the loop ended this way.
 fn next_step(end: LoopEnd, name: &str) -> String {
     let step = match end {
@@ -96,6 +105,7 @@ fn next_step(end: LoopEnd, name: &str) -> String {
         LoopEnd::Stopped => format!("Resume with `anvil loop run {name}` when ready."),
         LoopEnd::Budget => "Review the trace; raise the budget in the spec only if the iterations were making progress.".to_owned(),
         LoopEnd::Stuck | LoopEnd::NoProgress => "The agent is not converging: read the last iteration log and give it a narrower goal or fix the blocker yourself.".to_owned(),
+        LoopEnd::Blocked => format!("Clear what blocks the agent, then run `anvil loop run {name}` again."),
         LoopEnd::AgentFailed => "The agent did not run properly: check its command in the spec and the iteration logs.".to_owned(),
     };
     format!("\nNext: {step}\n")
@@ -110,11 +120,12 @@ fn cmd_status(root: &Path, name: &str) -> Result<()> {
     }
     for entry in &trace {
         println!(
-            "#{} agent_exit={} changed={} check_exit={} cost={} tokens={} {}ms",
+            "#{} agent_exit={} changed={} check_exit={} verifier_exit={} cost={} tokens={} {}ms",
             entry.iteration,
             entry.agent_exit,
             entry.changed.map_or("?".to_owned(), |c| c.to_string()),
             entry.done_when_exit,
+            entry.verifier_exit.map_or("-".to_owned(), |code| code.to_string()),
             entry.cost_usd.map_or("-".to_owned(), |c| format!("${c:.2}")),
             entry.tokens.map_or("-".to_owned(), |t| t.to_string()),
             entry.duration_ms

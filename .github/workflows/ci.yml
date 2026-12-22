@@ -28,6 +28,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # `anvil check --base` compares with the commit the branch left.
+          fetch-depth: 0
 
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
@@ -47,6 +50,14 @@ jobs:
 
       - name: Harness evals (guards both ways, injected-context footprint vs baseline)
         run: cargo run -q -p anvil-cli -- eval run
+
+      # Hooks do not run in every clone (cloud threads, `git commit --no-verify`, a machine without
+      # Anvil), so the rules are applied once more to all the pull request commits.
+      - name: Anvil's own rules on the pull request
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: cargo run -q -p anvil-cli -- check --base "origin/${BASE_REF}" --no-tests
 
       - name: Advisory SRP line budget report (> 350 lines)
         if: matrix.os == 'ubuntu-latest'

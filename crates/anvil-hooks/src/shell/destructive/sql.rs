@@ -5,7 +5,7 @@ pub mod access;
 use std::path::Path;
 
 use super::super::command_name;
-use super::super::expand::Invocation;
+use super::super::expand::{Invocation, own_arguments};
 use access::{Access, mongo_access, redis_access, sql_access};
 
 /// Statements dangerous in any command line, because the text rarely appears by accident.
@@ -211,10 +211,14 @@ pub fn describe_client_write(root: &Path, inv: &Invocation) -> Option<&'static s
     }
 }
 
-/// Scans the arguments of `inv`, plus its stdin when it is a database client.
+/// Scans the arguments of `inv`, plus its stdin when it is a database client. What Git is given is
+/// a message, a pattern, or a path, never a statement.
 pub fn describe_invocation(inv: &Invocation) -> Option<&'static str> {
-    let mut text = inv.args.join(" ");
+    if inv.name == "git" {
+        return None;
+    }
     let in_client = SQL_CLIENTS.contains(&inv.name.as_str());
+    let mut text = if in_client { inv.args.join(" ") } else { own_arguments(inv).join(" ") };
     if in_client {
         for stdin in &inv.stdin_text {
             text.push(' ');

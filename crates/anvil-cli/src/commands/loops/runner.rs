@@ -28,15 +28,19 @@ pub struct RunSummary {
     pub cost_usd: f64,
     pub tokens: u64,
     pub detail: String,
+    /// Problems the agent reported along the way.
+    pub notes: Vec<String>,
 }
 
-/// Outcome of a check command.
+/// Outcome of the checks: the first one that failed, or the last one.
 struct Check {
     code: i32,
     output: String,
+    /// The verifier's exit code, when the stop condition passed and it ran.
+    verifier: Option<i32>,
 }
 
-/// Counters that decide when the loop gives up.
+/// What the run has spent and learned so far, which decides when the loop gives up.
 #[derive(Default)]
 struct Limits {
     last_failure: Option<String>,
@@ -45,6 +49,7 @@ struct Limits {
     agent_failures: u32,
     cost_usd: f64,
     tokens: u64,
+    notes: Vec<String>,
 }
 
 /// Runs loop `name` from `spec` until it is done or halts.
@@ -80,6 +85,7 @@ fn summary(end: LoopEnd, iterations: u32, limits: &Limits, detail: &str) -> RunS
         cost_usd: limits.cost_usd,
         tokens: limits.tokens,
         detail: detail.to_owned(),
+        notes: limits.notes.clone(),
     }
 }
 
@@ -104,13 +110,21 @@ fn iterate(
     let started_at = Utc::now();
     let started = Instant::now();
     let before = tree_state(root);
-    let prompt = build_prompt(name, spec, iteration, previous);
+    let left = deadline.saturating_duration_since(started);
+    let prompt = build_prompt(name, spec, iteration, previous, &budget_left(spec, limits, left));
+    let prompt = with_notes(prompt, &limits.notes);
     let log = loops::state_dir(root, name).join(format!("iteration-{iteration}.log"));
     let agent = run_agent(root, name, spec, &prompt, &log, deadline)?;
     let output = fs::read_to_string(&log).unwrap_or_default();
     let (cost, tokens) = loops::agent_usage(&output);
     limits.cost_usd += cost.unwrap_or(0.0);
     limits.tokens += tokens.unwrap_or(0);
+    let report = loops::agent_report(&output);
+    for note in &report.notes {
+        if !limits.notes.contains(note) {
+            limits.notes.push(note.clone());
+        }
+    }
     let agent_ok = agent == 0 && !output.trim().is_empty();
     limits.agent_failures = if agent_ok { 0 } else { limits.agent_failures + 1 };
     let changed = before.zip(tree_state(root)).map(|(a, b)| a != b);
@@ -123,9 +137,10 @@ fn iterate(
         changed,
         cost_usd: cost,
         tokens,
-        done_when_exit: check.code,
-        verifier_exit: None,
+        done_when_exit: if check.verifier.is_some() { 0 } else { check.code },
+        verifier_exit: check.verifier,
         failure: if check.code == 0 { String::new() } else { failure_print(&check.output) },
+        report,
     };
     Ok((entry, check))
 }
@@ -139,6 +154,9 @@ fn judge(
 ) -> Option<(LoopEnd, String)> {
     if check.code == 0 {
         return Some((LoopEnd::Done, "the stop condition and the verifier pass".to_owned()));
+    }
+    if let Some(reason) = &entry.report.blocked {
+        return Some((LoopEnd::Blocked, format!("the agent is blocked: {reason}")));
     }
     if limits.agent_failures >= AGENT_FAILURE_LIMIT {
         return Some((
@@ -183,7 +201,10 @@ fn run_checks(root: &Path, spec: &LoopSpec, deadline: Instant) -> Result<Check> 
         return Ok(done);
     }
     match &spec.verifier {
-        Some(verifier) => run_shell(root, verifier, deadline),
+        Some(verifier) => {
+            let check = run_shell(root, verifier, deadline)?;
+            Ok(Check { verifier: Some(check.code), ..check })
+        }
         None => Ok(done),
     }
 }
@@ -193,22 +214,49 @@ fn run_shell(root: &Path, command: &str, deadline: Instant) -> Result<Check> {
     let out = run_verify_shell(root, command, remaining)?;
     let mut output = String::from_utf8_lossy(&out.stdout).into_owned();
     output.push_str(&String::from_utf8_lossy(&out.stderr));
-    Ok(Check { code: out.status_code, output })
+    Ok(Check { code: out.status_code, output, verifier: None })
 }
 
 fn failure_print(output: &str) -> String {
     fingerprint_normalized(&normalize_error(output))[..16].to_owned()
 }
 
-/// The prompt of one iteration: goal, stop condition, how it fails now, and the loop's rules.
-fn build_prompt(name: &str, spec: &LoopSpec, iteration: u32, check: &Check) -> String {
+/// What is left of each budget the loop has, for the agent to size its next step.
+fn budget_left(spec: &LoopSpec, limits: &Limits, time: Duration) -> String {
+    let mut left = format!("{} of {} minutes", time.as_secs() / 60, spec.max_minutes);
+    if let Some(max) = spec.max_cost_usd {
+        left.push_str(&format!(", ${:.2} of ${max:.2}", (max - limits.cost_usd).max(0.0)));
+    }
+    if let Some(max) = spec.max_tokens {
+        left.push_str(&format!(", {} of {max} tokens", max.saturating_sub(limits.tokens)));
+    }
+    left
+}
+
+/// Adds what earlier iterations reported: each one starts without the memory of the last.
+fn with_notes(mut prompt: String, notes: &[String]) -> String {
+    if !notes.is_empty() {
+        prompt.push_str("\nEarlier iterations reported:\n- ");
+        prompt.push_str(&notes.join("\n- "));
+    }
+    prompt
+}
+
+/// The prompt of one iteration: goal, stop condition, how it fails now, what is left to spend, and
+/// the loop's rules.
+fn build_prompt(name: &str, spec: &LoopSpec, iteration: u32, check: &Check, left: &str) -> String {
     let lines: Vec<&str> = check.output.lines().collect();
     let tail = lines[lines.len().saturating_sub(FAILURE_TAIL_LINES)..].join("\n");
     let verifier =
         spec.verifier.as_deref().map(|v| format!(" and then `{v}` passes")).unwrap_or_default();
+    let fails = if check.verifier.is_some() { "The second one fails" } else { "It fails" };
     let mut prompt = format!(
-        "You are working unattended in the Anvil loop `{name}`, iteration {iteration} of at most {}.\nGoal: {}\nThe loop ends when `{}` passes{verifier}. It fails now; its last lines:\n```\n{tail}\n```\nRules: make the smallest change that moves the check toward passing; never disable, skip or delete tests or checks to make it pass; do not commit or push; if you cannot make progress, say why in one line and stop.",
-        spec.max_iterations, spec.goal, spec.done_when
+        "You are working unattended in the Anvil loop `{name}`, iteration {iteration} of at most {}.\nGoal: {}\nThe loop ends when `{}` passes{verifier}. {fails} now; its last lines:\n```\n{tail}\n```\nLeft to spend on the whole loop: {left}.\nRules: make the smallest change that moves the check toward passing; never disable, skip or delete tests or checks to make it pass; do not commit or push.\nNobody is watching, so report in your closing message. When only a person can clear what stops you (a missing credential, a broken tool, a goal that contradicts the code), end with a line that opens with `{blocked}` and the reason: the loop stops there instead of spending the rest. When something else got in the way (a flaky test, a wrong instruction), add a line that opens with `{note}`; the next iteration and the person read it.",
+        spec.max_iterations,
+        spec.goal,
+        spec.done_when,
+        blocked = loops::BLOCKED_MARK,
+        note = loops::NOTE_MARK,
     );
     if let Some(extra) = &spec.instructions {
         prompt.push('\n');
@@ -281,4 +329,25 @@ fn append_trace(dir: &Path, entry: &TraceEntry) -> Result<()> {
         fs::OpenOptions::new().create(true).append(true).open(dir.join("trace.jsonl"))?;
     writeln!(file, "{}", serde_json::to_string(entry)?)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_prompt_carries_what_is_left_and_what_earlier_iterations_reported() {
+        let raw = r#"{"goal":"g","agent":["x"],"done_when":"test","verifier":"lint","max_cost_usd":2.0,"max_tokens":1000}"#;
+        let spec: LoopSpec = serde_json::from_str(raw).expect("spec");
+        let limits = Limits { cost_usd: 0.5, tokens: 1200, ..Limits::default() };
+        let left = budget_left(&spec, &limits, Duration::from_secs(12 * 60 + 5));
+        assert_eq!(left, "12 of 60 minutes, $1.50 of $2.00, 0 of 1000 tokens");
+        let check = Check { code: 1, output: "boom".to_owned(), verifier: Some(1) };
+        let prompt = build_prompt("fix", &spec, 2, &check, &left);
+        assert!(prompt.contains(&left) && prompt.contains("The second one fails"), "{prompt}");
+        assert_eq!(loops::agent_report(&prompt), loops::AgentReport::default());
+        assert_eq!(with_notes("p".to_owned(), &[]), "p");
+        let noted = with_notes(prompt, &["the port is taken".to_owned()]);
+        assert!(noted.ends_with("Earlier iterations reported:\n- the port is taken"), "{noted}");
+    }
 }

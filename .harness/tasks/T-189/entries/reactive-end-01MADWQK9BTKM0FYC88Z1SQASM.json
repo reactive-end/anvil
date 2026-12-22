@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADWQK9BTKM0FYC88Z1SQASM",
+  "task_id": "T-189",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "`cd \"$D\" && gh release download v1 --pattern '*darwin*'` was refused as changing the guard settings (report 2c255f29450e)",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-hooks",
+  "timestamp": "2026-12-22T03:29:14.590405400Z"
+}

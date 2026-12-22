@@ -1,0 +1,6 @@
+{
+  "task_id": "T-184",
+  "created_by": "reactive-end",
+  "request": "Smaller development builds: line tables only, no debug info for dependencies",
+  "created_at": "2026-12-22T00:26:18.920811800Z"
+}

@@ -13,7 +13,7 @@ use anvil_core::safe_mode;
 
 use super::payload::{extract_rel_file, is_mutating_file_tool, strip_tool_namespace};
 use super::shell::dirs::{join, with_directories};
-use super::shell::{Risk, destructive, expand, git, secrets};
+use super::shell::{Risk, destructive, expand, git, outbound, secrets};
 use inputs::{GuardText, TextKind};
 
 /// What the guard decided about one tool call, and why.
@@ -218,10 +218,12 @@ fn describe_shell(root: &Path, session: &str, cmd: &str, shell: ShellKind) -> Ve
             .or_else(|| destructive::describe_method(root, dir, before?, inv))
             .or_else(|| secrets::describe(inv).map(secret));
         risks.extend(risk);
+        risks.extend(outbound::describe(root, dir, inv, &expansion.invocations));
         before = Some(inv);
     }
     let code_reads = expansion.inline_code.iter().filter_map(|code| secrets::describe_code(code));
     risks.extend(code_reads.map(secret));
+    risks.extend(expansion.inline_code.iter().filter_map(|code| outbound::describe_code(code)));
     risks.extend(expansion.opaque.map(|desc| Risk::new(GuardCategory::Opaque, desc)));
     risks
 }
@@ -287,5 +289,7 @@ mod secret_files;
 
 #[cfg(test)]
 mod bypass_tests;
+#[cfg(test)]
+mod properties;
 #[cfg(test)]
 mod tests;

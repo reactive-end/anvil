@@ -26,12 +26,13 @@ const HOST: &str = "changing the settings that run Anvil's hooks";
 const GIT_HOOKS: &str = "disabling the repository's git hooks";
 
 /// Files that decide what the guard allows: the repository config and its last valid copy, the MCP
-/// proxy policy, and the safe-mode switch.
+/// proxy policy, the safe-mode switch, and the planted canary.
 const GUARD_FILES: &[&str] = &[
     ".harness/config.json",
     anvil_core::config::LAST_GOOD_FILE,
     ".harness/mcp-proxy.json",
     anvil_core::safe_mode::STATE_FILE,
+    anvil_core::canary::STATE_FILE,
 ];
 /// Agent settings that hold the hooks through which the guard runs.
 const HOST_FILES: &[&str] = &[".claude/settings.json", ".claude/settings.local.json"];
@@ -214,25 +215,49 @@ fn classify_anchored(path: &str, removes: bool) -> Option<&'static str> {
     PROTECTED_DIRS.iter().find(|(dir, _)| removes && path == *dir).map(|(_, reason)| *reason)
 }
 
-/// Whether the pattern `glob` can match `file`: each segment is compared up to its first wildcard.
+/// Whether the pattern `glob` can match `file`, compared segment by segment.
 fn glob_reaches(glob: &str, file: &str) -> bool {
     let mut names = file.split('/');
     for segment in glob.split('/') {
         if segment == "**" {
             return true;
         }
-        let Some(name) = names.next() else { return false };
-        let literal = segment.split(['*', '?', '[', '{']).next().unwrap_or(segment);
-        let whole = literal.len() == segment.len();
-        if (whole && segment != name) || !name.starts_with(literal) {
-            return false;
-        }
-        let tail = segment.rsplit(['*', '?', ']', '}']).next().unwrap_or(segment);
-        if !whole && !name.ends_with(tail) {
+        if !names.next().is_some_and(|name| segment_reaches(segment, name)) {
             return false;
         }
     }
     names.next().is_none()
+}
+
+/// Whether one path segment of a pattern can match `name`. A `[set]` or `{a,b}` counts as any text
+/// up to the last bracket that closes it, so the answer is `false` only when no reading matches.
+fn segment_reaches(pattern: &str, name: &str) -> bool {
+    let name: Vec<char> = name.chars().collect();
+    // Which lengths of `name` the pattern read so far can match.
+    let mut reached = vec![false; name.len() + 1];
+    reached[0] = true;
+    let mut rest = pattern.chars();
+    while let Some(next) = rest.next() {
+        let closer = match next {
+            '{' => Some('}'),
+            '[' => Some(']'),
+            _ => None,
+        };
+        if let Some(closer) = closer {
+            let left = rest.as_str();
+            rest = left.rfind(closer).map_or("", |at| &left[at + 1..]).chars();
+        }
+        if next == '*' || closer.is_some() {
+            let first = reached.iter().position(|hit| *hit).unwrap_or(reached.len());
+            reached[first..].fill(true);
+            continue;
+        }
+        for at in (0..name.len()).rev() {
+            reached[at + 1] = reached[at] && (next == '?' || next == name[at]);
+        }
+        reached[0] = false;
+    }
+    reached[name.len()]
 }
 
 /// A file tool, or an MCP tool that writes, moves, or deletes files, aimed at a protected path.

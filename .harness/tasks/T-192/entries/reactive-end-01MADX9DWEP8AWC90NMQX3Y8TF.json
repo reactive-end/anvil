@@ -1,0 +1,43 @@
+{
+  "entry_id": "01MADX9DWEP8AWC90NMQX3Y8TF",
+  "task_id": "T-192",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Block of 3.9 KB shared by five templates, skills softened, baseline refreshed",
+  "files_touched": [
+    ".agents/skills/living-docs/SKILL.md",
+    ".agents/skills/memory-hygiene/SKILL.md",
+    ".agents/skills/subagent-routing/SKILL.md",
+    ".agents/skills/visual-qa/SKILL.md",
+    ".claude/skills/living-docs/SKILL.md",
+    ".claude/skills/memory-hygiene/SKILL.md",
+    ".claude/skills/subagent-routing/SKILL.md",
+    ".claude/skills/visual-qa/SKILL.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "crates/anvil-adapters/src/templates.rs",
+    "crates/anvil-adapters/tests/inbox_and_stop_hardening.rs",
+    "crates/anvil-adapters/tests/sync_non_destructive.rs",
+    "crates/anvil-cli/tests/agent_guidelines_e2e.rs",
+    "templates/AGENTS.md",
+    "templates/CLAUDE.md",
+    "templates/CODEX.md",
+    "templates/CURSOR.md",
+    "templates/WINDSURF.md",
+    "templates/skills/living-docs/SKILL.md",
+    "templates/skills/memory-hygiene/SKILL.md",
+    "templates/skills/subagent-routing/SKILL.md",
+    "templates/skills/visual-qa/SKILL.md"
+  ],
+  "done_steps": [
+    "templates",
+    "skills",
+    "tests",
+    "baseline"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-12-22T03:38:58.863156500Z"
+}

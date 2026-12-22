@@ -1,0 +1,10 @@
+{
+  "entry_id": "01MADXKSEV1NNGW5TV6P90G371",
+  "task_id": "T-194",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Failed tests are told apart: broken by the change, already failing before it, or unstable",
+  "files_touched": [],
+  "timestamp": "2026-12-22T03:44:38.443486800Z"
+}

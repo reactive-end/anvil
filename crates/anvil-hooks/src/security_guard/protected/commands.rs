@@ -143,6 +143,9 @@ pub fn describe(expansion: &Expansion) -> Option<&'static str> {
     if runs(|inv| anvil_words(inv, "safe-mode", &["off"]), &["anvil safe-mode off"]) {
         return Some("turning safe mode off, which lets Anvil work without asking");
     }
+    if runs(|inv| anvil_words(inv, "canary", &["remove"]), &["anvil canary remove"]) {
+        return Some("removing the canary token that shows when secrets are sought");
+    }
     let guard = ["anvil guard set", "anvil guard add", "anvil guard remove", "anvil guard reset"];
     if runs(|inv| anvil_words(inv, "guard", GUARD_WRITERS), &guard) {
         return Some(super::GUARD);

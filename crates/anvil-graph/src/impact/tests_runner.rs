@@ -8,6 +8,7 @@ use std::process::Command;
 use anvil_core::compressor::compress_output;
 use anvil_core::config::AnvilConfig;
 use anvil_core::fs_util::{resolve_godot_bin, resolve_local_or_path_bin};
+use anvil_core::git::base_checkout::original_of;
 use anvil_core::proc_util::run_command_with_timeout;
 use anvil_core::traits::{CompressedOutput, SkipReason};
 use anyhow::Result;
@@ -24,35 +25,55 @@ pub fn run_impacted_tests(
     config: &AnvilConfig,
     related_tests: &[String],
 ) -> Result<Vec<CompressedOutput>> {
-    if related_tests.is_empty() {
-        return Ok(Vec::new());
+    let runs = run_test_groups(repo_root, config, related_tests)?;
+    Ok(runs.into_iter().flat_map(|run| run.outputs).collect())
+}
+
+/// The test files of one language and what their runner said.
+#[derive(Debug)]
+pub struct TestRun {
+    pub files: Vec<String>,
+    pub outputs: Vec<CompressedOutput>,
+}
+
+impl TestRun {
+    pub fn failed(&self) -> bool {
+        self.outputs.iter().any(|out| out.skip.is_none() && !out.passed)
     }
 
+    /// Every runner ran and passed.
+    pub fn passed(&self) -> bool {
+        !self.outputs.is_empty() && self.outputs.iter().all(|out| out.skip.is_none() && out.passed)
+    }
+}
+
+/// [`run_impacted_tests`], with the files each result is about.
+pub fn run_test_groups(
+    repo_root: &Path,
+    config: &AnvilConfig,
+    related_tests: &[String],
+) -> Result<Vec<TestRun>> {
+    type Runner = fn(&Path, &AnvilConfig, &[&str]) -> Result<Vec<CompressedOutput>>;
     let buckets = partition_tests(related_tests);
-    let mut results = Vec::new();
-
-    if !buckets.js_ts.is_empty() {
-        results.extend(run_js_tests(repo_root, config, &buckets.js_ts)?);
+    let groups: [(Vec<&str>, Runner); 7] = [
+        (buckets.js_ts, run_js_tests),
+        (buckets.python, |root, cfg, files| {
+            run_simple_file_runner(root, cfg, "pytest", &[], files)
+        }),
+        (buckets.dart, |root, cfg, files| Ok(vec![run_dart_flutter_tests(root, cfg, files)?])),
+        (buckets.kotlin, |root, cfg, files| Ok(vec![run_kotlin_tests(root, cfg, files)?])),
+        (buckets.rust, run_rust_tests),
+        (buckets.php, run_php_tests),
+        (buckets.godot, |root, cfg, files| Ok(vec![run_godot_gut_tests(root, cfg, files)?])),
+    ];
+    let mut runs = Vec::new();
+    for (files, runner) in groups {
+        if !files.is_empty() {
+            let outputs = runner(repo_root, config, &files)?;
+            runs.push(TestRun { files: files.into_iter().map(str::to_owned).collect(), outputs });
+        }
     }
-    if !buckets.python.is_empty() {
-        results.extend(run_simple_file_runner(repo_root, config, "pytest", &[], &buckets.python)?);
-    }
-    if !buckets.dart.is_empty() {
-        results.push(run_dart_flutter_tests(repo_root, config, &buckets.dart)?);
-    }
-    if !buckets.kotlin.is_empty() {
-        results.push(run_kotlin_tests(repo_root, config, &buckets.kotlin)?);
-    }
-    if !buckets.rust.is_empty() {
-        results.extend(run_rust_tests(repo_root, config, &buckets.rust)?);
-    }
-    if !buckets.php.is_empty() {
-        results.extend(run_php_tests(repo_root, config, &buckets.php)?);
-    }
-    if !buckets.godot.is_empty() {
-        results.push(run_godot_gut_tests(repo_root, config, &buckets.godot)?);
-    }
-    Ok(results)
+    Ok(runs)
 }
 
 #[derive(Default)]
@@ -144,6 +165,10 @@ pub(super) fn resolve_bin_subrepo_or_root(
     repo_root: &Path,
     bin: &str,
 ) -> Option<PathBuf> {
+    // A checkout of an earlier commit has no installed packages: the repository's own serve it.
+    if let (Some(work_dir), Some(repo_root)) = (original_of(work_dir), original_of(repo_root)) {
+        return resolve_bin_subrepo_or_root(&work_dir, &repo_root, bin);
+    }
     resolve_local_or_path_bin(work_dir, bin).or_else(|| {
         (work_dir != repo_root).then(|| resolve_local_or_path_bin(repo_root, bin)).flatten()
     })

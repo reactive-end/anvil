@@ -8,7 +8,8 @@ pub(super) fn run_pre_tool_guards(
     config: &AnvilConfig,
     input: &NormalizedHookInput,
 ) -> Option<HookOutcome> {
-    security_guard::check_security_guard(root, &config.security_guard, input)
+    anvil_hooks::canary::check_call(root, input)
+        .or_else(|| security_guard::check_security_guard(root, &config.security_guard, input))
         .or_else(|| anvil_hooks::isolation::check_isolation(root, config, input))
         .or_else(|| search_guard::check_search_guard(root, config, input))
         .or_else(|| token_guard::check_read_token_guard(root, config, input))
@@ -186,6 +187,7 @@ pub(super) fn handle_post_tool_use(
     }
     update_circuit_from_output(root, config, input, &mut messages);
     messages.extend(machine_install_note(input));
+    messages.extend(anvil_hooks::canary::check_result(root, input));
     let mut outcome = HookOutcome::with_messages(messages);
     outcome.updated_tool_output = shortened_shell_output(root, config, input);
     outcome

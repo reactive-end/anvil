@@ -2,6 +2,7 @@
 
 pub mod allow_marker;
 pub mod brief_mode;
+pub mod canary;
 pub mod check_cache;
 pub mod circuit_breaker;
 pub mod commit_intent;
@@ -27,6 +28,7 @@ pub mod sonar;
 pub mod stack_detector;
 pub mod stats;
 pub mod test_files;
+pub mod test_history;
 pub mod test_tampering;
 pub mod tier0_cache;
 pub mod traits;

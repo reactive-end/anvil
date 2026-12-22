@@ -25,6 +25,12 @@ pub fn batched_staged_diffs(repo_root: &Path) -> Result<FxHashMap<String, String
     Ok(split_batched_diffs(&raw))
 }
 
+/// Runs ONE `git diff -M <commit>` call: what changed since `commit`, committed or not.
+pub fn batched_diffs_since(repo_root: &Path, commit: &str) -> Result<FxHashMap<String, String>> {
+    let raw = run_git_unquoted(repo_root, &["diff", "-M", commit, "--"])?;
+    Ok(split_batched_diffs(&raw))
+}
+
 fn split_batched_diffs(raw: &str) -> FxHashMap<String, String> {
     let mut diffs = FxHashMap::default();
     let mut current_header = String::new();

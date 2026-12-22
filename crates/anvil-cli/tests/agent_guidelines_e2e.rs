@@ -220,6 +220,30 @@ fn the_synced_claude_md_and_skills_carry_the_lookup_order() {
 }
 
 #[test]
+fn every_command_the_synced_claude_md_names_exists() {
+    let repo = Repo::new();
+    let claude_md = read(&repo.root().join("CLAUDE.md"));
+    let mut commands: Vec<Vec<&str>> = claude_md
+        .split('`')
+        .filter_map(|code| code.strip_prefix("anvil "))
+        .map(|rest| {
+            let is_name = |w: &&str| w.chars().all(|c| c.is_ascii_lowercase() || c == '-');
+            rest.split(' ').take_while(|w| !w.starts_with('-') && is_name(w)).take(2).collect()
+        })
+        .filter(|words: &Vec<&str>| !words.is_empty())
+        .collect();
+    commands.sort();
+    commands.dedup();
+    assert!(commands.len() >= 10, "{commands:?}");
+    for mut command in commands {
+        let named = command.join(" ");
+        command.push("--help");
+        let out = repo.run(&command, None);
+        assert!(out.status.success(), "`anvil {named}` does not exist");
+    }
+}
+
+#[test]
 fn claude_md_starts_every_task_with_a_memory_lookup() {
     let repo = Repo::new();
     let claude_md = read(&repo.root().join("CLAUDE.md"));

@@ -1,0 +1,28 @@
+{
+  "entry_id": "01MADXK53ZNYCJ4JP313R1A3NY",
+  "task_id": "T-193",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Property tests found and closed: shells piped behind timeout/strace/script, text of a wrapped search or git taken for SQL",
+  "files_touched": [
+    "Cargo.lock",
+    "Cargo.toml",
+    "crates/anvil-hooks/Cargo.toml",
+    "crates/anvil-hooks/src/security_guard.rs",
+    "crates/anvil-hooks/src/security_guard/properties.rs",
+    "crates/anvil-hooks/src/shell/destructive/sql.rs",
+    "crates/anvil-hooks/src/shell/expand.rs",
+    "crates/anvil-memory/Cargo.toml",
+    "crates/anvil-memory/tests/redaction_properties.rs"
+  ],
+  "done_steps": [
+    "properties.rs",
+    "redaction_properties.rs",
+    "expand.rs own_arguments/starts_git"
+  ],
+  "next_steps": [
+    "verify"
+  ],
+  "timestamp": "2026-12-22T03:44:17.567757400Z"
+}

@@ -4,17 +4,17 @@ title: tools_tasks
 description: "The task_* MCP tools: start, update, finish, record, skip, resume, list and read the tasks of the ledger."
 status: draft
 generated:
-  by: anvil/0.14.6
-  at: "2026-12-21T22:57:50.171Z"
+  by: anvil/0.14.7
+  at: "2026-12-22T04:04:16.007Z"
 sources:
   - id: tools_tasks.rs
     resource: "../../../../crates/anvil-mcp/src/tools_tasks.rs"
     title: crates/anvil-mcp/src/tools_tasks.rs
-    last_modified: "2026-12-15T10:30:06-04:00"
+    last_modified: "2026-12-21T19:22:56-04:00"
 x-anvil-paths:
   - crates/anvil-mcp/src/tools_tasks.rs
-x-anvil-synced-commit: 2374acae0854
-x-anvil-synced-digest: 4a3f68ac87bfc371
+x-anvil-synced-commit: a5c36a46dd1f
+x-anvil-synced-digest: 5a1aad5abdf0e81b
 ---
 
 # Purpose

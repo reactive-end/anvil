@@ -68,3 +68,86 @@ fn staged_check_judges_the_index_not_the_working_tree() {
     let staged_clean = anvil(root, &["check", "--staged", "--tier", "0"]);
     assert!(staged_clean.status.success(), "{}", text(&staged_clean));
 }
+
+/// A repository whose `main` has one clean file and a test, with a `feature` branch checked out.
+fn branched_repo() -> TempDir {
+    let repo = init_repo();
+    let root = repo.path();
+    git(root, &["config", "user.name", "Anvil Test"]);
+    git(root, &["config", "user.email", "test@anvil.local"]);
+    // The commits below stand for a clone without hooks: a cloud thread, or a teammate's machine.
+    git(root, &["config", "core.hooksPath", "no-hooks"]);
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::write(root.join("src/a.ts"), CLEAN).unwrap();
+    fs::write(root.join("src/a.test.ts"), "test('x', () => {\n  expect(1).toBe(1);\n});\n")
+        .unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-qm", "base"]);
+    git(root, &["branch", "-M", "main"]);
+    git(root, &["checkout", "-qb", "feature"]);
+    repo
+}
+
+fn commit_all(root: &Path) {
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-qm", "change"]);
+}
+
+#[test]
+fn base_check_finds_what_a_branch_already_committed() {
+    let repo = branched_repo();
+    let root = repo.path();
+    fs::write(root.join("src/a.ts"), HATCH).unwrap();
+    commit_all(root);
+
+    let plain = anvil(root, &["check", "--tier", "0"]);
+    assert!(plain.status.success(), "{}", text(&plain));
+    assert!(text(&plain).contains("--base <ref>"), "{}", text(&plain));
+
+    let based = anvil(root, &["check", "--base", "main", "--tier", "0"]);
+    assert_eq!(based.status.code(), Some(1), "{}", text(&based));
+    assert!(text(&based).contains("ts-ignore"), "{}", text(&based));
+}
+
+#[test]
+fn base_check_leaves_what_main_did_meanwhile_alone() {
+    let repo = branched_repo();
+    let root = repo.path();
+    fs::write(root.join("src/b.ts"), CLEAN).unwrap();
+    commit_all(root);
+    git(root, &["checkout", "-q", "main"]);
+    fs::write(root.join("src/a.ts"), HATCH).unwrap();
+    commit_all(root);
+    git(root, &["checkout", "-q", "feature"]);
+
+    let based = anvil(root, &["check", "--base", "main", "--tier", "0"]);
+    assert!(based.status.success(), "{}", text(&based));
+    assert!(text(&based).contains("changed=1"), "{}", text(&based));
+}
+
+#[test]
+fn base_check_sees_a_weakened_test_and_an_edited_judge() {
+    let repo = branched_repo();
+    let root = repo.path();
+    fs::write(root.join("src/a.test.ts"), "test.skip('x', () => {\n  expect(1).toBe(1);\n});\n")
+        .unwrap();
+    fs::create_dir_all(root.join(".github/workflows")).unwrap();
+    fs::write(root.join(".github/workflows/ci.yml"), "name: ci\n").unwrap();
+    commit_all(root);
+
+    let based = anvil(root, &["check", "--base", "main", "--tier", "0"]);
+    assert_eq!(based.status.code(), Some(1), "{}", text(&based));
+    assert!(text(&based).contains("no-test-tampering"), "{}", text(&based));
+    assert!(text(&based).contains("a person must review that part: .github/workflows/ci.yml"));
+}
+
+#[test]
+fn base_check_fails_when_the_ref_is_not_in_the_clone() {
+    let repo = branched_repo();
+    for reference in ["origin/main", "--output=x"] {
+        let out = anvil(repo.path(), &["check", &format!("--base={reference}")]);
+        assert_eq!(out.status.code(), Some(1), "{}", text(&out));
+        assert!(text(&out).contains("nothing was verified"), "{}", text(&out));
+        assert!(!text(&out).contains("PASS"), "{}", text(&out));
+    }
+}

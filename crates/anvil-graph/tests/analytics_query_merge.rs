@@ -86,6 +86,26 @@ fn query_path_explain_origin_analytics_and_freshness() {
 }
 
 #[test]
+fn a_file_the_graph_does_not_index_is_fresh_while_it_exists() {
+    let tmp = TempDir::new().expect("tempdir");
+    let root = tmp.path();
+    write_repo_file(root, "src/auth.ts", "export function verifyToken() { return true; }\n");
+    write_repo_file(root, "Cargo.lock", "version = 4\n");
+    write_repo_file(root, ".github/workflows/ci.yml", "on: push\n");
+    let engine = CodeGraphEngine::build(root, AnvilConfig::default()).expect("build");
+
+    let linked = ["Cargo.lock", ".github/workflows/ci.yml", ".github", "src/auth.ts"];
+    let linked: Vec<String> = linked.iter().map(|file| (*file).to_owned()).collect();
+    let present = engine.check_freshness(&linked, &["verifyToken".to_owned()]).expect("present");
+    assert_eq!(present.state, FreshnessState::Fresh, "{:?}", present.reason);
+
+    std::fs::remove_file(root.join("Cargo.lock")).expect("remove");
+    let gone = engine.check_freshness(&linked, &[]).expect("gone");
+    assert_eq!(gone.state, FreshnessState::Stale);
+    assert!(gone.reason.expect("reason").contains("Cargo.lock"));
+}
+
+#[test]
 fn multi_repo_merge_and_graphify_overlay() {
     let front_dir = TempDir::new().expect("front");
     let back_dir = TempDir::new().expect("back");

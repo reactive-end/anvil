@@ -25,7 +25,7 @@ use crate::model::{CodeGraph, GraphEdgeKind, NodeId, NodeKind};
 pub use boundaries::check_boundaries;
 pub use guard::{OverengineeringFinding, OverengineeringReport, check_overengineering};
 pub use sibling::add_inline_tests;
-pub use tests_runner::run_impacted_tests;
+pub use tests_runner::{TestRun, run_impacted_tests, run_test_groups};
 pub use typecheck::{
     build_ts_typecheck_command, build_vue_or_ts_typecheck_command, filter_typecheck_output,
     run_impacted_typecheck,

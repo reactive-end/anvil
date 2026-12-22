@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 
 use crate::McpServer;
 use crate::protocol::{self, Era};
+use crate::skills;
 use crate::tasks;
 use crate::tools_check::check_job;
 use crate::tools_codemode::call_code_exec;
@@ -55,7 +56,10 @@ pub fn dispatch(server: &mut McpServer, req: &JsonRpcRequest) -> Option<JsonRpcR
         "tasks/get" | "tasks/update" | "tasks/cancel" if era.is_modern() => {
             dispatch_task(server, id, &req.method, req.params.as_ref())
         }
-        other => JsonRpcResponse::err(id, METHOD_NOT_FOUND, format!("unknown method: {other}")),
+        other => skills::dispatch(server.repo_root(), &id, other, req.params.as_ref(), era)
+            .unwrap_or_else(|| {
+                JsonRpcResponse::err(id, METHOD_NOT_FOUND, format!("unknown method: {other}"))
+            }),
     };
     Some(resp)
 }

@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADVWKSNKRH5J9A5F1MTCD89",
+  "task_id": "T-186",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "A task closes on any past `verify` pass, even when its files or its verify command changed afterwards. Remember, per task, the command and a fingerprint of the files each recorded run saw; closing with an outdated or missing pass is refused unless the caller gives evidence, and then the entry says the pass is outdated.",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-tasks && cargo test -q -p anvil-mcp --test mcp_stdio && cargo test -q -p anvil-cli --test check_verdict_e2e --test mcp_tasks_e2e --test workspace_sonar_proxy_and_tasks_e2e",
+  "timestamp": "2026-12-22T03:14:30.379790200Z"
+}

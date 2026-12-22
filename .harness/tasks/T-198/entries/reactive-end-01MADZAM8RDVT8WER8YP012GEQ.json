@@ -1,0 +1,28 @@
+{
+  "entry_id": "01MADZAM8RDVT8WER8YP012GEQ",
+  "task_id": "T-198",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "README and living docs updated; suite, clippy, evals and Tier 0 clean",
+  "files_touched": [
+    "README.md",
+    "crates/anvil-adapters/tests/inbox_and_stop_hardening.rs",
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/src/commands/mem.rs",
+    "crates/anvil-core/src/git/change_set.rs",
+    "crates/anvil-hooks/src/shell/outbound/remotes.rs"
+  ],
+  "done_steps": [
+    "README",
+    "15 concepts",
+    "canary concept",
+    "evals",
+    "memories",
+    "push rule fixed"
+  ],
+  "next_steps": [
+    "full suite"
+  ],
+  "timestamp": "2026-12-22T04:14:35.322758600Z"
+}

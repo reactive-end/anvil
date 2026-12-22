@@ -6,8 +6,9 @@
 //! that calls one of them, or `anvil search|graph|docs search|context`; reading a concept under
 //! `.harness/docs/` or outlining the whole repository covers every search. Searchers fed a file
 //! list (`find | xargs grep`, `find -exec grep`, `gci | sls`) and `code_exec` scripts that only grep
-//! are code searches too; searches of files the agent named and sentence-like text are not. A command
-//! that does more than look (`git commit ... && grep ...`) is never refused for its search: the
+//! are code searches too; searches of files the agent named, sentence-like text, and a sweep for
+//! several exact names are not. Only an answer is worth a refusal: a hit counts when it carries one of
+//! the searched words and, for the graph, lies in the searched folders. A command that does more than look (`git commit ... && grep ...`) is never refused for its search: the
 //! results come as an advisory, since refusing it would lose the rest. The
 //! terms live in `.harness/.state/search-cascade.json` and are cleared when the user sends a prompt
 //! (`UserPromptSubmit`), not when the harness injects a notification.
@@ -74,16 +75,40 @@ fn guard_search(
     }
     let opts =
         CascadeOptions { code: CodeStage::Skip, max_tokens: GUARD_TOKENS, ..Default::default() };
-    let report = cascade(root, config, &call.query, &opts);
-    state::record(root, input, &words);
+    let mut report = cascade(root, config, &call.query, &opts);
+    keep_answers(&mut report, &words, &call.scope);
     if report.found() == 0 {
+        // Nothing in these folders says nothing about the rest of the repository.
+        if call.scope.is_empty() {
+            state::record(root, input, &words);
+        }
         return None;
     }
+    state::record(root, input, &words);
     if mode == SearchCascadeMode::Advise || call.does_more {
         advise(root, &report);
         return None;
     }
     Some(HookOutcome::deny(denial(&report)))
+}
+
+/// Drops the hits that do not answer the search: ranking matches parts of names (`check` in
+/// `check-stale` finds every check), and the graph also knows folders the search leaves out.
+fn keep_answers(report: &mut CascadeReport, words: &[String], scope: &[String]) {
+    let says = |text: &str| {
+        let text = text.to_lowercase();
+        words.iter().any(|word| text.contains(word.as_str()))
+    };
+    let in_scope = |file: &str| {
+        scope.is_empty()
+            || scope.iter().any(|folder| {
+                file.strip_prefix(folder.as_str()).is_some_and(|rest| rest.starts_with('/'))
+            })
+    };
+    report.graph.hits.retain(|hit| in_scope(&hit.file) && (says(&hit.label) || says(&hit.file)));
+    report.docs.hits.retain(|hit| {
+        says(&hit.snippet) || says(&hit.id) || hit.title.as_deref().is_some_and(&says)
+    });
 }
 
 fn denial(report: &CascadeReport) -> String {

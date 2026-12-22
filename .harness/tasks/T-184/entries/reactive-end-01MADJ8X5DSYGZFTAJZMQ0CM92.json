@@ -1,0 +1,21 @@
+{
+  "entry_id": "01MADJ8X5DSYGZFTAJZMQ0CM92",
+  "task_id": "T-184",
+  "author": "reactive-end",
+  "status": "blocked",
+  "branch": "fix/audit-findings",
+  "summary": "The dev profile in Cargo.toml keeps line tables for this workspace and no debug info for dependencies. Not verified yet: the full test run from a clean build is still going in the background.",
+  "files_touched": [
+    "Cargo.toml"
+  ],
+  "done_steps": [
+    "Add [profile.dev] and [profile.dev.package.\"*\"] to Cargo.toml"
+  ],
+  "next_steps": [
+    "Read the test result and the size of target/",
+    "Measure the same build with the previous profile",
+    "Close the task"
+  ],
+  "blocker": "Waiting for the background build and test run to finish",
+  "timestamp": "2026-12-22T00:26:27.602903400Z"
+}

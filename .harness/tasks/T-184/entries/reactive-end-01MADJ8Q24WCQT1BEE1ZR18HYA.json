@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADJ8Q24WCQT1BEE1ZR18HYA",
+  "task_id": "T-184",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "fix/audit-findings",
+  "summary": "target/ reached 62 GB in four days. Each of the 125 test files is its own program with a full PDB; the dev profile keeps only what a backtrace needs.",
+  "files_touched": [],
+  "verify": "cargo test --workspace",
+  "timestamp": "2026-12-22T00:26:21.185987100Z"
+}

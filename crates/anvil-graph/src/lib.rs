@@ -212,6 +212,11 @@ impl CodeGraphEngine {
         impact::run_impacted_tests(&self.repo_root, &self.config, related_tests)
     }
 
+    /// [`Self::run_impacted_tests`], with the files each result is about.
+    pub fn run_test_groups(&self, related_tests: &[String]) -> Result<Vec<impact::TestRun>> {
+        impact::run_test_groups(&self.repo_root, &self.config, related_tests)
+    }
+
     /// Checks architecture boundary rules and optional import cycle constraints.
     pub fn check_boundaries(&self, scope_files: &[String]) -> Vec<Diagnostic> {
         impact::check_boundaries(&self.graph, &self.config, scope_files)

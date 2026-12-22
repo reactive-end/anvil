@@ -1,5 +1,11 @@
 # Bundle history
 
+## 2026-12-22
+
+* **Update**: Refreshed [anvil-graph/impact](impact/overview.md).
+* **Creation**: Created [freshness](freshness/overview.md).
+* **Update**: Refreshed [anvil-graph/freshness](freshness/overview.md).
+
 ## 2026-12-21
 
 * **Update**: Refreshed [anvil-graph/analytics](analytics/overview.md).

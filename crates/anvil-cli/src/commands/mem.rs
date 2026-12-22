@@ -1,5 +1,7 @@
 //! `anvil mem`: persistent FTS5 memory CLI with progressive disclosure and staleness check.
 
+mod review;
+
 use std::path::Path;
 
 use anvil_core::config::AnvilConfig;
@@ -51,13 +53,11 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
             cmd_context(&mem, global.as_ref(), max_tokens)?;
         }
         MemSubcmd::Sync => {
-            let stats = mem.sync()?;
+            let done = mem.sync()?;
+            let (files, taken) = (done.files_scanned, done.files_ingested);
+            let (applied, skipped) = (done.records_applied, done.records_skipped);
             println!(
-                "memory sync: scanned={} ingested={} applied={} skipped={}",
-                stats.files_scanned,
-                stats.files_ingested,
-                stats.records_applied,
-                stats.records_skipped
+                "memory sync: scanned={files} ingested={taken} applied={applied} skipped={skipped}"
             );
         }
         MemSubcmd::Forget { id_or_topic, reason, global: is_global } => {
@@ -66,6 +66,10 @@ pub fn execute(root: &Path, sub: MemSubcmd) -> Result<()> {
         MemSubcmd::CheckStale => {
             let _ = mem.sync();
             cmd_check_stale(root, &mut mem)?;
+        }
+        MemSubcmd::Review { all, json } => {
+            let _ = mem.sync();
+            review::execute(root, &mem, all, json)?;
         }
         MemSubcmd::Cleanup => {
             let deleted = mem.cleanup_expired_sessions()?;

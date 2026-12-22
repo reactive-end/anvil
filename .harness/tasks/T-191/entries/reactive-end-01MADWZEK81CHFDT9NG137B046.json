@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MADWZEK81CHFDT9NG137B046",
+  "task_id": "T-191",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "A grep limited to named files, a regex with several names, or a search whose name the graph has no definition for should run at once (8+ false holds in one session)",
+  "files_touched": [],
+  "verify": "cargo test -q -p anvil-cli --test search_cascade_e2e && cargo test -q -p anvil-cli search_guard",
+  "timestamp": "2026-12-22T03:33:31.951553600Z"
+}

@@ -5,6 +5,7 @@
 
 use serde_json::{Value, json};
 
+use crate::skills;
 use crate::transport::{INVALID_PARAMS, JsonRpcResponse};
 
 /// The stateless revision.
@@ -96,10 +97,15 @@ pub fn server_info() -> Value {
     json!({ "name": "anvil-mcp", "version": env!("CARGO_PKG_VERSION") })
 }
 
-/// Server capabilities; the tasks extension is offered to modern clients only.
+/// Server capabilities; the tasks and skills extensions, which the older revisions do not define,
+/// are offered to modern clients only.
 pub fn capabilities(era: Era) -> Value {
     if era.is_modern() {
-        json!({ "tools": {}, "extensions": { TASKS_EXTENSION: {} } })
+        json!({
+            "tools": {},
+            "resources": {},
+            "extensions": { TASKS_EXTENSION: {}, skills::EXTENSION: {} }
+        })
     } else {
         json!({ "tools": { "listChanged": false } })
     }
@@ -141,7 +147,11 @@ pub fn finish_result(era: Era, mut result: Value) -> Value {
 
 /// A `tools/list` result: modern clients also get the cache hints.
 pub fn tools_list_result(era: Era, tools: Vec<Value>) -> Value {
-    let mut result = json!({ "tools": tools });
+    cacheable_result(era, json!({ "tools": tools }))
+}
+
+/// A result that only changes with the binary: modern clients are told how long to keep it.
+pub fn cacheable_result(era: Era, mut result: Value) -> Value {
     if era.is_modern() {
         result["ttlMs"] = json!(LIST_TTL_MS);
         result["cacheScope"] = json!("public");

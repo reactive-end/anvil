@@ -9,6 +9,8 @@ use crate::CodeGraphEngine;
 use crate::model::CodeGraph;
 
 impl SymbolFreshnessProvider for CodeGraph {
+    /// Judges by the graph alone: with no repository at hand, a file the graph does not hold is
+    /// reported as gone.
     fn check_freshness(
         &self,
         related_files: &[String],
@@ -17,55 +19,58 @@ impl SymbolFreshnessProvider for CodeGraph {
         for raw_file in related_files {
             let norm = Self::normalize_rel_path(raw_file);
             if !self.file_hashes.contains_key(&norm) {
-                return Ok(FreshnessReport {
-                    state: FreshnessState::Stale,
-                    reason: Some(format!(
-                        "Referenced file `{norm}` no longer exists in code graph"
-                    )),
-                });
+                return Ok(stale(format!(
+                    "Referenced file `{norm}` no longer exists in code graph"
+                )));
             }
         }
-        for sym in related_symbols {
-            if !has_symbol(self, sym) {
-                return Ok(FreshnessReport {
-                    state: FreshnessState::Stale,
-                    reason: Some(format!("Referenced symbol `{sym}` was not found in code graph")),
-                });
-            }
-        }
-        Ok(FreshnessReport { state: FreshnessState::Fresh, reason: None })
+        Ok(missing_symbol(self, related_symbols).unwrap_or_else(fresh))
     }
 }
 
 impl SymbolFreshnessProvider for CodeGraphEngine {
+    /// Judges files by the disk, because the graph holds only source code: a manifest, a workflow
+    /// or a document is linked from memories too. The graph adds what it knows about code files,
+    /// their hash and their symbols.
     fn check_freshness(
         &self,
         related_files: &[String],
         related_symbols: &[String],
     ) -> Result<FreshnessReport> {
-        let base = self.graph.check_freshness(related_files, related_symbols)?;
-        if base.state != FreshnessState::Fresh {
-            return Ok(base);
+        let files: Vec<String> =
+            related_files.iter().map(|raw| CodeGraph::normalize_rel_path(raw)).collect();
+        if let Some(gone) = files.iter().find(|file| !self.repo_root.join(file).exists()) {
+            return Ok(stale(format!("File `{gone}` is missing on disk")));
         }
-        for raw_file in related_files {
-            let norm = CodeGraph::normalize_rel_path(raw_file);
-            let disk_path = self.repo_root.join(&norm);
-            let Ok(bytes) = fs::read(&disk_path) else {
-                return Ok(FreshnessReport {
-                    state: FreshnessState::Stale,
-                    reason: Some(format!("File `{norm}` is missing on disk")),
-                });
-            };
-            let live_hash = blake3::hash(&bytes).to_hex().to_string();
-            if self.graph.file_hashes.get(&norm) != Some(&live_hash) {
+        if let Some(report) = missing_symbol(&self.graph, related_symbols) {
+            return Ok(report);
+        }
+        for file in &files {
+            let Some(known) = self.graph.file_hashes.get(file) else { continue };
+            let live = fs::read(self.repo_root.join(file))
+                .map(|bytes| blake3::hash(&bytes).to_hex().to_string());
+            if live.ok().as_ref() != Some(known) {
                 return Ok(FreshnessReport {
                     state: FreshnessState::NeedsVerification,
-                    reason: Some(format!("File `{norm}` changed on disk since last graph update")),
+                    reason: Some(format!("File `{file}` changed on disk since last graph update")),
                 });
             }
         }
-        Ok(base)
+        Ok(fresh())
     }
+}
+
+fn fresh() -> FreshnessReport {
+    FreshnessReport { state: FreshnessState::Fresh, reason: None }
+}
+
+fn stale(reason: String) -> FreshnessReport {
+    FreshnessReport { state: FreshnessState::Stale, reason: Some(reason) }
+}
+
+fn missing_symbol(graph: &CodeGraph, related_symbols: &[String]) -> Option<FreshnessReport> {
+    let gone = related_symbols.iter().find(|sym| !has_symbol(graph, sym))?;
+    Some(stale(format!("Referenced symbol `{gone}` was not found in code graph")))
 }
 
 fn has_symbol(graph: &CodeGraph, sym: &str) -> bool {

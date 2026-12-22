@@ -4,6 +4,7 @@
 //! `anvil-cli` wires these into the hook lifecycle.
 
 pub mod brief_mode;
+pub mod canary;
 pub mod commit_intent;
 pub mod db_reads;
 pub mod error_log;
