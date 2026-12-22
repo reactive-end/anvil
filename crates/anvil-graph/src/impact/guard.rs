@@ -11,11 +11,11 @@ mod text;
 use std::path::Path;
 
 use anvil_core::git::AddedLines;
+use anvil_core::test_files::is_test_file;
 use anvil_core::traits::{Language, SymbolKind};
 use rustc_hash::FxHashSet;
 use serde::Serialize;
 
-use crate::impact::sibling::is_test_file;
 use crate::model::{CodeGraph, CompactEdge, GraphEdgeKind, GraphNode, NodeId, NodeKind};
 
 use text::Corpus;

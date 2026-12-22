@@ -1,0 +1,13 @@
+{
+  "entry_id": "01MADD73HC8GZC3KJHT5YFR6K6",
+  "task_id": "T-182",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "The README says which hosts run hooks, the one case Anvil approves a call (database reads), what NOT VERIFIED means, what is refused with safe mode off, the guard's new coverage, bounded Stop holds and the commands it never mentioned. Four new concepts (traits, test_files, transport, tools_tasks) and every stale one updated and refreshed; all stay `draft` until a person verifies them.",
+  "evidence": "anvil docs check: 15 bundles valid and fresh, 0 stale",
+  "files_touched": [
+    "README.md"
+  ],
+  "timestamp": "2026-12-21T22:58:05.532277900Z"
+}

@@ -406,9 +406,14 @@ fn progress_md_and_resume_brief_track_and_recover_work() {
     )
     .expect("import queued");
 
-    let (started, _) =
-        anvil_tasks::begin_existing_task(tmp.path(), "core/F001", "alice", Some("Analyze ledger"))
-            .expect("begin existing");
+    let (started, _) = anvil_tasks::begin_existing_task(
+        tmp.path(),
+        "core/F001",
+        "alice",
+        Some("Analyze ledger"),
+        None,
+    )
+    .expect("begin existing");
     assert_eq!(started.status, TaskStatus::InProgress);
     let progress_path = tmp.path().join(".harness/tasks/core/F001/progress.md");
     assert!(progress_path.is_file());

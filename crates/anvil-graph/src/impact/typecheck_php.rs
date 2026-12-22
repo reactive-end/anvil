@@ -35,16 +35,11 @@ pub(super) fn run_php_typecheck(
         return run_php_lint_fallback(log_root, work_dir, config, &php_bin, &php_files);
     }
 
-    Ok(CompressedOutput {
-        tool: "phpstan".to_owned(),
-        passed: true,
-        exit_code: 0,
-        summary: "SKIP (phpstan/psalm/php): no PHP static analyzer or php runtime found".to_owned(),
-        lines: Vec::new(),
-        total_errors: 0,
-        truncated: false,
-        raw_log_path: None,
-    })
+    Ok(super::declared::missing(
+        "phpstan/psalm/php",
+        true,
+        "install PHP and run `composer install`",
+    ))
 }
 
 /// Builds a command invoking a PHP tool from `vendor/bin/<name>` (preferred with resolved `php`) or `PATH`.
@@ -109,16 +104,8 @@ fn run_php_lint_fallback(
     php_files: &[&str],
 ) -> Result<CompressedOutput> {
     if php_files.is_empty() {
-        return Ok(CompressedOutput {
-            tool: "php".to_owned(),
-            passed: true,
-            exit_code: 0,
-            summary: "PASS (php -l): 0 modified PHP files to lint".to_owned(),
-            lines: Vec::new(),
-            total_errors: 0,
-            truncated: false,
-            raw_log_path: None,
-        });
+        let summary = "PASS (php -l): 0 modified PHP files to lint".to_owned();
+        return Ok(CompressedOutput::pass("php", summary));
     }
     let timeout = config.tier_budgets.tier1_timeout();
     let mut combined = String::new();

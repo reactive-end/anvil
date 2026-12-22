@@ -8,7 +8,8 @@ use anyhow::Result;
 use crate::diff_grep::compress_diff;
 use crate::git;
 use crate::stats::load_stats;
-use crate::test_tampering::{assertion_delta, is_test_file};
+use crate::test_files::is_test_file;
+use crate::test_tampering::assertion_delta;
 
 const MAX_DIFF_LINES: usize = 400;
 const MAX_DIFF_TOKENS: usize = 4000;

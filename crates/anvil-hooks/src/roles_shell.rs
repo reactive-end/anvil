@@ -2,11 +2,11 @@
 
 use super::payload::should_wrap_with_anvil_run;
 use super::roles::orchestrator_cmds::{is_orchestrator_gh, is_orchestrator_git};
-use super::roles::writes::is_discard;
 use super::shell::command_name;
-use super::shell::destructive::split_git_subcommand;
 use super::shell::expand::expand;
+use super::shell::git::split_git_subcommand;
 use super::shell::lex::{Segment, parse};
+use super::shell::writes::is_discard;
 
 const INSPECTORS: &[&str] = &[
     "ls",
@@ -261,9 +261,13 @@ fn is_read_only_segment(seg: &Segment) -> bool {
             args.first().is_some_and(|a| a == "-n")
                 && args.get(1).is_some_and(|s| is_print_range(s))
         }
-        name if INSPECTORS.contains(&name) => !writes_with_flag(name, &args),
-        _ => is_verification(&words),
+        name => is_inspector(name, &args) || is_verification(&words),
     }
+}
+
+/// A program that only shows files or text, called without an option that writes or launches.
+pub fn is_inspector(name: &str, args: &[String]) -> bool {
+    INSPECTORS.contains(&name) && !writes_with_flag(name, args)
 }
 
 /// `sort -o`, `tree -o`, and `fd -x` turn inspectors into writers or launchers.

@@ -25,6 +25,55 @@ const DOS_SWITCHES: &[&str] =
 /// Longest bare DOS switch (`/XD`, `/MIR`); a longer word after `/` is a folder.
 const MAX_DOS_SWITCH: usize = 4;
 
+/// Options that make a program work in another folder, or on a project file there.
+const FOLDER_OPTIONS: &[(&str, &[&str])] = &[
+    ("git", &["-C", "--git-dir", "--work-tree"]),
+    ("npm", &["--prefix", "-C"]),
+    ("pnpm", &["-C", "--dir", "--prefix"]),
+    ("yarn", &["--cwd"]),
+    ("bun", &["--cwd"]),
+    ("cargo", &["--manifest-path", "-C", "--target-dir"]),
+    ("go", &["-C"]),
+    ("make", &["-C", "--directory", "-f", "--file"]),
+    ("cmake", &["-S", "-B", "--build"]),
+    ("mvn", &["-f", "--file"]),
+    ("gradle", &["-p", "--project-dir"]),
+    ("gradlew", &["-p", "--project-dir"]),
+    ("docker", &["--project-directory", "-f", "--file"]),
+    ("docker-compose", &["--project-directory", "-f", "--file"]),
+    ("terraform", &["-chdir"]),
+    ("tofu", &["-chdir"]),
+    ("poetry", &["-C", "--directory", "--project"]),
+    ("uv", &["--directory", "--project"]),
+    ("composer", &["-d", "--working-dir"]),
+    ("flutter", &["-C", "--directory"]),
+    ("dart", &["-C", "--directory"]),
+    ("dotnet", &["--project"]),
+    ("ruff", &["--config"]),
+    ("tsc", &["-p", "--project"]),
+    ("anvil", &["--root"]),
+];
+
+/// The folders and project files `args` tell the program `name` to work on instead of the current
+/// directory: `-C <dir>`, `--prefix=<dir>`.
+pub fn working_folders(name: &str, args: &[String]) -> Vec<String> {
+    let Some((_, options)) = FOLDER_OPTIONS.iter().find(|(program, _)| *program == name) else {
+        return Vec::new();
+    };
+    let mut folders = Vec::new();
+    let mut words = args.iter();
+    while let Some(word) = words.next() {
+        if options.contains(&word.as_str()) {
+            folders.extend(words.next().cloned());
+        } else if let Some((option, value)) = word.split_once('=')
+            && options.contains(&option)
+        {
+            folders.push(value.to_owned());
+        }
+    }
+    folders
+}
+
 /// What an option says about the words after it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Takes {

@@ -13,7 +13,8 @@ use anvil_core::traits::CompressedOutput;
 use anyhow::Result;
 use rustc_hash::FxHashSet;
 
-use super::tests_runner::{exec_compressed, skip_output};
+use super::declared;
+use super::tests_runner::exec_compressed;
 use super::typecheck::resolve_gradle_bin;
 use super::typecheck_php::build_php_tool_command;
 use crate::resolvers::kotlin::extract_kotlin_package;
@@ -25,7 +26,7 @@ pub(super) fn run_kotlin_tests(
     files: &[&str],
 ) -> Result<CompressedOutput> {
     let Some((work_dir, gradle)) = find_gradle_root(repo_root, files[0]) else {
-        return Ok(skip_output("gradlew", "gradle/gradlew binary not found"));
+        return Ok(declared::missing("gradlew", true, "add the Gradle wrapper or install Gradle"));
     };
     let mut owned_args = vec!["testDebugUnitTest".to_owned()];
     for f in files {
@@ -70,7 +71,7 @@ pub(super) fn run_rust_tests(
     files: &[&str],
 ) -> Result<Vec<CompressedOutput>> {
     let Some(cargo) = resolve_local_or_path_bin(repo_root, "cargo") else {
-        return Ok(vec![skip_output("cargo", "cargo binary not found")]);
+        return Ok(vec![declared::missing("cargo", true, "install Rust")]);
     };
 
     let mut crates = Vec::new();
@@ -188,7 +189,8 @@ fn run_php_tests_in_dir(
         cmd.arg("artisan").arg("test").args(files).current_dir(work_dir);
         return exec_php_command(log_root, config, &mut cmd, "artisan test");
     }
-    Ok(skip_output("pest/phpunit", "no pest, phpunit, or php artisan runtime found"))
+    let declared = declared::in_composer_json(work_dir, &["phpunit", "pest"]);
+    Ok(declared::missing("pest/phpunit", declared, "run `composer install`"))
 }
 
 fn exec_php_command(

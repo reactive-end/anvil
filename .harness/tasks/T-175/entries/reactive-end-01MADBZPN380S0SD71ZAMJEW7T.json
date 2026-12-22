@@ -1,0 +1,21 @@
+{
+  "entry_id": "01MADBZPN380S0SD71ZAMJEW7T",
+  "task_id": "T-175",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "The MCP transport answers an invalid UTF-8 line with a JSON-RPC parse error (keeping the request id when readable) and keeps serving; the search cascade refuses only commands that do nothing but search, and gives an advisory for a command that does more.",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/hook/search_guard.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/detect.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/detect/shell.rs",
+    "crates/anvil-hooks/src/roles_shell.rs",
+    "crates/anvil-mcp/src/transport.rs"
+  ],
+  "done_steps": [
+    "BoundedLine::Invalid in transport.rs",
+    "SearchCall.does_more and only_looks in search_guard",
+    "`anvil run -- rg` counts as a search wrapper"
+  ],
+  "timestamp": "2026-12-21T22:36:34.398417300Z"
+}

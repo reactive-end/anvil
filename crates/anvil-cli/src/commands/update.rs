@@ -1,5 +1,5 @@
 //! `anvil update`: install the latest GitHub release of Anvil in place of this binary, on request
-//! or once a day from a new session (`auto` mode, the default; `notify` only reports it).
+//! or once a day from a new session (`notify`, the default, only reports it; `auto` installs it).
 
 mod release;
 mod state;

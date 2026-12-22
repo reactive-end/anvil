@@ -198,6 +198,9 @@ pub enum Command {
         /// Skip SonarQube checks even when `sonar.enabled` is true in config.
         #[arg(long)]
         no_sonar: bool,
+        /// Accept a change that a missing typechecker or test runner of the project left unverified.
+        #[arg(long)]
+        allow_unverified: bool,
         /// Check only changes inside these files or directories (an executor's `SCOPE:`).
         #[arg(long, value_delimiter = ',')]
         scope: Vec<String>,

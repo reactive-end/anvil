@@ -1,0 +1,6 @@
+{
+  "task_id": "T-176",
+  "created_by": "reactive-end",
+  "request": "Rust call graph: find calls inside macros, through re-exports and through relative module paths",
+  "created_at": "2026-12-21T22:37:03.561211300Z"
+}

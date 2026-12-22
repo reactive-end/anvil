@@ -1,0 +1,28 @@
+{
+  "entry_id": "01MAD95ZHANFDPZCFHAVYW3VZN",
+  "task_id": "T-169",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "anvil check now runs unit tests inside Rust sources, tests.rs files, and changed test files, and the tampering rule covers inline tests, #[ignore], and one dropped assertion.",
+  "evidence": "814 tests of anvil-core, anvil-graph, anvil-ast and anvil-cli pass; a throwaway crate with a broken, deleted, ignored, or tests.rs unit test now fails anvil check",
+  "files_touched": [
+    "crates/anvil-ast/src/rules/debug_helpers.rs",
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/src/commands/hook/gates.rs",
+    "crates/anvil-core/src/duplication/lines.rs",
+    "crates/anvil-core/src/lib.rs",
+    "crates/anvil-core/src/review_gate/packet.rs",
+    "crates/anvil-core/src/test_files.rs",
+    "crates/anvil-core/src/test_tampering.rs",
+    "crates/anvil-core/tests/test_tampering_tests.rs",
+    "crates/anvil-graph/src/analytics.rs",
+    "crates/anvil-graph/src/impact.rs",
+    "crates/anvil-graph/src/impact/guard.rs",
+    "crates/anvil-graph/src/impact/guard/conventions.rs",
+    "crates/anvil-graph/src/impact/sibling.rs",
+    "crates/anvil-graph/src/lib.rs",
+    "crates/anvil-graph/tests/blast_radius.rs"
+  ],
+  "timestamp": "2026-12-21T21:47:34.362268100Z"
+}

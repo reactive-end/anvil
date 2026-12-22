@@ -7,6 +7,7 @@ mod gates;
 pub mod git_install;
 mod memory_recall;
 mod search_guard;
+mod stop_holds;
 mod task_auto;
 mod texts;
 mod token_guard;
@@ -148,29 +149,38 @@ fn fail_closed(root: &Path, adapter: AdapterKind, err: &anyhow::Error) -> Result
 }
 
 /// Loads the repository config. An invalid file must not switch the guards off, so the hook keeps
-/// running on the defaults and tells the agent what to fix. `PreToolUse` output carries no context,
+/// running on the last config that was valid (its deny patterns included), or on the defaults when
+/// none was kept, and tells the agent what to fix. `PreToolUse` output carries no context,
 /// so there the warning goes to the inbox and reaches the agent with the next tool result.
 fn load_hook_config(root: &Path, event: HookEvent) -> (AnvilConfig, Option<InboxMessage>) {
     match AnvilConfig::load_or_default(root) {
-        Ok(config) => (config, None),
+        Ok(config) => {
+            if matches!(event, HookEvent::SessionStart | HookEvent::UserPromptSubmit) {
+                AnvilConfig::keep_last_good(root);
+            }
+            (config, None)
+        }
         Err(err) => {
             error_log::log_hook_error(root, "config", &format!("{err:#}"));
+            let kept = AnvilConfig::load_last_good(root);
+            let source = if kept.is_some() { "last valid" } else { "default" };
+            let config = kept.unwrap_or_default();
             let warning = InboxMessage::new(
                 "anvil-config",
                 MessageLevel::Error,
                 format!(
-                    "{err:#}. Anvil hooks run on the default settings until \
-                     `.harness/config.json` is valid JSON again; fix it before other work."
+                    "{err:#}. Anvil hooks run on the {source} settings until \
+                     `.harness/config.json` is valid JSON again; it has to be fixed before other work."
                 ),
                 Some(".harness/config.json".to_owned()),
             );
             if event != HookEvent::PreToolUse {
-                return (AnvilConfig::default(), Some(warning));
+                return (config, Some(warning));
             }
             if let Err(push_err) = anvil_adapters::inbox::push_messages(root, &[warning]) {
                 error_log::log_hook_error(root, "config", &format!("{push_err:#}"));
             }
-            (AnvilConfig::default(), None)
+            (config, None)
         }
     }
 }
@@ -189,6 +199,7 @@ fn run_hook(root: &Path, event: HookEvent, adapter: AdapterKind, raw_stdin: &str
     if begins_user_turn(&effective_root, &input) {
         docs_watch::clear_turn(&effective_root);
         search_guard::clear_turn(&effective_root);
+        clear_holds(&effective_root, &config, input.session_id.as_deref());
     }
     let mut user_tip = None;
     let mut outcome = match event {
@@ -328,6 +339,14 @@ fn with_user_tip(
     rendered
 }
 
+/// The turn that begins may be held again, in the repository and in its subrepos.
+fn clear_holds(root: &Path, config: &AnvilConfig, session: Option<&str>) {
+    stop_holds::reset(root, session);
+    for rel_sub in collect_subrepo_stop_paths(root, config) {
+        stop_holds::reset(&root.join(rel_sub), session);
+    }
+}
+
 /// Records which files were already dirty so `Stop` only judges work done in this session.
 fn capture_session_baselines(root: &Path, config: &AnvilConfig, input: &NormalizedHookInput) {
     let fresh_prompt = input.event == HookEvent::UserPromptSubmit || input.user_prompt.is_some();
@@ -350,22 +369,24 @@ fn capture_session_baselines(root: &Path, config: &AnvilConfig, input: &Normaliz
     }
 }
 
-/// The dirty files this session changed.
-fn session_changes(root: &Path, input: &NormalizedHookInput) -> Vec<String> {
-    let changed = git::changed_files(root, DiffScope::WorkingTree).unwrap_or_default();
-    match session_scope::load_baseline(root, input.session_id.as_deref()) {
+/// The dirty files this session changed; an error when a Git repository cannot list them. A folder
+/// without Git has none to list.
+fn session_changes(root: &Path, input: &NormalizedHookInput) -> Result<Vec<String>> {
+    let changed = match git::changed_files(root, DiffScope::WorkingTree) {
+        Err(err) if root.join(".git").exists() => return Err(err),
+        listed => listed.unwrap_or_default(),
+    };
+    Ok(match session_scope::load_baseline(root, input.session_id.as_deref()) {
         Some(baseline) => baseline.changed_since(root, changed),
         None => changed,
-    }
+    })
 }
 
 /// Returns the dirty files `Stop` must judge, or an empty list when the turn has nothing to gate.
-fn files_to_gate(root: &Path, input: &NormalizedHookInput) -> Vec<String> {
-    let scoped = session_changes(root, input);
-    if task_auto::should_skip_readonly_stop(root, &scoped) {
-        return Vec::new();
-    }
-    scoped
+fn files_to_gate(root: &Path, input: &NormalizedHookInput) -> Result<Vec<String>> {
+    let scoped = session_changes(root, input)?;
+    let read_only = task_auto::should_skip_readonly_stop(root, &scoped);
+    Ok(if read_only { Vec::new() } else { scoped })
 }
 
 #[cfg(test)]

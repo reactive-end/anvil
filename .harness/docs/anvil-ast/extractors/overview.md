@@ -4,22 +4,22 @@ title: extractors
 description: "Single-pass tree-sitter extractors that record each file's symbols and raw edges (imports, calls, inheritance, HTTP routes, template renders) for the code graph."
 status: draft
 generated:
-  by: anvil/0.14.5
-  at: "2026-12-19T15:09:23.717Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:36.590Z"
 sources:
   - id: extractors
     resource: "../../../../crates/anvil-ast/src/extractors/"
     title: crates/anvil-ast/src/extractors/**
-    last_modified: "2026-12-01T12:05:44-04:00"
+    last_modified: "2026-12-19T11:24:13-04:00"
   - id: extractors.rs
     resource: "../../../../crates/anvil-ast/src/extractors.rs"
     title: crates/anvil-ast/src/extractors.rs
-    last_modified: "2026-11-30T12:23:19-04:00"
+    last_modified: "2026-12-19T11:24:13-04:00"
 x-anvil-paths:
   - crates/anvil-ast/src/extractors/**
   - crates/anvil-ast/src/extractors.rs
-x-anvil-synced-commit: a805ae4f0817
-x-anvil-synced-digest: fd1a62ccec2e5c89
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 2b8fe63dee5dc2d3
 ---
 
 # Purpose
@@ -33,6 +33,10 @@ Walks each file's tree-sitter AST once per language and records its symbols and 
 names import targets as written; turning them into graph nodes is the resolvers' job in
 `anvil-graph`.
 
+In Rust, the arguments of a macro (`format!`, `assert!`, `vec!`, `json!`) are a token tree, not
+expressions: `extract_macro_calls` reads the calls out of the tokens (a path followed by a
+parenthesised group). Attributes and `macro_rules!` definitions are skipped: they hold no calls.
+
 # Public interface
 
 <!-- anvil:outline:start -->
@@ -42,21 +46,21 @@ names import targets as written; turning them into graph nodes is the resolvers'
 - `module` `dart` - `crates/anvil-ast/src/extractors.rs:6`
 - `module` `http_route` - `crates/anvil-ast/src/extractors.rs:7`
 - `module` `kotlin` - `crates/anvil-ast/src/extractors.rs:8`
-- `module` `php` - `crates/anvil-ast/src/extractors.rs:9`
-- `module` `python` - `crates/anvil-ast/src/extractors.rs:10`
-- `module` `rust` - `crates/anvil-ast/src/extractors.rs:12`
-- `module` `typescript` - `crates/anvil-ast/src/extractors.rs:13`
-- `class` `ExtractState` - `crates/anvil-ast/src/extractors.rs:24`
-- `method` `new` - `crates/anvil-ast/src/extractors.rs:34`
-- `method` `node_text` - `crates/anvil-ast/src/extractors.rs:39`
-- `method` `line_of` - `crates/anvil-ast/src/extractors.rs:44`
-- `method` `end_line_of` - `crates/anvil-ast/src/extractors.rs:49`
-- `method` `span_of` - `crates/anvil-ast/src/extractors.rs:56`
-- `method` `unquote` - `crates/anvil-ast/src/extractors.rs:61`
-- `method` `sanitize_call_target` - `crates/anvil-ast/src/extractors.rs:74`
-- `method` `push_symbol` - `crates/anvil-ast/src/extractors.rs:87`
-- `method` `push_edge` - `crates/anvil-ast/src/extractors.rs:113`
-- `function` `collect_file_facts` - `crates/anvil-ast/src/extractors.rs:134`
+- `module` `php` - `crates/anvil-ast/src/extractors.rs:10`
+- `module` `python` - `crates/anvil-ast/src/extractors.rs:11`
+- `module` `rust` - `crates/anvil-ast/src/extractors.rs:14`
+- `module` `typescript` - `crates/anvil-ast/src/extractors.rs:15`
+- `class` `ExtractState` - `crates/anvil-ast/src/extractors.rs:26`
+- `method` `new` - `crates/anvil-ast/src/extractors.rs:36`
+- `method` `node_text` - `crates/anvil-ast/src/extractors.rs:41`
+- `method` `line_of` - `crates/anvil-ast/src/extractors.rs:46`
+- `method` `end_line_of` - `crates/anvil-ast/src/extractors.rs:51`
+- `method` `span_of` - `crates/anvil-ast/src/extractors.rs:58`
+- `method` `unquote` - `crates/anvil-ast/src/extractors.rs:63`
+- `method` `sanitize_call_target` - `crates/anvil-ast/src/extractors.rs:76`
+- `method` `push_symbol` - `crates/anvil-ast/src/extractors.rs:89`
+- `method` `push_edge` - `crates/anvil-ast/src/extractors.rs:115`
+- `function` `collect_file_facts` - `crates/anvil-ast/src/extractors.rs:136`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/angular_html.rs:9`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/blade.rs:13`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/css.rs:9`
@@ -66,6 +70,8 @@ names import targets as written; turning them into graph nodes is the resolvers'
 - `function` `global_prefix_target` - `crates/anvil-ast/src/extractors/http_route.rs:22`
 - `function` `normalize_route_target` - `crates/anvil-ast/src/extractors/http_route.rs:42`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/kotlin.rs:10`
+- `function` `enclosing_class` - `crates/anvil-ast/src/extractors/kotlin.rs:36`
+- `function` `typed_callee` - `crates/anvil-ast/src/extractors/kotlin_types.rs:10`
 - `module` `laravel` - `crates/anvil-ast/src/extractors/php.rs:3`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/php.rs:16`
 - `function` `enclosing_type_name` - `crates/anvil-ast/src/extractors/php.rs:341`
@@ -84,6 +90,7 @@ names import targets as written; turning them into graph nodes is the resolvers'
 - `function` `extract_chain_prefix_and_controller` - `crates/anvil-ast/src/extractors/php/laravel/routes.rs:220`
 - `function` `is_laravel_api_route_file` - `crates/anvil-ast/src/extractors/php/laravel/routes.rs:265`
 - `function` `visit_node` - `crates/anvil-ast/src/extractors/python.rs:11`
+- `function` `extract_http_call` - `crates/anvil-ast/src/extractors/python_http.rs:11`
 - `function` `enclosing_class` - `crates/anvil-ast/src/extractors/python_types.rs:13`
 - `function` `enclosing_class_name` - `crates/anvil-ast/src/extractors/python_types.rs:25`
 - `function` `enclosing_function` - `crates/anvil-ast/src/extractors/python_types.rs:31`
@@ -93,10 +100,7 @@ names import targets as written; turning them into graph nodes is the resolvers'
 - `function` `local_type` - `crates/anvil-ast/src/extractors/python_types.rs:145`
 - `class` `ClassAttribute` - `crates/anvil-ast/src/extractors/python_types.rs:223`
 - `function` `class_attributes` - `crates/anvil-ast/src/extractors/python_types.rs:230`
-- `function` `return_type` - `crates/anvil-ast/src/extractors/python_types.rs:282`
-- `function` `typed_callee` - `crates/anvil-ast/src/extractors/python_types.rs:316`
-- `function` `visit_node` - `crates/anvil-ast/src/extractors/rust.rs:9`
-- ... and 10 more exported symbols
+- ... and 18 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

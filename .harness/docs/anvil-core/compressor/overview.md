@@ -4,8 +4,8 @@ title: compressor
 description: "Token-bounded compression of build, test, and lint output for `anvil run`: one line on success, a capped failure summary otherwise, raw log archived."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:06:00.424Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:39.896Z"
 sources:
   - id: compressor
     resource: "../../../../crates/anvil-core/src/compressor/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/compressor/**
   - crates/anvil-core/src/compressor.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: df34420291f6dc26
 ---
 
 # Purpose
@@ -52,8 +53,8 @@ Raw tool output floods an agent's context; each parser keeps what a failure need
 - `function` `strip_ansi` - `crates/anvil-core/src/compressor.rs:84`
 - `function` `select_parser` - `crates/anvil-core/src/compressor.rs:95`
 - `function` `pass_output` - `crates/anvil-core/src/compressor.rs:116`
-- `function` `fail_output` - `crates/anvil-core/src/compressor.rs:129`
-- `function` `cap_lines` - `crates/anvil-core/src/compressor.rs:149`
+- `function` `fail_output` - `crates/anvil-core/src/compressor.rs:120`
+- `function` `cap_lines` - `crates/anvil-core/src/compressor.rs:141`
 - `class` `CargoParser` - `crates/anvil-core/src/compressor/cargo.rs:10`
 - `class` `DartFlutterParser` - `crates/anvil-core/src/compressor/dart_flutter.rs:10`
 - `class` `EslintBiomeParser` - `crates/anvil-core/src/compressor/eslint_biome.rs:10`
@@ -73,6 +74,7 @@ Raw tool output floods an agent's context; each parser keeps what a failure need
 
 - A pass is a single line; a failure keeps at most the configured number of lines, and the raw log path is always reported.
 - A command killed by its timeout is reported as a timeout, not as a plain failure.
+- A tool that did not run is neither: its result carries a `SkipReason` (see [traits](../traits/overview.md)).
 - `shorten` writes the full text to the log before it cuts anything, so nothing is lost; output within the limits is returned untouched.
 
 # Dependencies

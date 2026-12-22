@@ -4,8 +4,8 @@ title: git
 description: "Fast, batched Git queries for checks: repository root, working-tree status, per-file diffs, and the line ranges the pending change touched."
 status: draft
 generated:
-  by: anvil/0.11.2
-  at: "2026-12-01T13:17:19.190Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:41.792Z"
 sources:
   - id: git
     resource: "../../../../crates/anvil-core/src/git/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/git/**
   - crates/anvil-core/src/git.rs
-x-anvil-synced-commit: db2aded14f2c
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 7aa34d8371b68841
 ---
 
 # Purpose
@@ -66,6 +67,7 @@ untracked files counting as fully added). It does not judge the change; checks d
 - A removal point is the new-side line the removed lines follow (`0` before the first line),
   also for `-U0` hunks whose header names the line before the gap (`+6,0`).
 - `added_line_ranges` equals `line_changes(...).added`.
+- Staged content is decoded with `fs_util::decode_source`, like files on disk.
 
 # Dependencies
 

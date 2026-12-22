@@ -3,14 +3,11 @@
 use std::path::Path;
 
 use anvil_core::check_cache::{self, CachedTier1};
-use anvil_core::config::{AnvilConfig, StackKind};
+use anvil_core::config::AnvilConfig;
 use anvil_core::diff_classifier::DiffClassification;
-use anvil_core::fs_util::{
-    resolve_godot_bin, resolve_local_or_path_bin, resolve_php_bin, resolve_php_vendor_script,
-};
 use anvil_core::git::AddedLines;
 use anvil_core::stats::{StatsEvent, record_event};
-use anvil_core::traits::CompressedOutput;
+use anvil_core::traits::{CompressedOutput, SkipReason};
 use anvil_graph::CodeGraphEngine;
 use anvil_graph::impact::BlastRadiusReport;
 use anyhow::Result;
@@ -26,6 +23,30 @@ pub(super) struct Tier1Options {
     pub tier0_passed: bool,
 }
 
+/// What Tier 1 found out about the change.
+#[derive(Debug, Default)]
+pub(super) struct Tier1Outcome {
+    pub failed: bool,
+    /// Tools the project uses that could not run here, so what they check is unknown.
+    pub missing: Vec<String>,
+    /// A typechecker or a test suite judged the change (or it needs neither).
+    pub verified: bool,
+}
+
+impl Tier1Outcome {
+    fn settled(failed: bool) -> Self {
+        Self { failed, missing: Vec::new(), verified: true }
+    }
+
+    /// Prints the results of one kind of tool and takes them into account.
+    fn absorb(&mut self, kind: &str, outputs: &[CompressedOutput]) {
+        self.failed |= report_compressed(kind, outputs);
+        self.verified |= outputs.iter().any(|out| out.skip.is_none());
+        let owed = outputs.iter().filter(|out| out.skip == Some(SkipReason::ToolMissing));
+        self.missing.extend(owed.map(|out| out.tool.clone()));
+    }
+}
+
 pub(super) fn run_tier1(
     root: &Path,
     config: &AnvilConfig,
@@ -34,7 +55,7 @@ pub(super) fn run_tier1(
     added_lines: &AddedLines,
     classification: &DiffClassification,
     opts: Tier1Options,
-) -> Result<bool> {
+) -> Result<Tier1Outcome> {
     let engine = CodeGraphEngine::load_or_build(root, config.clone())?;
     let blast = engine.blast_radius(changed, 2);
     print_blast_summary(&blast);
@@ -45,7 +66,7 @@ pub(super) fn run_tier1(
             ui::cyan("[Tier 1]"),
             ui::dim("style/docs-only diff: skipping logic typecheck/test suites")
         );
-        return Ok(unused_new_code);
+        return Ok(Tier1Outcome::settled(unused_new_code));
     }
 
     let (tc_scope, cache_scope) = build_tier1_scopes(&blast);
@@ -65,24 +86,19 @@ pub(super) fn run_tier1(
         check_cache::compute_scope_key_with_subrepos(root, &cache_scope, &subrepo_paths, &salt)
             .ok();
     if !boundaries_failed && !opts.no_cache && try_tier1_cache_hit(root, cache_key.as_deref()) {
-        return Ok(false);
+        return Ok(Tier1Outcome::settled(false));
     }
 
-    let mut failed = boundaries_failed;
-    let mut verified = false;
-    if has_installed_typechecker(root, config) {
-        failed |= report_compressed("typecheck", &engine.run_impacted_typecheck(&tc_scope)?);
-        verified = true;
-    }
+    let mut outcome = Tier1Outcome { failed: boundaries_failed, ..Tier1Outcome::default() };
+    outcome.absorb("typecheck", &engine.run_impacted_typecheck(&tc_scope)?);
     if !opts.no_tests && !blast.related_tests.is_empty() {
-        failed |= report_compressed("test", &engine.run_impacted_tests(&blast.related_tests)?);
-        verified = true;
+        outcome.absorb("test", &engine.run_impacted_tests(&blast.related_tests)?);
     }
-    // A pass where nothing ran proves nothing, so it is never cached.
-    if !failed && verified && opts.tier0_passed {
+    // A pass where something could not run proves too little to be cached.
+    if !outcome.failed && outcome.verified && outcome.missing.is_empty() && opts.tier0_passed {
         store_tier1_cache(root, cache_key.as_deref());
     }
-    Ok(failed)
+    Ok(outcome)
 }
 
 fn print_boundary_diagnostics(diags: &[anvil_core::traits::Diagnostic]) -> bool {
@@ -168,7 +184,9 @@ fn report_compressed(kind: &str, outputs: &[CompressedOutput]) -> bool {
     let mut failed = false;
     for out in outputs {
         let tag = ui::dim(&format!("[{kind}:{}] ", out.tool));
-        if out.passed {
+        if out.skip.is_some() {
+            println!("  {tag}{}", ui::yellow(&out.summary));
+        } else if out.passed {
             println!("  {tag}{}", ui::green(&out.summary));
         } else {
             failed = true;
@@ -179,76 +197,4 @@ fn report_compressed(kind: &str, outputs: &[CompressedOutput]) -> bool {
         }
     }
     failed
-}
-
-fn has_installed_typechecker(root: &Path, config: &AnvilConfig) -> bool {
-    if has_typechecker_in_dir(root, &config.stacks) {
-        return true;
-    }
-    config.subrepos.iter().any(|sub| {
-        let sub_dir = root.join(&sub.path);
-        let stacks = if sub.stacks.is_empty() { &config.stacks } else { &sub.stacks };
-        sub_dir.is_dir() && has_typechecker_in_dir(&sub_dir, stacks)
-    })
-}
-
-fn has_typechecker_in_dir(dir: &Path, stacks: &[StackKind]) -> bool {
-    let needs_tsc = stacks.iter().any(|s| {
-        matches!(
-            s,
-            StackKind::TypeScript
-                | StackKind::React
-                | StackKind::Vue
-                | StackKind::Svelte
-                | StackKind::Vite
-                | StackKind::NextJs
-                | StackKind::Astro
-                | StackKind::Angular
-                | StackKind::NestJs
-                | StackKind::ExpoReactNative
-        )
-    });
-    if needs_tsc
-        && (resolve_local_or_path_bin(dir, "tsgo").is_some()
-            || resolve_local_or_path_bin(dir, "tsc").is_some()
-            || resolve_local_or_path_bin(dir, "vue-tsc").is_some())
-    {
-        return true;
-    }
-    if stacks.contains(&StackKind::Python)
-        && (resolve_local_or_path_bin(dir, "pyright").is_some()
-            || resolve_local_or_path_bin(dir, "mypy").is_some())
-    {
-        return true;
-    }
-    if stacks.contains(&StackKind::FlutterDart) && resolve_local_or_path_bin(dir, "dart").is_some()
-    {
-        return true;
-    }
-    if stacks.contains(&StackKind::Rust) && resolve_local_or_path_bin(dir, "cargo").is_some() {
-        return true;
-    }
-    if (stacks.contains(&StackKind::Php) || stacks.contains(&StackKind::Laravel))
-        && has_php_analyzer(dir)
-    {
-        return true;
-    }
-    if stacks.contains(&StackKind::Godot) && resolve_godot_bin().is_some() {
-        return true;
-    }
-    stacks.contains(&StackKind::KotlinAndroid) && has_gradle_bin(dir)
-}
-
-fn has_php_analyzer(dir: &Path) -> bool {
-    resolve_php_vendor_script(dir, "phpstan").is_some()
-        || resolve_php_vendor_script(dir, "psalm").is_some()
-        || resolve_local_or_path_bin(dir, "phpstan").is_some()
-        || resolve_local_or_path_bin(dir, "psalm").is_some()
-        || resolve_php_bin().is_some()
-}
-
-fn has_gradle_bin(dir: &Path) -> bool {
-    (cfg!(windows) && dir.join("gradlew.bat").is_file())
-        || dir.join("gradlew").is_file()
-        || resolve_local_or_path_bin(dir, "gradle").is_some()
 }

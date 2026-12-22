@@ -1,0 +1,6 @@
+{
+  "task_id": "T-171",
+  "created_by": "reactive-end",
+  "request": "Security guard: judge deletions in the directory they run in, refuse catastrophic ones with safe mode off, and cover the missing destructive commands and credential files",
+  "created_at": "2026-12-21T21:56:00.321593800Z"
+}

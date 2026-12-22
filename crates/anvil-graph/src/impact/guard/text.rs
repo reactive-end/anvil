@@ -1,9 +1,9 @@
 //! Word search over non-test sources and the `anvil-allow(overengineering)` escape hatch.
 
 use std::cell::OnceCell;
-use std::fs;
 use std::path::Path;
 
+use anvil_core::fs_util::read_source;
 use anvil_core::traits::Language;
 
 use super::conventions::{is_output_path, is_test_like};
@@ -54,8 +54,7 @@ fn is_code_file(graph: &CodeGraph, path: &str) -> bool {
 }
 
 fn read_small(path: &Path) -> Option<String> {
-    let small = fs::metadata(path).ok()?.len() <= MAX_SOURCE_BYTES;
-    small.then(|| fs::read_to_string(path).ok()).flatten()
+    read_source(path, MAX_SOURCE_BYTES)
 }
 
 /// Counts whole-word occurrences of `name` (identifier characters on either side do not match).

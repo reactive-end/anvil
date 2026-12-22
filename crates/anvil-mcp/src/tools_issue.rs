@@ -1,5 +1,6 @@
-//! `issue_report`: an agent reports a defect of Anvil itself; it is sanitized, queued in the
-//! user's `~/.anvil/issues`, and filed on GitHub when the turn ends (`anvil issue`).
+//! `issue_report`: an agent reports a defect of Anvil itself; it is sanitized and queued in the
+//! user's `~/.anvil/issues`. The user files it (`anvil issue send`); in `auto` mode the end of the
+//! turn does.
 
 use anvil_core::config::AnvilConfig;
 use anvil_core::issue_report::{self, IssueDraft, QueueOutcome};

@@ -1,0 +1,24 @@
+{
+  "entry_id": "01MADC0HSRQGWPER16C7Z55R6R",
+  "task_id": "T-175",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "An invalid UTF-8 line no longer ends the MCP server (parse error with the request id when readable), and the search cascade refuses only commands that do nothing but search; a command that also builds, edits or runs something goes through with an advisory.",
+  "evidence": "anvil-mcp + anvil-hooks + hook command tests: 222 passed, 0 failed",
+  "files_touched": [
+    "crates/anvil-ast/src/extractors/rust.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/detect.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/detect/shell.rs",
+    "crates/anvil-cli/src/commands/hook/search_guard/tests.rs",
+    "crates/anvil-graph/src/resolvers.rs",
+    "crates/anvil-graph/src/resolvers/reexports.rs",
+    "crates/anvil-graph/src/resolvers/rust.rs",
+    "crates/anvil-graph/src/resolvers/rust_symbols.rs",
+    "crates/anvil-graph/tests/rust_calls.rs",
+    "crates/anvil-hooks/src/roles_shell.rs",
+    "crates/anvil-mcp/src/transport.rs"
+  ],
+  "timestamp": "2026-12-21T22:37:02.187046Z"
+}

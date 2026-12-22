@@ -4,8 +4,8 @@ title: commands
 description: "One module per `anvil` subcommand plus the hook entry points: thin wiring from parsed arguments to the domain crates."
 status: draft
 generated:
-  by: anvil/0.14.3
-  at: "2026-12-15T15:57:08.866Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T23:11:07.389Z"
 sources:
   - id: commands
     resource: "../../../../crates/anvil-cli/src/commands/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: 14db5514fc39
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 52d6facf1cbe8071
 ---
 
 # Purpose
@@ -34,15 +35,22 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `hook/interrupt`: `Interrupt` records who stopped the turn and leaves the next prompt of the session a notice naming the changed files `Stop` never checked (a rewind owes nothing); `PreSkillShellCommand` runs the security guard on a skill's inline shell command and refuses what it would deny or ask.
 - `hook/output`: on `PostToolUse`, Bash and PowerShell output past `hooks.compress_output_lines` reaches the model shortened, with the full text in `.harness/.state/logs/` (commands already run through `anvil run` are left alone).
 - `orchestrator`: `setup` and `on` wire the adapters the pair needs and the repository lacks (Claude Code always, Antigravity for an `agy:` executor; adapters become `all`), then refresh the local-files block so the generated agents stay out of git; `setup` without flags and without a terminal keeps the configured models and says so.
+- `check/verdict`: `anvil check` passes, fails, or answers NOT VERIFIED (exit 1) when a typechecker or
+  test runner the project declares could not run; `--allow-unverified` accepts the change without it.
+  A pass no typechecker or test covers says so, and a file that fails to be analysed is an error of
+  that file, not the end of the check.
 - `check/commit_msg` and `hook/git_install`: the `commit-msg` git hook and the installer of both git hooks; see [commit_intent](../../anvil-core/commit_intent/overview.md).
 - `hook/tools`: `PreToolUse` runs the security guard, then the isolation guard (`anvil_hooks::isolation`), the search guard and the token guards, and refuses a `git commit` whose message hides the files it removes (`anvil_hooks::commit_intent`); a call they all let through that is a read-only database query (`anvil_hooks::db_reads`) is approved for Claude Code unless `security_guard.prompt_database_reads` is set.
 - `hook/session`: `SessionStart` first writes the local skills a clone lacks (`anvil_adapters::sync::restore_local_skills`), then reports drift. Every `SessionStart` puts the repository's pins back in front of the agent; after a compaction it also restates safe mode, orchestrator mode and the working rules.
 - `doctor`: also warns when Claude Code is in use on the machine (`anvil_adapters::host`) but the repository's adapters leave it out, with the `anvil sync --adapter all` fix; `init` and `sync` print the adapter auto-detection chose and why, and the same warning.
-- `hook/search_guard`: the graph -> docs -> code order per subject: a code search for words the agent (main thread or subagent) has not looked up this turn is answered once with the cascade's graph and docs hits; searches of files it names and sentence-like text pass.
+- `hook/search_guard`: the graph -> docs -> code order per subject: a code search for words the agent (main thread or subagent) has not looked up this turn is answered once with the cascade's graph and docs hits; searches of files it names and sentence-like text pass, and a shell command that does more than search (builds, edits, runs a script) is never refused: it runs and gets the hits as an advisory.
 - `tasks done` and `tasks record` print the docs steps `anvil_docs::followup` finds for the task's files (`Docs:` lines), as the MCP `task_done` and `task_record` return them.
-- `hook/docs_gate`: the `Stop` gate for undocumented work. Each session has a window (`.harness/.state/sessions/<session>.docs.json`): when its unsettled work began, whether it ran `git commit` since, what it was already asked to document, and the line fingerprints of the files it documented. `Stop` judges the session's files written during the window, dirty or in the user's own commits of it (a turn that only commits earlier work asks for nothing), and holds for what `followup::for_turn` finds and was not asked yet. It is the only gate that also runs on a continued `Stop`, because each question is recorded before it is asked: no record, no hold, so it cannot loop. An open or just blocked task keeps the window open; a `Stop` that passes closes it.
-- `doctor/security`: `anvil doctor --security`, the ten agent security mechanisms from Claude Code's settings and Anvil's, then the guard's attack probes; a probe the guard misses exits 1.
-- `eval`: `anvil eval run`, built-in hook cases in both directions on a fresh scratch repository, the project's `.harness/evals/*.json` cases, and the injected-context footprint against `.harness/evals/baseline.json`.
+- `hook/stop` and `hook/stop_holds`: `Stop` judges the turn's files (circuit breaker, sub-repositories,
+  Tier 0, rules, tests, backend database). A finding holds the turn and the next `Stop` judges it again,
+  three holds a turn at most (`MAX_HOLDS`); then the turn ends and the person is told what is left.
+- `hook/docs_gate`: the `Stop` gate for undocumented work. Each session has a window (`.harness/.state/sessions/<session>.docs.json`): when its unsettled work began, whether it ran `git commit` since, what it was already asked to document, and the line fingerprints of the files it documented. `Stop` judges the session's files written during the window, dirty or in the user's own commits of it (a turn that only commits earlier work asks for nothing), and holds for what `followup::for_turn` finds and was not asked yet. Each question is recorded before it is asked: no record, no hold, so it cannot loop. An open or just blocked task keeps the window open; a `Stop` that passes closes it.
+- `doctor/security`: `anvil doctor --security`, the ten agent security mechanisms from Claude Code's settings and Anvil's, then the guard's attack probes; a probe the guard misses exits 1, and those that run only because safe mode is off are counted and named.
+- `eval`: `anvil eval run`, built-in hook cases in both directions on a fresh scratch repository (`eval/builtin`), the gates that must not give a false green (`eval/gates`), the project's `.harness/evals/*.json` cases, and the injected-context footprint against `.harness/evals/baseline.json`.
 - `loops`: `anvil loop init|run|stop|status|list`, an agent run again and again toward a goal until `done_when` (and the verifier) pass, halting on budgets, repeated identical failures, iterations that change nothing, a failing agent or the kill switch, with a trace and report under `.harness/.state/loops/<name>/`.
 - `pin`: `anvil pin add|list|remove`; `ratchet`: also `audit`, `renew` and `retire`; `mem forget --reason` leaves a tombstone.
 
@@ -98,8 +106,8 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `method` `silent` - `crates/anvil-cli/src/commands.rs:65`
 - `method` `with_message` - `crates/anvil-cli/src/commands.rs:69`
 - `function` `dispatch` - `crates/anvil-cli/src/commands.rs:86`
-- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:173`
-- `function` `print_switch` - `crates/anvil-cli/src/commands.rs:190`
+- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:182`
+- `function` `print_switch` - `crates/anvil-cli/src/commands.rs:199`
 - `function` `execute` - `crates/anvil-cli/src/commands/agy.rs:20`
 - `typealias` `Snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:13`
 - `function` `snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:16`
@@ -109,20 +117,22 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `class` `AgyFamily` - `crates/anvil-cli/src/commands/agy/models.rs:30`
 - `method` `executor_value` - `crates/anvil-cli/src/commands/agy/models.rs:38`
 - `function` `available_models` - `crates/anvil-cli/src/commands/agy/models.rs:51`
-- ... and 346 more exported symbols
+- ... and 355 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants
 
 - Commands stay thin: a new behaviour goes into its domain crate, and the command only wires it.
 - Slow work a hook asks for (the self-update, filing issue reports) is started detached, so the hook returns at once.
+- A gate that could not look never reads as clean: when `git`, a rule file or the configuration cannot
+  be read, `Stop` says so, and hooks go on with the last configuration that worked.
 - With the circuit breaker open, reading, searching, plain `git status|diff|log|show|blame`, asking the user, marking the task blocked, saving a memory, and `issue_report` still run; `anvil circuit status` runs and `anvil circuit reset` asks the user, also after a `cd`/`Set-Location` and with discarded streams (`2>&1`); everything else is denied with that list.
 - A failed shell call is fingerprinted by its text (`stderr`, `output`, `stdout`, or the `error` of a Claude Code `PostToolUseFailure`), so only repeated identical failures open the breaker.
 - Linked memories are recalled once per session and agent, for files opened with Read or an edit tool, read through a shell reader (`cat`, `head`, `sed -n`, after any leading `cd`), or returned by `graph_read_symbol`, `graph_outline`, and `context_pack`.
 - A turn begins with `UserPromptSubmit`, or with an Antigravity `PreInvocation` whose user text differs from the last one; only then do the search cascade and the docs reminders reset.
 - The backend database `Stop` gate ignores files whose change only touches comments and blank lines; after a successful machine-wide install, `PostToolUse` reminds the agent to save it in global memory.
 - With brief replies on (`anvil brief`, a setting of the user), `SessionStart` gives the session the rules, each user prompt after that carries a one-line reminder, and switching them off sends one notice; both adapters get them.
-- `tasks verify --record` closes a task only when the review gate allows it (else it records the pass in progress) and saves the work record when it closes; `tasks update --verify` sets the command it runs.
+- `tasks verify --record` closes a task only when the review gate allows it (else it records the pass in progress) and saves the work record when it closes; `tasks start --verify` and `tasks update --verify` set the command it runs, and starting without one or closing unchecked prints a `verify-hint`.
 - A loop never commits or pushes, and exits 2 whenever it halts short of its goal so a scheduler notices.
 - `anvil eval` measures the footprint on a scratch repository with its own global home, so the numbers describe the release, not the project or the person's settings.
 

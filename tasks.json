@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "task_count": 168,
-  "updated_at": "2026-12-19T15:07:20.384134900Z",
+  "task_count": 183,
+  "updated_at": "2026-12-21T23:13:44.745624900Z",
   "tasks": [
     {
       "task_id": "T-001",
@@ -3138,6 +3138,291 @@
       "progress_file": ".harness/tasks/T-168/progress.md",
       "created_at": "2026-12-19T15:02:58.509218700Z",
       "updated_at": "2026-12-19T15:07:20.384134900Z"
+    },
+    {
+      "task_id": "T-169",
+      "request": "Check: Rust unit tests inside sources run in Tier 1 and are covered by the test-tampering rule",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "anvil check now runs unit tests inside Rust sources, tests.rs files, and changed test files, and the tampering rule covers inline tests, #[ignore], and one dropped assertion.",
+      "evidence": "814 tests of anvil-core, anvil-graph, anvil-ast and anvil-cli pass; a throwaway crate with a broken, deleted, ignored, or tests.rs unit test now fails anvil check",
+      "entry_count": 4,
+      "files_count": 16,
+      "progress_file": ".harness/tasks/T-169/progress.md",
+      "created_at": "2026-12-21T21:39:59.676321700Z",
+      "updated_at": "2026-12-21T21:47:34.362268100Z"
+    },
+    {
+      "task_id": "T-170",
+      "request": "Check: no PASS when a declared tool is missing, Jest through the project's test script, and every source encoding analysed",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "anvil check no longer passes a change it could not verify: a declared typechecker or runner that is missing gives NOT VERIFIED (exit 1, --allow-unverified accepts it). Jest runs through custom test scripts, .venv tools are found, legacy encodings are analysed, and one unanalysable file no longer aborts Tier 0.",
+      "evidence": "863 tests of core, graph, cli, ast and mcp pass plus check_verdict_e2e (3) and the adapted cache test",
+      "entry_count": 4,
+      "files_count": 28,
+      "progress_file": ".harness/tasks/T-170/progress.md",
+      "created_at": "2026-12-21T21:47:35.168654700Z",
+      "updated_at": "2026-12-21T21:55:59.017718500Z"
+    },
+    {
+      "task_id": "T-171",
+      "request": "Security guard: judge deletions in the directory they run in, refuse catastrophic ones with safe mode off, and cover the missing destructive commands and credential files",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Security guard reworked: deletions judged in the directory they run in, irreversible ones refused with safe mode off, new rules for disks, bulk listings, mirrors, hosted CLIs, inline argument lists, download-then-run, credential files and printers; self-protection by path in protected.rs; false positives on reads, wrappers and quoted text removed.",
+      "evidence": "anvil-hooks and anvil-cli suites: 537 passed, 0 failed; guard_probe over 141 commands: 0 safe commands stopped; clippy clean",
+      "entry_count": 4,
+      "files_count": 40,
+      "progress_file": ".harness/tasks/T-171/progress.md",
+      "created_at": "2026-12-21T21:56:00.321593800Z",
+      "updated_at": "2026-12-21T22:18:07.322169900Z"
+    },
+    {
+      "task_id": "T-172",
+      "request": "Isolation guard: follow cd and cover every program that writes or works outside the project (issues 41 and 43)",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Isolation resolves each operand in the directory its command runs in (cd, subshells, pushd, the shell's kept cwd), and covers every path a command writes plus the folders options point to (git --git-dir/--work-tree, npm --prefix, cargo --manifest-path, make -C...). Text inside inline source no longer counts as shell operands.",
+      "evidence": "cargo test -p anvil-hooks: 143 passed, with new tests for both reported issues",
+      "entry_count": 3,
+      "files_count": 7,
+      "progress_file": ".harness/tasks/T-172/progress.md",
+      "created_at": "2026-12-21T22:18:08.191460700Z",
+      "updated_at": "2026-12-21T22:21:57.582330100Z"
+    },
+    {
+      "task_id": "T-173",
+      "request": "Memory redactor: catch named credentials in every spelling and more vendor tokens; update serde_json past its advisories",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Redactor split into credentials (shape) and pairs (name + value): TOKEN=, *_TOKEN, SECRET, DB_PASS, contraseña/clave, prose, curl -u, Hugging Face, Google, Atlassian, SonarQube, Vault, Docker, AWS secret keys; types, placeholders and code stay readable. serde_json 1.0.157 closes the three advisories.",
+      "evidence": "cargo test -p anvil-memory passes; checked over the project's own memories, docs and tasks: no wrong redaction left",
+      "entry_count": 3,
+      "files_count": 1,
+      "progress_file": ".harness/tasks/T-173/progress.md",
+      "created_at": "2026-12-21T22:21:58.334367600Z",
+      "updated_at": "2026-12-21T22:24:17.513277200Z"
+    },
+    {
+      "task_id": "T-174",
+      "request": "Stop gates: check again after a hold with a bounded number of holds, and never read a failure (git, corrupt rule, analysis, config) as a clean turn",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Stop judges the turn again after a hold (3 holds per turn, then the person and the next prompt hear what is left); a git failure, a corrupt or uncompilable rule, and a failed analysis are reported and never cached or read as clean; hooks fall back to the last valid config, which the guard protects.",
+      "evidence": "stop_gates_e2e (5), docs_hold_e2e (8) and anvil-core suites pass: 251 passed, 0 failed",
+      "entry_count": 3,
+      "files_count": 12,
+      "progress_file": ".harness/tasks/T-174/progress.md",
+      "created_at": "2026-12-21T22:24:18.206774800Z",
+      "updated_at": "2026-12-21T22:28:01.804163700Z"
+    },
+    {
+      "task_id": "T-175",
+      "request": "MCP server survives invalid UTF-8 frames, and the search cascade refuses only commands that do nothing but search",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "An invalid UTF-8 line no longer ends the MCP server (parse error with the request id when readable), and the search cascade refuses only commands that do nothing but search; a command that also builds, edits or runs something goes through with an advisory.",
+      "evidence": "anvil-mcp + anvil-hooks + hook command tests: 222 passed, 0 failed",
+      "entry_count": 4,
+      "files_count": 12,
+      "progress_file": ".harness/tasks/T-175/progress.md",
+      "created_at": "2026-12-21T22:28:02.631430Z",
+      "updated_at": "2026-12-21T22:37:02.187046Z"
+    },
+    {
+      "task_id": "T-176",
+      "request": "Rust call graph: find calls inside macros, through re-exports and through relative module paths",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "The Rust call graph links calls inside macro arguments, through `pub use`, relative module paths, a crate named on its own, `use super::*` and a module the parent imported: caller recall on this repository went from 69.2% to 99.1% with no extra pairs among uniquely named functions.",
+      "evidence": "anvil-graph + anvil-ast: 183 passed, 0 failed; recall 1821/1838, extra 0; clippy clean",
+      "entry_count": 4,
+      "files_count": 8,
+      "progress_file": ".harness/tasks/T-176/progress.md",
+      "created_at": "2026-12-21T22:37:03.561211300Z",
+      "updated_at": "2026-12-21T22:39:32.812915100Z"
+    },
+    {
+      "task_id": "T-177",
+      "request": "Safer defaults: self-update notifies and issue reports wait for the user",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Self-update defaults to `notify` and issue reports to `confirm`: nothing is installed or published unasked. `auto` stays available for both. Explicit modes in ~/.anvil/config.json are kept; `auto` had never been written there because it was the default, so users who relied on it choose it again.",
+      "evidence": "config, issue_report_e2e and anvil-mcp tests: 122 passed, 0 failed (together with Code Mode)",
+      "entry_count": 4,
+      "files_count": 18,
+      "progress_file": ".harness/tasks/T-177/progress.md",
+      "created_at": "2026-12-21T22:39:33.555763Z",
+      "updated_at": "2026-12-21T22:44:20.537128100Z"
+    },
+    {
+      "task_id": "T-178",
+      "request": "Code Mode: memory cap on Windows and macOS",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "A Code Mode script past its memory cap now ends its worker on Windows and macOS too: a watchdog thread reads the worker's memory (memory-stats, no unsafe in the workspace) every 5 ms. Linux keeps RLIMIT_AS.",
+      "evidence": "codemode_worker 4 passed on Windows (one 2 GiB block and gradual growth); cargo check for x86_64-unknown-linux-gnu clean; macOS not run locally",
+      "entry_count": 3,
+      "files_count": 3,
+      "progress_file": ".harness/tasks/T-178/progress.md",
+      "created_at": "2026-12-21T22:44:21.477397Z",
+      "updated_at": "2026-12-21T22:45:08.500020700Z"
+    },
+    {
+      "task_id": "T-179",
+      "request": "Supply chain and CI: patched dependencies, dependency audit, MSRV, pinned actions, macOS tests, attestations, LF line endings",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "rusqlite 0.44 (bundled SQLite 3.54.1, RUSTSEC-2026-0459) and postcard without heapless (9 unsound advisories). CI: weekly and per-change `cargo audit` that fails on vulnerable or unsound crates, a job with the declared minimum Rust, macOS in the test matrix, every action pinned by commit with Dependabot proposing newer ones, read-only default permissions, and build attestations on releases. `.gitattributes` keeps every working copy in LF, so files no longer show as modified b...",
+      "evidence": "anvil-memory + anvil-graph: 151 passed; OSV over Cargo.lock: no vulnerability or unsound crate left, 5 unmaintained (chrono, paste, zbus_names, zvariant, zvariant_derive); workflows parse as YAML but have not run on GitHub",
+      "entry_count": 3,
+      "files_count": 4,
+      "progress_file": ".harness/tasks/T-179/progress.md",
+      "created_at": "2026-12-21T22:45:30.288654400Z",
+      "updated_at": "2026-12-21T22:48:07.116691Z"
+    },
+    {
+      "task_id": "T-180",
+      "request": "Evals cover what the audit found: guards both ways, gates that must not pass, redaction and the MCP server",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "`anvil eval run` has 43 built-in cases (39 hook calls in both directions, 4 gates that must not give a false green: a check without its tools, a turn ended twice over a finding, a token saved to memory, an MCP line that is not UTF-8) and 7 cases of this project. Baseline refreshed to 0.14.6; the footprint is measured before the gates.",
+      "evidence": "eval run: 50 cases ok, no footprint regression; eval_e2e 2 passed",
+      "entry_count": 3,
+      "files_count": 5,
+      "progress_file": ".harness/tasks/T-180/progress.md",
+      "created_at": "2026-12-21T22:48:07.444147500Z",
+      "updated_at": "2026-12-21T22:50:41.445632800Z"
+    },
+    {
+      "task_id": "T-181",
+      "request": "Tasks ask for a verify command and say when they close unchecked",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Starting a task without a `verify` command and closing one unchecked now say so, without blocking; `anvil tasks start --verify` exists, and `task_start` keeps the command given for an existing task. The 168 old tasks were left as they are.",
+      "evidence": "anvil-tasks, anvil-mcp, cli_lifecycle_e2e and workspace_sonar_proxy_and_tasks_e2e: 90 passed, 0 failed",
+      "entry_count": 4,
+      "files_count": 9,
+      "progress_file": ".harness/tasks/T-181/progress.md",
+      "created_at": "2026-12-21T22:50:42.102143Z",
+      "updated_at": "2026-12-21T22:55:26.955427500Z"
+    },
+    {
+      "task_id": "T-182",
+      "request": "README and living docs match the behaviour after the audit fixes",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "The README says which hosts run hooks, the one case Anvil approves a call (database reads), what NOT VERIFIED means, what is refused with safe mode off, the guard's new coverage, bounded Stop holds and the commands it never mentioned. Four new concepts (traits, test_files, transport, tools_tasks) and every stale one updated and refreshed; all stay `draft` until a person verifies them.",
+      "evidence": "anvil docs check: 15 bundles valid and fresh, 0 stale",
+      "entry_count": 3,
+      "files_count": 1,
+      "progress_file": ".harness/tasks/T-182/progress.md",
+      "created_at": "2026-12-21T22:55:27.672485400Z",
+      "updated_at": "2026-12-21T22:58:05.532277900Z"
+    },
+    {
+      "task_id": "T-183",
+      "request": "Full verification of the audit fixes",
+      "status": "done",
+      "created_by": "reactive-end",
+      "contributors": [
+        "reactive-end"
+      ],
+      "branches": [
+        "develop"
+      ],
+      "summary": "Whole workspace verified with the new binary. The run also turned up and fixed: a moved or renamed test file read as dropped assertions by no-test-tampering, a memory watchdog crate older than the project's 24-month limit (now sysinfo), and managed instructions out of date with their templates.",
+      "evidence": "1399 tests passed, 0 failed (140 binaries); clippy -D warnings and fmt clean; eval run 50/50; docs check valid and fresh; guard probe 0 safe commands stopped of 141",
+      "entry_count": 4,
+      "files_count": 10,
+      "progress_file": ".harness/tasks/T-183/progress.md",
+      "created_at": "2026-12-21T22:58:05.795661600Z",
+      "updated_at": "2026-12-21T23:13:44.745624900Z"
     }
   ]
 }

@@ -1,0 +1,24 @@
+{
+  "entry_id": "01MADBG22TGW8SCQW18HGM3PJW",
+  "task_id": "T-174",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Stop judges the turn again after a hold (3 holds per turn, then the person and the next prompt hear what is left); a git failure, a corrupt or uncompilable rule, and a failed analysis are reported and never cached or read as clean; hooks fall back to the last valid config, which the guard protects.",
+  "evidence": "stop_gates_e2e (5), docs_hold_e2e (8) and anvil-core suites pass: 251 passed, 0 failed",
+  "files_touched": [
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/src/commands/hook.rs",
+    "crates/anvil-cli/src/commands/hook/gates.rs",
+    "crates/anvil-cli/src/commands/hook/interrupt.rs",
+    "crates/anvil-cli/src/commands/hook/stop.rs",
+    "crates/anvil-cli/src/commands/hook/stop_holds.rs",
+    "crates/anvil-cli/src/commands/hook/texts.rs",
+    "crates/anvil-cli/tests/stop_gates_e2e.rs",
+    "crates/anvil-core/src/config.rs",
+    "crates/anvil-core/src/ratchet.rs",
+    "crates/anvil-core/src/ratchet/eval.rs",
+    "crates/anvil-hooks/src/security_guard/protected.rs"
+  ],
+  "timestamp": "2026-12-21T22:28:01.804163700Z"
+}

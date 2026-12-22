@@ -1,0 +1,13 @@
+{
+  "entry_id": "01MADB971M3CQFHRN6HX37MP95",
+  "task_id": "T-173",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Redactor split into credentials (shape) and pairs (name + value): TOKEN=, *_TOKEN, SECRET, DB_PASS, contraseña/clave, prose, curl -u, Hugging Face, Google, Atlassian, SonarQube, Vault, Docker, AWS secret keys; types, placeholders and code stay readable. serde_json 1.0.157 closes the three advisories.",
+  "evidence": "cargo test -p anvil-memory passes; checked over the project's own memories, docs and tasks: no wrong redaction left",
+  "files_touched": [
+    "crates/anvil-memory/src/redactor/pairs.rs"
+  ],
+  "timestamp": "2026-12-21T22:24:17.513277200Z"
+}

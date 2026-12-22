@@ -190,6 +190,41 @@ pub struct CompressedOutput {
     pub total_errors: usize,
     pub truncated: bool,
     pub raw_log_path: Option<PathBuf>,
+    /// Why the tool did not run at all; `None` when it did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skip: Option<SkipReason>,
+}
+
+/// Why a verification tool did not run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SkipReason {
+    /// The project uses the tool but this machine does not have it: the change stays unverified.
+    ToolMissing,
+    /// The project does not use the tool, so nothing is owed.
+    NotConfigured,
+}
+
+impl CompressedOutput {
+    /// The result of a tool that ran and had nothing to report.
+    pub fn pass(tool: &str, summary: String) -> Self {
+        Self {
+            tool: tool.to_owned(),
+            passed: true,
+            exit_code: 0,
+            summary,
+            lines: Vec::new(),
+            total_errors: 0,
+            truncated: false,
+            raw_log_path: None,
+            skip: None,
+        }
+    }
+
+    /// The result of a tool that did not run. It is not a failure of the code, and not a pass either.
+    pub fn skipped(tool: &str, why: &str, reason: SkipReason) -> Self {
+        Self { skip: Some(reason), ..Self::pass(tool, format!("SKIP ({tool}): {why}")) }
+    }
 }
 
 /// Tool-specific log parser for `anvil run`.

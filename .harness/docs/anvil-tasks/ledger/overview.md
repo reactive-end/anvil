@@ -4,8 +4,8 @@ title: ledger
 description: "Conflict-free task ledger under `.harness/tasks/<id>/`: per-author entries, sequential id allocation across worktrees, and migration of legacy ids."
 status: draft
 generated:
-  by: anvil/0.14.0
-  at: "2026-12-14T14:11:54.726Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:48.336Z"
 sources:
   - id: ledger
     resource: "../../../../crates/anvil-tasks/src/ledger/"
@@ -15,10 +15,15 @@ sources:
     resource: "../../../../crates/anvil-tasks/src/ledger.rs"
     title: crates/anvil-tasks/src/ledger.rs
     last_modified: "2026-12-01T16:51:17-04:00"
+  - id: verification.rs
+    resource: "../../../../crates/anvil-tasks/src/verification.rs"
+    title: crates/anvil-tasks/src/verification.rs
 x-anvil-paths:
   - crates/anvil-tasks/src/ledger/**
   - crates/anvil-tasks/src/ledger.rs
-x-anvil-synced-commit: 9be4b643509a
+  - crates/anvil-tasks/src/verification.rs
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 2598840d61ca2fa8
 ---
 
 # Purpose
@@ -33,6 +38,9 @@ By default the ledger is local to each clone: `anvil sync` lists `.harness/tasks
 - `ids`: ordering, sequential and grouped allocation, and validation of explicit ids.
 - `git_ids`: ids known to other worktrees and committed branches, and the lock that serializes allocation.
 - `migrate`: legacy ids to short sequential codes.
+- `verification.rs`: the evidence `anvil tasks verify --record` writes, and what is said about a
+  task's check: a hint when it starts without a `verify` command, and when it closes with one that
+  never passed or with neither a command nor evidence. The hints never block.
 
 # Public interface
 

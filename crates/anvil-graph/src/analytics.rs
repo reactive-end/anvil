@@ -5,10 +5,10 @@ mod export;
 
 use std::fmt::Write as _;
 
+use anvil_core::test_files::is_test_file;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Serialize;
 
-use crate::impact::is_test_file;
 use crate::model::{CodeGraph, GraphEdgeKind, NodeId, NodeKind};
 
 pub use cycles::detect_cycles;

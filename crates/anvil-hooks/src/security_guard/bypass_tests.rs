@@ -2,7 +2,7 @@
 
 use super::*;
 
-fn call(tool: &str, tool_input: serde_json::Value) -> NormalizedHookInput {
+pub fn call(tool: &str, tool_input: serde_json::Value) -> NormalizedHookInput {
     NormalizedHookInput {
         adapter: anvil_adapters::contract::AdapterKind::ClaudeCode,
         event: anvil_adapters::contract::HookEvent::PreToolUse,

@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::Path;
 
+use anvil_core::fs_util::decode_source;
 use anvil_core::stats::estimate_tokens;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -46,8 +47,10 @@ pub fn read_symbol(
     if !canon_abs.starts_with(&canon_root) {
         anyhow::bail!("refusing to read symbol outside repository root: {}", node.file);
     }
-    let content = fs::read_to_string(&canon_abs)
+    let bytes = fs::read(&canon_abs)
         .with_context(|| format!("failed to read symbol source {}", abs.display()))?;
+    let content = decode_source(bytes)
+        .with_context(|| format!("symbol source {} is not text", abs.display()))?;
     let lines: Vec<&str> = content.lines().collect();
     let total_file_lines = u32::try_from(lines.len()).unwrap_or(u32::MAX);
 

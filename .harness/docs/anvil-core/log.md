@@ -1,5 +1,22 @@
 # Bundle history
 
+## 2026-12-21
+
+* **Creation**: Created [traits](traits/overview.md).
+* **Creation**: Created [test_files](test_files/overview.md).
+* **Update**: Refreshed [anvil-core/commit_intent](commit_intent/overview.md).
+* **Update**: Refreshed [anvil-core/compressor](compressor/overview.md).
+* **Update**: Refreshed [anvil-core/config](config/overview.md).
+* **Update**: Refreshed [anvil-core/duplication](duplication/overview.md).
+* **Update**: Refreshed [anvil-core/fs_util](fs_util/overview.md).
+* **Update**: Refreshed [anvil-core/git](git/overview.md).
+* **Update**: Refreshed [anvil-core/issue_report](issue_report/overview.md).
+* **Update**: Refreshed [anvil-core/ratchet](ratchet/overview.md).
+* **Update**: Refreshed [anvil-core/review_gate](review_gate/overview.md).
+* **Update**: Refreshed [anvil-core/self_update](self_update/overview.md).
+* **Update**: Refreshed [anvil-core/traits](traits/overview.md).
+* **Update**: Refreshed [anvil-core/test_files](test_files/overview.md).
+
 ## 2026-12-15
 
 * **Creation**: Created [commit_intent](commit_intent/overview.md).

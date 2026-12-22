@@ -16,12 +16,11 @@ use super::payload::{
     is_within_root, session_root, strip_tool_namespace,
 };
 use super::roles_shell;
+use super::shell::dirs::clean;
 use super::shell::targets::is_scratch_path;
-use writes::{clean, written_paths};
+use super::shell::writes::written_paths;
 
-mod cmdlets;
 pub mod orchestrator_cmds;
-pub mod writes;
 
 /// Environment variable `anvil agy run` sets for the `agy` process: the run's scope paths joined by newlines.
 pub const AGY_SCOPE_ENV: &str = "ANVIL_AGY_SCOPE";

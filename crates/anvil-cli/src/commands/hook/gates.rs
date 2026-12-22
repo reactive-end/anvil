@@ -7,13 +7,15 @@ use anvil_ast::analyze_file;
 use anvil_ast::rules::{has_new_code_only_findings, retain_new_code_findings};
 use anvil_core::circuit_breaker::CircuitBreaker;
 use anvil_core::config::AnvilConfig;
-use anvil_core::ratchet::{compile_promoted_rules, evaluate_compiled, load_promoted_rules};
+use anvil_core::ratchet::{evaluate_compiled, load_enforceable_rules};
 use anvil_core::stats::{StatsEvent, record_event};
-use anvil_core::test_tampering::{check_test_tampering_diff, is_test_file};
+use anvil_core::test_files::is_test_file;
+use anvil_core::test_tampering::{check_inline_test_tampering, check_test_files_tampering};
 use anvil_core::tier0_cache::{Tier0Cache, compute_rules_hash};
 use anvil_core::traits::{Diagnostic, Severity};
 use serde_json::Value;
 
+use super::error_log::log_hook_error;
 use super::payload::{extract_command_field, is_anvil_run_command, should_wrap_with_anvil_run};
 use crate::commands::check::read_bounded_source;
 
@@ -39,14 +41,10 @@ pub fn collect_post_tool_messages(
         }
         push_diagnostics(root, "tier0", rel, diagnostics, messages, &mut errs);
     }
-    if let Ok(rules) = load_promoted_rules(root)
-        && !rules.is_empty()
-    {
-        let compiled = compile_promoted_rules(&rules);
-        if !compiled.is_empty() {
-            let diags = evaluate_compiled(&compiled, rel, &source);
-            push_diagnostics(root, "ratchet", rel, diags, messages, &mut errs);
-        }
+    let (compiled, _) = load_enforceable_rules(root);
+    if !compiled.is_empty() {
+        let diags = evaluate_compiled(&compiled, rel, &source);
+        push_diagnostics(root, "ratchet", rel, diags, messages, &mut errs);
     }
 
     let cb = CircuitBreaker::new(root, config.circuit_breaker_limit);
@@ -71,24 +69,23 @@ pub fn collect_changed_gate_errors(
     changed: &[String],
     config: &AnvilConfig,
 ) -> Vec<String> {
-    let rules = load_promoted_rules(root).unwrap_or_default();
-    let compiled = compile_promoted_rules(&rules);
+    // A rule that cannot be enforced does not take the others with it; `Stop` reports it apart.
+    let (compiled, _) = load_enforceable_rules(root);
     let rules_hash = compute_rules_hash(root, config);
     let mut cache = Tier0Cache::load(root);
     let mut cache_dirty = false;
     let mut errs = Vec::new();
     let mut added_lines = None;
-    let has_test_changes = changed.iter().any(|p| is_test_file(p));
+    let has_test_changes = changed.iter().any(|p| is_test_file(p) || p.ends_with(".rs"));
     let test_diffs = if has_test_changes {
         anvil_core::git::pending_diffs(root).unwrap_or_default()
     } else {
         Default::default()
     };
 
+    extend_error_lines(&mut errs, check_inline_test_tampering(&test_diffs, changed));
+    extend_error_lines(&mut errs, check_test_files_tampering(&test_diffs, changed));
     for rel in changed {
-        if let Some(diff_text) = test_diffs.get(rel) {
-            extend_error_lines(&mut errs, check_test_tampering_diff(rel, diff_text));
-        }
         let abs = root.join(rel);
         if cache.is_clean_hit(&abs, rel, &rules_hash) {
             continue;
@@ -97,19 +94,26 @@ pub fn collect_changed_gate_errors(
             continue;
         };
         let before = errs.len();
-        if let Ok(facts) = analyze_file(Path::new(rel), &src, config) {
-            let mut diagnostics = facts.diagnostics;
-            if has_new_code_only_findings(&diagnostics) {
-                let added = added_lines
-                    .get_or_insert_with(|| anvil_core::git::line_changes(root, false).ok());
-                retain_new_code_findings(rel, &mut diagnostics, added.as_ref());
+        let analysed = match analyze_file(Path::new(rel), &src, config) {
+            Ok(facts) => {
+                let mut diagnostics = facts.diagnostics;
+                if has_new_code_only_findings(&diagnostics) {
+                    let added = added_lines
+                        .get_or_insert_with(|| anvil_core::git::line_changes(root, false).ok());
+                    retain_new_code_findings(rel, &mut diagnostics, added.as_ref());
+                }
+                extend_error_lines(&mut errs, diagnostics);
+                true
             }
-            extend_error_lines(&mut errs, diagnostics);
-        }
+            Err(err) => {
+                log_hook_error(root, "stop:tier0", &format!("{rel}: {err:#}"));
+                false
+            }
+        };
         if !compiled.is_empty() {
             extend_error_lines(&mut errs, evaluate_compiled(&compiled, rel, &src));
         }
-        if errs.len() == before {
+        if errs.len() == before && analysed {
             cache.record_clean(&abs, rel, &rules_hash);
         } else {
             cache.invalidate(rel);

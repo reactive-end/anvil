@@ -3,10 +3,10 @@
 use std::fs;
 use std::path::Path;
 
+use anvil_core::test_files::is_test_file;
 use anvil_core::traits::Language;
 use serde_json::Value;
 
-use crate::impact::sibling::is_test_file;
 use crate::model::GraphNode;
 
 const SAFE_DECORATORS: [&str; 11] = [

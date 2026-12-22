@@ -1,0 +1,30 @@
+{
+  "entry_id": "01MADCDXW8X4KVH3Y3DT665E7R",
+  "task_id": "T-177",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Self-update defaults to `notify` and issue reports to `confirm`: nothing is installed or published unasked. `auto` stays available for both. Explicit modes in ~/.anvil/config.json are kept; `auto` had never been written there because it was the default, so users who relied on it choose it again.",
+  "evidence": "config, issue_report_e2e and anvil-mcp tests: 122 passed, 0 failed (together with Code Mode)",
+  "files_touched": [
+    "Cargo.lock",
+    "README.md",
+    "crates/anvil-cli/src/cli/subcmds/project.rs",
+    "crates/anvil-cli/src/commands/update.rs",
+    "crates/anvil-cli/tests/codemode_worker.rs",
+    "crates/anvil-cli/tests/issue_report_e2e.rs",
+    "crates/anvil-codemode/Cargo.toml",
+    "crates/anvil-codemode/src/limits.rs",
+    "crates/anvil-codemode/src/worker.rs",
+    "crates/anvil-core/src/config/issues.rs",
+    "crates/anvil-core/src/config/self_update.rs",
+    "crates/anvil-mcp/src/schemas.rs",
+    "crates/anvil-mcp/src/tools_issue.rs",
+    "templates/AGENTS.md",
+    "templates/CLAUDE.md",
+    "templates/CODEX.md",
+    "templates/CURSOR.md",
+    "templates/WINDSURF.md"
+  ],
+  "timestamp": "2026-12-21T22:44:20.537128100Z"
+}

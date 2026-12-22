@@ -401,7 +401,7 @@ fn circuit_subcommand(cmd: &str) -> Option<String> {
         if found.is_none() && CD_COMMANDS.contains(&program.as_str()) {
             continue;
         }
-        let kept_output = seg.outputs.iter().any(|out| !crate::roles::writes::is_discard(out));
+        let kept_output = seg.outputs.iter().any(|out| !crate::shell::writes::is_discard(out));
         if found.is_some() || program != "anvil" || seg.piped_in || kept_output {
             return None;
         }

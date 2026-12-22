@@ -1,0 +1,11 @@
+{
+  "entry_id": "01MAD8R87YETED199Q1CZEKSBE",
+  "task_id": "T-169",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "anvil check passes with a broken #[cfg(test)] test: related_tests never lists inline tests nor tests.rs files. Unify is_test_file and extend tampering to inline tests and single assertions.",
+  "files_touched": [],
+  "verify": "cargo test -p anvil-core -p anvil-graph",
+  "timestamp": "2026-12-21T21:40:04.528728400Z"
+}

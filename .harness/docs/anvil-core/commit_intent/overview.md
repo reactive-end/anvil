@@ -4,8 +4,8 @@ title: commit_intent
 description: "Compares the files a commit removes with what its message says, in the `commit-msg` git hook and before an agent's `git commit`."
 status: draft
 generated:
-  by: anvil/0.14.2
-  at: "2026-12-15T13:51:45.213Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:39.258Z"
 sources:
   - id: commit_intent.rs
     resource: "../../../../crates/anvil-core/src/commit_intent.rs"
@@ -22,7 +22,7 @@ sources:
   - id: commit_intent.rs-3
     resource: "../../../../crates/anvil-hooks/src/commit_intent.rs"
     title: crates/anvil-hooks/src/commit_intent.rs
-    last_modified: "2026-12-15T00:41:45-04:00"
+    last_modified: "2026-12-15T10:30:06-04:00"
   - id: commit_msg.rs
     resource: "../../../../crates/anvil-cli/src/commands/check/commit_msg.rs"
     title: crates/anvil-cli/src/commands/check/commit_msg.rs
@@ -38,8 +38,8 @@ x-anvil-paths:
   - crates/anvil-hooks/src/commit_intent.rs
   - crates/anvil-cli/src/commands/check/commit_msg.rs
   - crates/anvil-cli/src/commands/hook/git_install.rs
-x-anvil-synced-commit: 0dea5e6a86b8
-x-anvil-synced-digest: a1ccc6214be23e25
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 920cb74e581615c2
 ---
 
 # Purpose
@@ -70,6 +70,7 @@ Tests and linters judge the code a commit adds, so files it quietly drops go unn
 - `class` `CommitIntentConfig` - `crates/anvil-core/src/config/commit_intent.rs:12`
 - `method` `is_default` - `crates/anvil-core/src/config/commit_intent.rs:27`
 - `function` `check_commit_intent` - `crates/anvil-hooks/src/commit_intent.rs:43`
+- `function` `runs_commit` - `crates/anvil-hooks/src/commit_intent.rs:68`
 <!-- anvil:outline:end -->
 
 # Invariants

@@ -154,6 +154,7 @@ fn run_check(root: &Path, command: Command) -> Result<()> {
         staged,
         sonar,
         no_sonar,
+        allow_unverified,
         scope,
         commit_msg,
     } = command
@@ -164,8 +165,16 @@ fn run_check(root: &Path, command: Command) -> Result<()> {
         return check::commit_msg::execute(root, &message_file);
     }
     let tier_override = tier;
-    let opts =
-        check::CheckOptions { full, tier_override, no_tests, no_cache, staged, sonar, no_sonar };
+    let opts = check::CheckOptions {
+        full,
+        tier_override,
+        no_tests,
+        no_cache,
+        staged,
+        sonar,
+        no_sonar,
+        allow_unverified,
+    };
     check::execute(root, opts, &scope)
 }
 

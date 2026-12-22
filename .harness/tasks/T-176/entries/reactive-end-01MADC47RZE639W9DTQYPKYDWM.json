@@ -1,0 +1,25 @@
+{
+  "entry_id": "01MADC47RZE639W9DTQYPKYDWM",
+  "task_id": "T-176",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Calls inside macro arguments, through `pub use`, relative module paths, a crate named on its own, `use super::*` and a module the parent imported are linked. Caller recall on this repository 69.2% -> 99.1%, no extra pairs among uniquely named functions.",
+  "files_touched": [
+    ".harness/docs/anvil-ast/extractors/overview.md",
+    ".harness/docs/anvil-graph/resolvers/overview.md",
+    "crates/anvil-ast/src/extractors/rust.rs",
+    "crates/anvil-graph/src/resolvers.rs",
+    "crates/anvil-graph/src/resolvers/reexports.rs",
+    "crates/anvil-graph/src/resolvers/rust.rs",
+    "crates/anvil-graph/src/resolvers/rust_symbols.rs",
+    "crates/anvil-graph/tests/rust_calls.rs"
+  ],
+  "done_steps": [
+    "extract_macro_calls in the Rust extractor",
+    "reexports.rs and rust_symbols.rs in the resolvers",
+    "tests/rust_calls.rs (6 tests)",
+    "docs of anvil-graph/resolvers and anvil-ast/extractors"
+  ],
+  "timestamp": "2026-12-21T22:39:02.996246200Z"
+}

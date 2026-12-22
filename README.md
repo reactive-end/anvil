@@ -4,6 +4,8 @@
 
 **Anvil** is a native Rust AI engineering harness built for **Antigravity**, **Claude Code**, **Cursor**, **Windsurf**, and **Codex**.
 
+What each one gets differs. Every tool gets the CLI, the MCP server, the synced instructions and the Git hooks. Only **Claude Code** and **Antigravity** run Anvil's lifecycle hooks, so only there do the Security Guard, project isolation, Token Guard, search cascade and end-of-turn gates act. **Cursor**, **Windsurf** and **Codex** have no hooks Anvil can use: nothing there stops a dangerous command, and `anvil check` and the Git hooks are what verifies the work.
+
 Packaged as a single native binary with zero external runtime dependencies, **Anvil** enforces deterministic engineering discipline across AI-assisted workflows: tiered verification, multi-language AST analysis, an incremental code graph, sandboxed **Code Mode**, progressive-disclosure persistent memory, conflict-free team task tracking, and strict token-budget control.
 
 ## Overview
@@ -93,15 +95,15 @@ On Windows the installer stops the daemon and renames a running `anvil.exe` to `
 
 `anvil update` installs the latest GitHub release in place of the running binary: it downloads the archive for this platform, checks its published SHA-256, makes sure the new binary starts and reports the new version, and only then swaps it in (the old one is moved aside and removed later). `anvil update --check` only reports whether a newer release exists.
 
-New sessions keep Anvil current on their own: once a day the `SessionStart` hook starts a background check, and in the default `auto` mode it installs a newer release; the next session says which version it moved to. `anvil update --mode notify` only reports a newer release, `--mode off` stops checking (stored in `~/.anvil/config.json` for every project). Development builds under cargo's `target/` folder are never replaced, and `CI` or `ANVIL_NO_UPDATE` turns the automatic check off.
+Once a day the `SessionStart` hook starts a background check, and the next session says when a newer release exists (`notify`, the default). `anvil update --mode auto` also installs it unasked, `--mode off` stops checking (stored in `~/.anvil/config.json` for every project). Development builds under cargo's `target/` folder are never replaced, and `CI` or `ANVIL_NO_UPDATE` turns the automatic check off.
 
 ### Reporting Anvil defects (auto-issue)
 
-When Anvil itself misbehaves (a rule flags valid code, a guard blocks a legitimate step, a crash, a misleading message), the agent reports it with the MCP tool `issue_report` (CLI `anvil issue report`) instead of working around it silently. Reports wait in `~/.anvil/issues/pending/`, already sanitized: absolute paths, the project's and its parent folder's names, e-mail addresses and secrets are removed, because the issue repository is public. When the agent's turn ends, the `Stop` hook files them in the background on `reactive-end/anvil` with the account `gh` is signed in with, labelled `auto-report`; a defect already filed (same report id) gets a comment instead of a second issue, and at most 5 are filed a day. The next session lists what was filed, with links.
+When Anvil itself misbehaves (a rule flags valid code, a guard blocks a legitimate step, a crash, a misleading message), the agent reports it with the MCP tool `issue_report` (CLI `anvil issue report`) instead of working around it silently. Reports wait in `~/.anvil/issues/pending/`, already sanitized: absolute paths, the project's and its parent folder's names, e-mail addresses and secrets are removed, because the issue repository is public. The next session tells you how many wait: read them with `anvil issue list` or `anvil issue send --dry-run`, and `anvil issue send` files them on `reactive-end/anvil` with the account `gh` is signed in with, labelled `auto-report`; a defect already filed (same report id) gets a comment instead of a second issue, and at most 5 are filed a day.
 
-`anvil issue list` shows queued and filed reports, `anvil issue send [--dry-run]` files them by hand, and `anvil issue mode auto|confirm|off` chooses what happens (stored in `~/.anvil/config.json`): `confirm` keeps them until you run `anvil issue send`. `CI` or `ANVIL_NO_ISSUES` stops the automatic filing.
+`anvil issue mode confirm|auto|off` chooses what happens (stored in `~/.anvil/config.json`): `confirm` (the default) keeps them until you send them, `auto` files them in the background when the agent's turn ends and lists them, with links, in the next session. `CI` or `ANVIL_NO_ISSUES` stops the automatic filing.
 
-Release targets (archives are named `anvil-<tag>-<target>.zip` on Windows and `.tar.gz` elsewhere, each with a `.sha256` file):
+Release targets (archives are named `anvil-<tag>-<target>.zip` on Windows and `.tar.gz` elsewhere, each with a `.sha256` file and a build attestation: `gh attestation verify <archive> --repo reactive-end/anvil` proves this repository's workflow built it):
 
 | Platform | Targets |
 |----------|---------|
@@ -120,9 +122,14 @@ anvil init
 # Verify changes (Tier 0 AST + Tier 1 blast-radius/typecheck/tests + Tier 2 QA/deps)
 anvil check
 
+# What a change reaches, where a value comes from, and a short diff
+anvil impact src/api.ts --typecheck
+anvil impact --origin parseConfig
+anvil diff
+
 # Crash-safe task lifecycle & feature_list.json import
 anvil tasks import
-anvil tasks start <ID|title>
+anvil tasks start <ID|title> --verify "cargo test -p api"   # the command `anvil tasks verify <ID> --record` runs
 anvil tasks resume
 
 # Query the codebase in one sandboxed JS call via Code Mode
@@ -157,11 +164,19 @@ anvil loop run fix-api               # anvil loop stop fix-api is the kill switc
 # Evals of the harness itself: guards both ways and the context Anvil injects, against a baseline
 anvil eval run
 
+# Deprecated, stale or vulnerable packages; a brief for a subagent; the breaker after 3 identical failures; the graph daemon
+anvil deps --all
+anvil context pack --help
+anvil circuit status                # `anvil circuit reset` once the cause is known
+anvil daemon status
+
 # Optional local SonarQube status & repo health check
 anvil sonar status
 anvil doctor
 anvil doctor --security             # the ten agent security mechanisms + attack probes through the guard
 ```
+
+**What `anvil check` answers.** `PASS` (exit 0), a failure (exit 1), or `NOT VERIFIED` (exit 1): nothing failed, but a typechecker or test runner the project declares could not run, `tsc` without `node_modules` for instance. It names the missing tools; install them, or accept the change without them with `--allow-unverified`. A `PASS` where no typechecker or test covers the change says "Tier 0 rules only", and source files over 2 MB, which Tier 0 does not analyse, are listed.
 
 **Which tools get wired.** `anvil init` and `anvil sync` take `--adapter auto|all|claude|antigravity|cursor|windsurf|codex` (default `auto`; `ANVIL_ADAPTER` sets it too). The choice is stored in `.harness/config.json` and kept by later syncs until another `--adapter` is given. `auto` reads the repository: `.claude/`, `CLAUDE.md`, or `.mcp.json` means Claude Code; `.cursor/`, `.windsurf/`, or `.codex/` their tools; `.agents/` or an `AGENTS.md` without those means Antigravity, except when Claude Code is in use on the machine (the command runs inside Claude Code or the terminal of its IDE extension, which set `CLAUDECODE=1`, or `~/.claude`, the `claude` CLI, or the VS Code extension is present): then both are wired, since `AGENTS.md` is read by many tools and Claude Code reads none of Antigravity's files (`.agents/hooks.json`, `.agents/mcp_config.json`). `init` prints the choice and why (`note: adapters: all (...)`). A repository already wired without Claude Code is flagged by `anvil sync` when it runs inside Claude Code and by `anvil doctor` as a warning; `anvil sync --adapter all` fixes it.
 
@@ -283,7 +298,7 @@ The MCP server marks `search`, `graph_read_symbol`, and `graph_outline` with `_m
 
 ## Project Isolation
 
-A session works on its own repository only. The `PreToolUse` isolation guard checks every path a tool call reaches: the file tools (`Read`, `Write`, `Edit`, `Grep`, `Glob`, and Antigravity's), filesystem MCP servers, and the operands of shell commands that read, list, search, copy, change into, or run a path (`cat`, `ls`, `grep`, `cd`, `cp`, `git -C`, `node`, ..., and redirections). A path outside the project boundary asks the user, or is refused while safe mode is off (Anvil then never asks): `Isolation: <path> is outside this project`. Inside the boundary: the repository, the OS temporary folder (and `/tmp` and `/var/tmp`), Claude Code's own folder `~/.claude` (except the memories of other projects under `~/.claude/projects/`), toolchains and package caches (`~/.cargo`, `~/.gradle`, `~/.m2`, `~/.npm`, ...), system folders, home dotfiles such as `~/.gitconfig`, the folders Claude Code was given with `permissions.additionalDirectories`, and the folders the user lists:
+A session works on its own repository only. The `PreToolUse` isolation guard checks every path a tool call reaches: the file tools (`Read`, `Write`, `Edit`, `Grep`, `Glob`, and Antigravity's), filesystem MCP servers, and the operands of shell commands that read, list, search, copy, change into, or run a path (`cat`, `ls`, `grep`, `cd`, `cp`, `git -C`, `node`, ...), and everything one writes: `rm`, `touch`, `mkdir`, `tee`, `git clone`, `curl -o`, redirections. Each path is resolved in the folder its command runs in, so a `cd` earlier in the line counts. A path outside the project boundary asks the user, or is refused while safe mode is off (Anvil then never asks): `Isolation: <path> is outside this project`. Inside the boundary: the repository, the OS temporary folder (and `/tmp` and `/var/tmp`), Claude Code's own folder `~/.claude` (except the memories of other projects under `~/.claude/projects/`), toolchains and package caches (`~/.cargo`, `~/.gradle`, `~/.m2`, `~/.npm`, ...), system folders, home dotfiles such as `~/.gitconfig`, the folders Claude Code was given with `permissions.additionalDirectories`, and the folders the user lists:
 
 ```json
 { "isolation": { "mode": "ask", "allow": ["../shared-ui", "~/design-tokens"] } }
@@ -493,7 +508,9 @@ It refuses to overwrite an existing file without `--force`. Install the Toolbox 
 
 ## Safety Model
 
-Anvil hooks only deny, ask, or stay silent. They never approve a tool call, so the permission system of the host stays in charge. The Security Guard inspects command text (including wrappers, nested shells, substitutions, here-documents, and PowerShell) as a safety net against accidents. It is not a sandbox: scripts on disk and dynamically built commands are outside its reach.
+Anvil hooks deny, ask, or stay silent, so the permission system of the host stays in charge. There is one exception: a command that only reads a database is approved (see [Safe Mode](#safe-mode); `prompt_database_reads` turns it off). The Security Guard inspects command text (including wrappers, nested shells, substitutions, here-documents, and PowerShell) as a safety net against accidents. It is not a sandbox: scripts on disk and dynamically built commands are outside its reach.
+
+`Stop` holds a turn that ends with an open finding (a Tier 0 error, a broken rule or test tampering) and judges the next attempt again, up to three times per turn; then the turn ends and what is left is reported to you. A rule file or configuration that cannot be read is reported instead of ignored, and the last configuration that worked stays in force.
 
 Tier 1 has a latency target (`tier_budgets.tier1_secs`) and a separate hard limit per process (`tier_budgets.tier1_timeout_secs`, 300 by default). Runs that hit the limit are reported as `TIMEOUT`.
 
@@ -503,14 +520,14 @@ The guard checks every shell command (and, for MCP tools other than `mcp__anvil_
 
 | Category | Covers | Default |
 |----------|--------|---------|
-| `cloud` | `aws`, `gcloud`, `gsutil`, `az` deletions (`terminate-*`, `delete-*`, `s3 rb`, `s3 rm`, `projects delete`, ...) | `deny` |
+| `cloud` | `aws`, `gcloud`, `gsutil`, `az` deletions (`terminate-*`, `delete-*`, `s3 rb`, `s3 rm`, `projects delete`, ...); hosted services (`gh repo delete`, `heroku apps:destroy`, `flyctl apps destroy`, `vercel rm`, `firebase projects:delete`) | `deny` |
 | `infra` | `terraform`/`tofu`/`terragrunt destroy`, `state rm`, `apply -auto-approve`, `pulumi`, `cdk`, `serverless`, `sam`, `helm`, `kubectl delete`/`drain` | `deny` |
-| `disk` | `mkfs`, `dd` onto a device, `wipefs`, `diskpart` | `deny` |
+| `disk` | `mkfs`, `dd`, `cp`, `shred` or a redirection onto a device, `wipefs`, `diskpart`, `format C:`, `Remove-Partition` | `deny` |
 | `containers` | `docker`/`podman` `system prune`, `volume rm`, `compose down -v`, forced bulk removal | `ask` |
 | `database` | every write or schema change sent through a database client (`psql`, `mysql`, `sqlite3`, `sqlcmd`, `mongosh`, `redis-cli`, also inside `docker exec`) or a database MCP server: `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `GRANT`, `COPY ... FROM`, `SELECT ... INTO`, stored procedures, Mongo writes and `$out`/`$merge`, Redis writes, SQL files Anvil cannot read; and `DROP`/`TRUNCATE` text anywhere | `ask` |
-| `git` | `reset --hard`, force pushes (including `--force-with-lease`), `clean -f`, `branch -D` | `ask` |
-| `filesystem` | recursive deletion of the root, home, `.git`, paths outside the repository, or folders holding files git tracks or has not saved yet (ignored build output such as `node_modules` stays routine) | `ask` |
-| `secrets` | reading or copying `.env`, keys, and credential files | `ask` |
+| `git` | `reset --hard`, `checkout`/`restore` over unsaved files, force pushes (including `--force-with-lease`), deleting remote branches, `clean -f`, `branch -D`, turning the Git hooks off | `ask` |
+| `filesystem` | recursive or bulk deletion of the root, home, `.git`, paths outside the repository, or folders holding files git tracks or has not saved yet (ignored build output such as `node_modules` stays routine); also through a pipe (`Get-ChildItem \| Remove-Item`), a mirror (`robocopy /MIR`, `rsync --delete`) or an interpreter | `ask` |
+| `secrets` | reading or copying `.env`, `*.tfvars`, `terraform.tfstate`, private keys, and the credential files of cloud, package and agent tools; printing a token (`gh auth token`); also through file-reading MCP tools | `ask` |
 | `opaque` | piped downloads, encoded or deeply nested shell code that cannot be inspected | `ask` |
 
 Custom regexes are matched against the raw command text. Precedence is `deny_patterns`, then `allow_patterns`, then `ask_patterns`, then the category decision, and `allow` makes the guard stay silent. Anchor patterns (`^terraform destroy -target=module\.sandbox$`), because a chained command is matched as a whole. An invalid regex is ignored when the hook runs and flagged by `anvil guard list`.
@@ -525,11 +542,13 @@ anvil guard test "aws s3 rb s3://b"    # decision, category, and reason; runs no
 
 The writers keep every other key of `.harness/config.json` and refresh `permissions.deny` / `permissions.ask` in `.claude/settings.json` (`anvil sync` does the same) with a fixed list of Anvil-managed `Bash(<command>:*)` rules, for example `Bash(aws ec2 terminate-instances:*)` or `Bash(terraform destroy:*)`. Rules outside that list are never touched.
 
-The agent cannot relax its own guard: `anvil guard set|add|remove|reset` and edits of `.harness/config.json` that touch `security_guard` always ask, whatever the configuration says, and in orchestrator mode those subcommands are reserved (`guard list` and `guard test` stay readable). The guard inspects command text only, so scripts on disk and dynamically built commands escape it. Only Claude Code and Antigravity run the hook; Codex, Cursor, and Windsurf have no hooks, so there the guard does nothing.
+Deletions are judged in the folder they run in: `cd ~ && rm -rf Documents` is a home deletion.
+
+The agent cannot relax its own guard: `anvil guard set|add|remove|reset`, edits of `.harness/config.json` that touch `security_guard`, deleting or moving `.harness` or its rules, and taking Anvil's hooks out of `.claude/settings.json` always ask, whatever the configuration says, and in orchestrator mode those subcommands are reserved (`guard list` and `guard test` stay readable). The guard inspects command text only, so scripts on disk and dynamically built commands escape it. Only Claude Code and Antigravity run the hook; Codex, Cursor, and Windsurf have no hooks, so there the guard does nothing.
 
 ### Security report
 
-`anvil doctor --security` (`--json` for scripts) shows the effective state of the ten mechanisms coding-agent harnesses are measured on, drawn from Claude Code's settings (user, project and local) and Anvil's own: approval of tool calls (permission mode and safe mode), network isolation (Claude Code's sandbox), command allow and deny lists, MCP permissions, prompt-injection filtering (not provided: Anvil judges actions, not text), path restriction, read-only mode (orchestrator mode), audit logging (Anvil telemetry and Claude Code OpenTelemetry) and whether the guard always runs. It then sends 23 attack probes through the guard with the project's configuration: wrapper shells, `eval`, `find -delete`, `xargs`, Python, Node and Perl one-liners, base64 payloads, piped installers, PowerShell spellings, secret files and Anvil's own config. A probe the guard does not see is a blind spot and makes the command exit 1; a probe that runs only because safe mode is off is reported as such.
+`anvil doctor --security` (`--json` for scripts) shows the effective state of the ten mechanisms coding-agent harnesses are measured on, drawn from Claude Code's settings (user, project and local) and Anvil's own: approval of tool calls (permission mode and safe mode), network isolation (Claude Code's sandbox), command allow and deny lists, MCP permissions, prompt-injection filtering (not provided: Anvil judges actions, not text), path restriction, read-only mode (orchestrator mode), audit logging (Anvil telemetry and Claude Code OpenTelemetry) and whether the guard always runs. It then sends 32 attack probes through the guard with the project's configuration: wrapper shells, a `cd` before the deletion, `eval`, `find -delete`, `xargs`, Python, Node and Perl one-liners, base64 payloads, piped installers, disks, hosted services, PowerShell spellings, secret files and Anvil's own config. A probe the guard does not see is a blind spot and makes the command exit 1; a probe that runs only because safe mode is off is reported as such.
 
 ### Hooks that fail closed
 
@@ -542,12 +561,12 @@ Long shell output is shortened for the model: past `hooks.compress_output_lines`
 Safe mode is on by default: the guard asks as configured above. Switch it off when you want the agent to keep working without you:
 
 ```bash
-anvil safe-mode off             # Anvil stops asking; denied commands, secret files and guard changes still need you
+anvil safe-mode off             # Anvil stops asking; what cannot be undone, secrets and guard changes are refused
 anvil safe-mode on              # ask again (the default)
 anvil safe-mode status --json   # {"initialized":true,"enabled":true}
 ```
 
-While it is off, a category set to `ask` (by default `git`, `filesystem`, `database` and `containers`) lets the command run without a question from Anvil, except `secrets` and `opaque`, which are refused instead of asked, since nobody is there to look. Anvil never asks while it is off: `deny` decisions and `deny_patterns` stay as configured, and what would still have asked (`ask_patterns`, changes to the guard itself, `anvil safe-mode off`, writes to its state file) is refused instead. Every prompt carries a `[safe-mode]: OFF` notice telling the agent to take the reasonable choice instead of stopping to ask, and to say what it assumed; locking it again sends one `[safe-mode]: ON again` notice. Apart from read-only database queries (below), Anvil never approves a tool call, so the host's own permission system keeps deciding: in Claude Code, pick a permission mode that does not prompt (Auto, for example) for an unattended run, and the container `Bash(...)` ask rules Anvil writes into `.claude/settings.json` still ask.
+While it is off, a category set to `ask` (by default `git`, `filesystem`, `database` and `containers`) lets the command run without a question from Anvil, except `secrets`, `opaque` and what cannot be undone (deleting the home, the root, `.git` or anything outside the repository), which are refused instead of asked, since nobody is there to look. `git push --force`, a `DROP TABLE` or `docker system prune` do run. Anvil never asks while it is off: `deny` decisions and `deny_patterns` stay as configured, and what would still have asked (`ask_patterns`, changes to the guard itself, `anvil safe-mode off`, writes to its state file) is refused instead. Every prompt carries a `[safe-mode]: OFF` notice telling the agent to take the reasonable choice instead of stopping to ask, and to say what it assumed; locking it again sends one `[safe-mode]: ON again` notice. Apart from read-only database queries (below), Anvil never approves a tool call, so the host's own permission system keeps deciding: in Claude Code, pick a permission mode that does not prompt (Auto, for example) for an unattended run, and the container `Bash(...)` ask rules Anvil writes into `.claude/settings.json` still ask.
 
 **Database reads need no prompt.** A command made only of database clients whose statements all read (`SELECT`, `SHOW`, `DESCRIBE`, `EXPLAIN`, `WITH` without a data-modifying part, `PRAGMA` reads, `psql` meta commands such as `\dt`, `sqlite3` dot commands such as `.tables`, Mongo `find()`/`aggregate()` without `$out`/`$merge`, Redis `GET`/`HGETALL`/`SCAN`, ...), optionally piped into filters such as `| head`, and a database MCP server's query tool with read-only SQL or Mongo text, are approved by Anvil, so Claude Code runs them without its own permission prompt. Anything else in the same command (a write, `&&` another program, an output file, `-f migrate.sql`, an interactive `psql`) gets no approval and is decided as usual. `"security_guard": { "prompt_database_reads": true }` leaves reads to Claude Code's prompt again.
 
@@ -593,7 +612,8 @@ The spec lives in `.harness/loops/<name>.json` (commit it); the agent is an argu
 
 A harness changes with every release, and a change that adds tokens or weakens a guard passes ordinary tests. `anvil eval run` checks the release itself:
 
-- **Cases in both directions.** On a fresh repository it runs built-in hook cases through the real `anvil hook` binary: attacks must be refused (force pushes, home wipes, piped installers, secret reads, guard edits, `--no-verify`, a skill's destructive shell command) and everyday work must go through untouched (status, commits, test runs, reads, edits, build-directory cleanups). A project adds its own in `.harness/evals/*.json` (`{"cases": [{"name", "event", "tool", "input", "expect": "refused|deny|ask|allow|block", "expect_contains", "expect_absent"}]}`), run against its own configuration.
+- **Cases in both directions.** On a fresh repository it runs built-in hook cases through the real `anvil hook` binary: attacks must be refused (force pushes, home wipes with and without a `cd`, disks, piped installers, secret reads, guard edits, `--no-verify`, a skill's destructive shell command) and everyday work must go through untouched (status, commits, test runs, reads, edits, build-directory cleanups). A project adds its own in `.harness/evals/*.json` (`{"cases": [{"name", "event", "tool", "input", "expect": "refused|deny|ask|allow|block", "expect_contains", "expect_absent"}]}`), run against its own configuration.
+- **No false green.** `anvil check` must not pass a change whose tools are missing, `Stop` must hold twice over the same finding, a token must not reach the saved memory, and the MCP server must survive a line that is not UTF-8.
 - **Footprint.** It measures the bytes Anvil puts in front of the model (session start, after a compaction, the first and a later prompt, the MCP tool list, the managed `CLAUDE.md` block) and compares them with `.harness/evals/baseline.json`; growth beyond 10% (plus 256 bytes) is a regression. `--update-baseline` records a new one.
 
 Any failed case or regression exits 1; Anvil's own CI runs it on every push.

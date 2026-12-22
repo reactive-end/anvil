@@ -4,10 +4,11 @@
 
 use std::path::Path;
 
-use super::super::super::roles_shell::{AnvilArgs, anvil_subcommand};
+use super::super::super::roles_shell::{AnvilArgs, anvil_subcommand, is_inspector};
 use super::super::super::shell::command_name;
-use super::super::super::shell::destructive::split_git_subcommand;
-use super::super::super::shell::expand::{Invocation, expand};
+use super::super::super::shell::expand::{Invocation, expand, is_wrapper};
+use super::super::super::shell::git::split_git_subcommand;
+use super::super::super::shell::writes::raw_writes;
 use super::{Call, is_docs_path, query_of_pattern, search_call, terms_of};
 
 /// Programs that print a file's content; reading a concept this way consults the docs.
@@ -82,10 +83,15 @@ const PS_SWITCHES: &[&str] =
     &["-simplematch", "-casesensitive", "-list", "-quiet", "-allmatches", "-notmatch", "-raw"];
 const PS_PATH_PARAMS: &[&str] = &["-path", "-literalpath"];
 
+/// `git` subcommands that only show something.
+const GIT_LOOKS: &[&str] =
+    &["grep", "log", "show", "diff", "status", "blame", "ls-files", "ls-tree", "rev-parse"];
+
 /// Classifies a command line: a consultation anywhere wins, else the first repository search.
 pub fn classify(root: &Path, cmd: &str) -> Call {
     let mut search = Call::Other;
-    for inv in &expand(cmd).invocations {
+    let invocations = expand(cmd).invocations;
+    for inv in &invocations {
         if let Some(terms) = consult_terms(inv) {
             return Call::Consult(terms);
         }
@@ -93,7 +99,44 @@ pub fn classify(root: &Path, cmd: &str) -> Call {
             search = search_of(root, inv);
         }
     }
+    if let Call::Search(call) = &mut search {
+        call.does_more = invocations.iter().any(|inv| !only_looks(inv));
+    }
     search
+}
+
+/// The invocation shows files or text and changes nothing.
+fn only_looks(inv: &Invocation) -> bool {
+    let name = inv.name.as_str();
+    if !raw_writes(inv).is_empty() || !inv.code.is_empty() {
+        return false;
+    }
+    let runs = |options: &[&str]| {
+        let at = inv.args.iter().position(|a| options.contains(&a.as_str()));
+        at.and_then(|at| inv.args.get(at + 1)).map(|program| command_name(program))
+    };
+    match name {
+        "" => true,
+        "find" => {
+            !inv.args.iter().any(|a| a == "-delete" || a.starts_with("-fprint"))
+                && runs(FIND_EXEC).is_none_or(|program| is_inspector(&program, &[]))
+        }
+        "fd" | "fdfind" => runs(FD_EXEC).is_none_or(|program| is_inspector(&program, &[])),
+        "git" => split_git_subcommand(&inv.args).is_none_or(|(sub, _)| GIT_LOOKS.contains(&sub)),
+        "anvil" => matches!(anvil_subcommand(&inv.args), AnvilArgs::Sub("grep" | "run", _)),
+        "sed" | "awk" | "ag" | "ack" | "tgrep" | "findstr" | "bat" => true,
+        // `anvil run -- rg x` also expands to its own subcommand.
+        "run" => inv.args.first().is_some_and(|a| a == "--"),
+        // What the inner shell runs is judged on its own.
+        "bash" | "sh" | "zsh" | "dash" | "cmd" | "powershell" | "pwsh" => {
+            inv.args.iter().any(|a| {
+                let flag = a.to_ascii_lowercase();
+                matches!(flag.as_str(), "/c" | "-command")
+                    || flag.starts_with("-") && flag.ends_with('c')
+            })
+        }
+        name => is_inspector(name, &inv.args) || is_wrapper(inv),
+    }
 }
 
 /// The terms looked up by `anvil search|graph|context|docs search` (its arguments), or an empty

@@ -2,7 +2,6 @@
 
 mod lines;
 
-use std::fs;
 use std::path::Path;
 use std::thread;
 
@@ -57,9 +56,7 @@ pub fn check_added_duplication(
 }
 
 fn read_source(root: &Path, rel: &str) -> Option<String> {
-    let path = root.join(rel);
-    let small = fs::metadata(&path).ok()?.len() <= MAX_SOURCE_BYTES;
-    small.then(|| fs::read_to_string(path).ok()).flatten()
+    crate::fs_util::read_source(&root.join(rel), MAX_SOURCE_BYTES)
 }
 
 fn all_added<T>(ranges: &[(u32, u32)], window: &[(usize, T)]) -> bool {

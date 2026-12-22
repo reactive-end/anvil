@@ -4,8 +4,8 @@ title: ratchet
 description: "Governed linter ratchet: logs recurring agent mistakes as candidates, evaluates them with a triple filter, and promotes them to rules only with human approval."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:06:00.968Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:42.925Z"
 sources:
   - id: ratchet
     resource: "../../../../crates/anvil-core/src/ratchet/"
@@ -18,7 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/ratchet/**
   - crates/anvil-core/src/ratchet.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: eacec35ebb6dac79
 ---
 
 # Purpose
@@ -39,28 +40,29 @@ Repeated mistakes should become deterministic rules, but rules added in the mome
 - `module` `eval` - `crates/anvil-core/src/ratchet.rs:3`
 - `module` `lifecycle` - `crates/anvil-core/src/ratchet.rs:4`
 - `module` `types` - `crates/anvil-core/src/ratchet.rs:6`
-- `constant` `MAX_RUNTIME_MS` - `crates/anvil-core/src/ratchet.rs:30`
-- `function` `candidates_dir` - `crates/anvil-core/src/ratchet.rs:32`
-- `function` `rules_dir` - `crates/anvil-core/src/ratchet.rs:36`
-- `function` `log_candidate` - `crates/anvil-core/src/ratchet.rs:41`
-- `function` `log_candidate_with_options` - `crates/anvil-core/src/ratchet.rs:46`
-- `function` `list_candidates` - `crates/anvil-core/src/ratchet.rs:105`
-- `function` `list_rules` - `crates/anvil-core/src/ratchet.rs:110`
-- `function` `evaluate_candidate` - `crates/anvil-core/src/ratchet.rs:115`
-- `function` `promote_candidate` - `crates/anvil-core/src/ratchet.rs:171`
-- `function` `promote_candidate_with_severity` - `crates/anvil-core/src/ratchet.rs:176`
-- `function` `load_candidate` - `crates/anvil-core/src/ratchet.rs:216`
-- `function` `save_candidate` - `crates/anvil-core/src/ratchet.rs:223`
+- `constant` `MAX_RUNTIME_MS` - `crates/anvil-core/src/ratchet.rs:31`
+- `function` `candidates_dir` - `crates/anvil-core/src/ratchet.rs:33`
+- `function` `rules_dir` - `crates/anvil-core/src/ratchet.rs:37`
+- `function` `log_candidate` - `crates/anvil-core/src/ratchet.rs:42`
+- `function` `log_candidate_with_options` - `crates/anvil-core/src/ratchet.rs:47`
+- `function` `list_candidates` - `crates/anvil-core/src/ratchet.rs:106`
+- `function` `list_rules` - `crates/anvil-core/src/ratchet.rs:111`
+- `function` `evaluate_candidate` - `crates/anvil-core/src/ratchet.rs:116`
+- `function` `promote_candidate` - `crates/anvil-core/src/ratchet.rs:172`
+- `function` `promote_candidate_with_severity` - `crates/anvil-core/src/ratchet.rs:177`
+- `function` `load_candidate` - `crates/anvil-core/src/ratchet.rs:217`
+- `function` `save_candidate` - `crates/anvil-core/src/ratchet.rs:224`
 - `class` `CandidateTestMatch` - `crates/anvil-core/src/ratchet/eval.rs:24`
 - `class` `CandidateTestReport` - `crates/anvil-core/src/ratchet/eval.rs:32`
 - `class` `CompiledPromotedRules` - `crates/anvil-core/src/ratchet/eval.rs:44`
 - `method` `len` - `crates/anvil-core/src/ratchet/eval.rs:64`
 - `method` `is_empty` - `crates/anvil-core/src/ratchet/eval.rs:69`
 - `function` `load_promoted_rules` - `crates/anvil-core/src/ratchet/eval.rs:75`
-- `function` `compile_promoted_rules` - `crates/anvil-core/src/ratchet/eval.rs:80`
-- `function` `evaluate_compiled` - `crates/anvil-core/src/ratchet/eval.rs:107`
-- `function` `evaluate_promoted_rules` - `crates/anvil-core/src/ratchet/eval.rs:199`
-- `function` `test_candidate` - `crates/anvil-core/src/ratchet/eval.rs:209`
+- `function` `load_enforceable_rules` - `crates/anvil-core/src/ratchet/eval.rs:81`
+- `function` `compile_promoted_rules` - `crates/anvil-core/src/ratchet/eval.rs:101`
+- `function` `evaluate_compiled` - `crates/anvil-core/src/ratchet/eval.rs:128`
+- `function` `evaluate_promoted_rules` - `crates/anvil-core/src/ratchet/eval.rs:220`
+- `function` `test_candidate` - `crates/anvil-core/src/ratchet/eval.rs:230`
 - `constant` `REVIEW_AFTER_DAYS` - `crates/anvil-core/src/ratchet/lifecycle.rs:18`
 - `class` `Proposal` - `crates/anvil-core/src/ratchet/lifecycle.rs:23`
 - `class` `RuleAudit` - `crates/anvil-core/src/ratchet/lifecycle.rs:34`
@@ -86,6 +88,9 @@ Repeated mistakes should become deterministic rules, but rules added in the mome
 
 - A candidate becomes a rule only after the triple filter and an explicit human approval.
 - A match inside a comment is not a finding.
+- One rule file that cannot be read or whose regex does not compile never turns the others off:
+  `load_enforceable_rules` returns the rules that work and names the broken ones, which `anvil
+  check` and `Stop` report.
 - A rule is never retired or renewed by an agent on its own: both are reserved for the person in orchestrator mode, and a retired rule stays on record instead of being deleted.
 
 # Dependencies

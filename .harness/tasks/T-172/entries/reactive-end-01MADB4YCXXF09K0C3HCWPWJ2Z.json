@@ -1,0 +1,19 @@
+{
+  "entry_id": "01MADB4YCXXF09K0C3HCWPWJ2Z",
+  "task_id": "T-172",
+  "author": "reactive-end",
+  "status": "done",
+  "branch": "develop",
+  "summary": "Isolation resolves each operand in the directory its command runs in (cd, subshells, pushd, the shell's kept cwd), and covers every path a command writes plus the folders options point to (git --git-dir/--work-tree, npm --prefix, cargo --manifest-path, make -C...). Text inside inline source no longer counts as shell operands.",
+  "evidence": "cargo test -p anvil-hooks: 143 passed, with new tests for both reported issues",
+  "files_touched": [
+    "Cargo.lock",
+    "crates/anvil-hooks/src/isolation.rs",
+    "crates/anvil-hooks/src/isolation/operands.rs",
+    "crates/anvil-hooks/src/shell/expand/inline.rs",
+    "crates/anvil-memory/src/redactor.rs",
+    "crates/anvil-memory/src/redactor/credentials.rs",
+    "crates/anvil-memory/src/redactor/pairs.rs"
+  ],
+  "timestamp": "2026-12-21T22:21:57.582330100Z"
+}

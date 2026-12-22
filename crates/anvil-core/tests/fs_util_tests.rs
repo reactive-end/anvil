@@ -7,8 +7,8 @@ use anyhow::Result;
 use tempfile::TempDir;
 
 use anvil_core::fs_util::{
-    atomic_write, relativize_path, resolve_local_or_path_bin, sanitize_author, strip_jsonc,
-    with_file_lock,
+    atomic_write, decode_source, read_source, relativize_path, resolve_local_or_path_bin,
+    sanitize_author, strip_jsonc, with_file_lock,
 };
 
 #[test]
@@ -154,5 +154,48 @@ fn state_writers_outwait_a_lock_held_for_seconds() -> Result<()> {
     anvil_core::stats::reset_stats(&root)?;
     holder.join().expect("holder thread")?;
     assert!(root.join(".harness/.state/stats.json").is_file());
+    Ok(())
+}
+
+#[test]
+fn sources_are_read_in_any_text_encoding_and_binaries_are_not() -> Result<()> {
+    let text = "// café\nlet a = 1;\n";
+    assert_eq!(decode_source(text.as_bytes().to_vec()).as_deref(), Some(text));
+
+    let latin1: Vec<u8> =
+        text.chars().map(|c| u8::try_from(u32::from(c)).unwrap_or(b'?')).collect();
+    assert_eq!(decode_source(latin1).as_deref(), Some(text));
+
+    let utf16 = |mark: [u8; 2], unit: fn(u16) -> [u8; 2]| {
+        mark.into_iter().chain(text.encode_utf16().flat_map(unit)).collect::<Vec<u8>>()
+    };
+    assert_eq!(decode_source(utf16([0xFF, 0xFE], u16::to_le_bytes)).as_deref(), Some(text));
+    assert_eq!(decode_source(utf16([0xFE, 0xFF], u16::to_be_bytes)).as_deref(), Some(text));
+
+    assert_eq!(decode_source(vec![0x7F, b'E', b'L', b'F', 0, 1]), None);
+
+    let tmp = TempDir::new()?;
+    let file = tmp.path().join("a.ts");
+    fs::write(&file, text)?;
+    assert_eq!(read_source(&file, 1024).as_deref(), Some(text));
+    assert_eq!(read_source(&file, 4), None, "larger than the limit");
+    Ok(())
+}
+
+#[test]
+fn tools_of_a_python_virtualenv_are_found() -> Result<()> {
+    let tmp = TempDir::new()?;
+    let (dir, name) = if cfg!(windows) { ("Scripts", "mytool.exe") } else { ("bin", "mytool") };
+    let bin = tmp.path().join(".venv").join(dir);
+    fs::create_dir_all(&bin)?;
+    let tool = bin.join(name);
+    fs::write(&tool, "")?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&tool, fs::Permissions::from_mode(0o755))?;
+    }
+    let found = resolve_local_or_path_bin(tmp.path(), "mytool").expect("virtualenv tool");
+    assert_eq!(found.parent(), Some(bin.as_path()));
     Ok(())
 }

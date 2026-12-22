@@ -182,9 +182,12 @@ impl CodeGraphEngine {
         query::outline(&self.graph, &self.repo_root, target, max_tokens)
     }
 
-    /// Computes reverse-BFS blast radius and mapped test files from `changed_files`.
+    /// Computes reverse-BFS blast radius and mapped test files from `changed_files`, Rust sources
+    /// with unit tests inside included.
     pub fn blast_radius(&self, changed_files: &[String], max_depth: usize) -> BlastRadiusReport {
-        impact::compute_blast_radius(&self.graph, changed_files, max_depth)
+        let mut report = impact::compute_blast_radius(&self.graph, changed_files, max_depth);
+        impact::add_inline_tests(&self.repo_root, &mut report);
+        report
     }
 
     /// Finds added files and exported symbols on added lines that no non-test file uses.

@@ -11,6 +11,7 @@ pub mod merge_driver;
 pub mod model;
 pub mod progress;
 pub mod review;
+pub mod verification;
 
 use std::fs;
 use std::path::Path;

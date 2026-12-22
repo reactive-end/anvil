@@ -17,18 +17,25 @@ pub fn bin_in_path(name: &str) -> Option<PathBuf> {
     None
 }
 
-/// Checks `repo_root/node_modules/.bin`, `repo_root/vendor/bin`, then `bin_in_path(name)`.
+/// Where a project keeps its own tools: npm packages, Composer packages, a Python virtualenv.
+const LOCAL_BIN_DIRS: &[&[&str]] = &[
+    &["node_modules", ".bin"],
+    &["vendor", "bin"],
+    &[".venv", "bin"],
+    &[".venv", "Scripts"],
+    &["venv", "bin"],
+    &["venv", "Scripts"],
+];
+
+/// Checks the project's own tool folders (`node_modules/.bin`, `vendor/bin`, `.venv`), then
+/// `bin_in_path(name)`.
 pub fn resolve_local_or_path_bin(repo_root: &Path, name: &str) -> Option<PathBuf> {
     let trimmed = name.trim();
-    let local_node_bin = repo_root.join("node_modules").join(".bin");
-    if let Some(local) = find_bin_in_dir(&local_node_bin, trimmed) {
-        return Some(local);
-    }
-    let local_vendor_bin = repo_root.join("vendor").join("bin");
-    if let Some(local) = find_bin_in_dir(&local_vendor_bin, trimmed) {
-        return Some(local);
-    }
-    bin_in_path(trimmed)
+    LOCAL_BIN_DIRS
+        .iter()
+        .map(|parts| parts.iter().fold(repo_root.to_path_buf(), |dir, part| dir.join(part)))
+        .find_map(|dir| find_bin_in_dir(&dir, trimmed))
+        .or_else(|| bin_in_path(trimmed))
 }
 
 /// Returns the PHP CLI script `repo_root/vendor/bin/<name>` (without `.bat`) if present.

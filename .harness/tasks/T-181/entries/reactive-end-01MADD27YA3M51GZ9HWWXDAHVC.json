@@ -1,0 +1,20 @@
+{
+  "entry_id": "01MADD27YA3M51GZ9HWWXDAHVC",
+  "task_id": "T-181",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Starting a task without a `verify` command and closing one unchecked now say so (MCP `verify_hint`, CLI `verify-hint`); `anvil tasks start --verify` exists, and `task_start` keeps the command given for an existing task.",
+  "files_touched": [
+    "crates/anvil-cli/src/cli/subcmds/knowledge.rs",
+    "crates/anvil-cli/src/commands/tasks.rs",
+    "crates/anvil-cli/src/commands/tasks/verify.rs",
+    "crates/anvil-mcp/src/tools_tasks.rs",
+    "crates/anvil-mcp/tests/mcp_stdio.rs",
+    "crates/anvil-tasks/src/lib.rs",
+    "crates/anvil-tasks/src/progress.rs",
+    "crates/anvil-tasks/src/verification.rs",
+    "crates/anvil-tasks/tests/tasks_tests.rs"
+  ],
+  "timestamp": "2026-12-21T22:55:26.205888500Z"
+}

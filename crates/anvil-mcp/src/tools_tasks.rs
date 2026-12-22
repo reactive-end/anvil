@@ -9,7 +9,7 @@ use anvil_tasks::{
     build_resume_brief, clear_untracked_edits, collect_task_files, consolidate_repo_tasks,
     load_first_untracked_edit_at, read_single_task, record_curated_task_in_group,
     record_task_progress, record_task_skip, resolve_author_fast, start_task_in_group,
-    task_progress_rel_path, validate_curated_task_title,
+    task_progress_rel_path, validate_curated_task_title, verification,
 };
 use anyhow::{Result, bail};
 use chrono::{DateTime, Utc};
@@ -39,18 +39,24 @@ fn handle_task_start(root: &Path, args: &Value) -> Result<Value> {
     let title = opt_str(args, "title");
     let group = opt_str(args, "group");
     let summary = opt_str(args, "summary");
+    let verify = opt_str(args, "verify");
 
     if let Some(id) = task_id
         && title.is_none()
     {
-        let (task, entry) = begin_existing_task(root, id, &author, summary)?;
-        return Ok(json!({
+        let (task, entry) = begin_existing_task(root, id, &author, summary, verify)?;
+        let mut result = json!({
             "task_id": task.task_id,
             "title": task.request,
             "status": task.status.to_string(),
             "entry_id": entry.entry_id,
             "progress_file": task_progress_rel_path(&task.task_id),
-        }));
+        });
+        add_verify_hint(
+            &mut result,
+            verification::start_hint(&task.task_id, task.verify.as_deref()),
+        );
+        return Ok(result);
     }
 
     let raw_title = title.ok_or_else(|| {
@@ -60,26 +66,21 @@ fn handle_task_start(root: &Path, args: &Value) -> Result<Value> {
     let meta = start_task_in_group(root, &author, &clean_title, group, task_id)?;
     let _ = anvil_tasks::build_root_tasks_json(root)?;
     activate_task_from_meta(root, &meta)?;
-    let verify = opt_str(args, "verify");
-    if summary.is_some() || verify.is_some() {
-        let _ = record_task_progress(
-            root,
-            &meta.task_id,
-            &author,
-            ProgressUpdate {
-                status: TaskStatus::InProgress,
-                summary: summary.unwrap_or("Set the verify command"),
-                verify,
-                ..ProgressUpdate::default()
-            },
-        )?;
-    }
-    Ok(json!({
+    verification::record_start_details(root, &meta.task_id, &author, summary, verify)?;
+    let mut result = json!({
         "task_id": meta.task_id,
         "title": meta.request,
         "status": "in_progress",
         "progress_file": task_progress_rel_path(&meta.task_id),
-    }))
+    });
+    add_verify_hint(&mut result, verification::start_hint(&meta.task_id, verify));
+    Ok(result)
+}
+
+fn add_verify_hint(result: &mut Value, hint: Option<String>) {
+    if let Some(hint) = hint {
+        result["verify_hint"] = json!(hint);
+    }
 }
 
 fn handle_task_update(root: &Path, args: &Value) -> Result<Value> {
@@ -217,6 +218,7 @@ fn handle_task_done(root: &Path, args: &Value) -> Result<Value> {
         "files_touched": task.files_touched,
         "memory": memory,
     });
+    add_verify_hint(&mut result, verification::close_hint(&task));
     add_docs_steps(root, &mut result, &task.files_touched, Some(task.created_at));
     Ok(result)
 }

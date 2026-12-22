@@ -6,6 +6,7 @@ use std::time::UNIX_EPOCH;
 
 use anvil_ast::analyze_file;
 use anvil_core::config::AnvilConfig;
+use anvil_core::fs_util::decode_source;
 use anvil_core::traits::{EdgeRef, FileAstFacts, Language};
 use anyhow::Result;
 use rustc_hash::FxHashMap;
@@ -53,10 +54,13 @@ pub(crate) fn extract_from_bytes(
     stat: (u64, u64),
     config: &AnvilConfig,
 ) -> Result<Option<ExtractedFile>> {
-    let Ok(source) = String::from_utf8(bytes) else {
+    // The graph compares files by the hash of their bytes on disk, not of the decoded text.
+    let on_disk = blake3::hash(&bytes).to_hex().to_string();
+    let Some(source) = decode_source(bytes) else {
         return Ok(None);
     };
-    let facts = analyze_file(Path::new(rel), &source, config)?;
+    let mut facts = analyze_file(Path::new(rel), &source, config)?;
+    facts.blake3_hash = on_disk;
     let kotlin_pkg = (facts.language == Language::Kotlin)
         .then(|| kotlin::extract_kotlin_package(&source))
         .flatten();

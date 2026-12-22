@@ -1,0 +1,10 @@
+{
+  "entry_id": "01MADCMWVSB1080Z87QD5TPNBN",
+  "task_id": "T-180",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Started task: Evals cover what the audit found: guards both ways, gates that must not pass, redaction and the MCP server",
+  "files_touched": [],
+  "timestamp": "2026-12-21T22:48:08.874069400Z"
+}

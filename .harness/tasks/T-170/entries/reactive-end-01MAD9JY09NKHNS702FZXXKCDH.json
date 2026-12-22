@@ -1,0 +1,49 @@
+{
+  "entry_id": "01MAD9JY09NKHNS702FZXXKCDH",
+  "task_id": "T-170",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "check answers NOT VERIFIED (exit 1) when a tool the project declares is missing, notes Tier 0 only passes, runs Jest through custom test scripts, finds .venv tools, decodes Latin-1/UTF-16 sources, warns on >2 MB, and one failing file no longer aborts Tier 0.",
+  "files_touched": [
+    "crates/anvil-cli/src/cli.rs",
+    "crates/anvil-cli/src/commands.rs",
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/src/commands/check/tier1.rs",
+    "crates/anvil-cli/src/commands/check/verdict.rs",
+    "crates/anvil-cli/tests/check_verdict_e2e.rs",
+    "crates/anvil-cli/tests/daemon_token_guard_and_stats_e2e.rs",
+    "crates/anvil-core/src/compressor.rs",
+    "crates/anvil-core/src/duplication.rs",
+    "crates/anvil-core/src/fs_util.rs",
+    "crates/anvil-core/src/fs_util/path.rs",
+    "crates/anvil-core/src/git.rs",
+    "crates/anvil-core/src/traits.rs",
+    "crates/anvil-core/tests/fs_util_tests.rs",
+    "crates/anvil-graph/src/builder.rs",
+    "crates/anvil-graph/src/builder/walker.rs",
+    "crates/anvil-graph/src/impact.rs",
+    "crates/anvil-graph/src/impact/declared.rs",
+    "crates/anvil-graph/src/impact/guard/text.rs",
+    "crates/anvil-graph/src/impact/tests_js.rs",
+    "crates/anvil-graph/src/impact/tests_native.rs",
+    "crates/anvil-graph/src/impact/tests_runner.rs",
+    "crates/anvil-graph/src/impact/typecheck.rs",
+    "crates/anvil-graph/src/impact/typecheck_filter.rs",
+    "crates/anvil-graph/src/impact/typecheck_godot.rs",
+    "crates/anvil-graph/src/impact/typecheck_php.rs",
+    "crates/anvil-graph/src/impact/typecheck_ts.rs",
+    "crates/anvil-graph/src/query/symbol_read.rs"
+  ],
+  "done_steps": [
+    "SkipReason on CompressedOutput",
+    "tests_js.rs and declared.rs",
+    "verdict.rs",
+    "decode_source/read_source",
+    "check_verdict_e2e"
+  ],
+  "next_steps": [
+    "confirm the adapted cache test and close"
+  ],
+  "timestamp": "2026-12-21T21:54:38.782766700Z"
+}

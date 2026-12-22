@@ -1,5 +1,10 @@
 # Bundle history
 
+## 2026-12-21
+
+* **Creation**: Created [redactor](redactor/overview.md).
+* **Update**: Refreshed [anvil-memory/redactor](redactor/overview.md).
+
 ## 2026-12-14
 
 * **Update**: Refreshed [anvil-memory/scoped](scoped/overview.md).

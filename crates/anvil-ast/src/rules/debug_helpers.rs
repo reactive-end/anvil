@@ -7,7 +7,7 @@
 //! script, CLI, or config file, since an entry point that prints is doing its job. A real log line
 //! goes through `console.error`/`console.warn` or the project's logger.
 
-use anvil_core::test_tampering::is_test_file;
+use anvil_core::test_files::is_test_file;
 use anvil_core::traits::Language;
 use tree_sitter::Node;
 

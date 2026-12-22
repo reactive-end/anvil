@@ -1,7 +1,8 @@
 //! Destructive cloud CLI rules (AWS, Google Cloud, Azure) over expanded invocations, plus the
-//! shared argument parser and dispatch to the infrastructure and container rule sets.
+//! shared argument parser and dispatch to the infrastructure, container, and hosted-service rules.
 
 mod containers;
+mod hosted;
 mod infra;
 #[cfg(test)]
 mod tests;
@@ -109,6 +110,9 @@ pub fn describe(inv: &Invocation) -> Option<Risk> {
         "sls" => infra::describe_sls(inv),
         "docker" | "podman" => containers::describe_docker(args),
         "docker-compose" | "podman-compose" => containers::describe_standalone_compose(args),
+        "oc" => infra::describe_kubectl(args),
+        "npm" | "pnpm" | "yarn" => hosted::describe_registry(args),
+        name if hosted::is_hosted(name) => hosted::describe(name, args),
         _ => None,
     }
 }

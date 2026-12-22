@@ -1,10 +1,13 @@
 //! `anvil eval`: evals of the harness itself, run per release. The guards are checked in both
-//! directions on a fresh repository (and on the project's own cases), and the context Anvil adds
-//! to every session is measured against a baseline, so a release that blocks everyday work, lets
-//! an attack through, or grows the prompt is caught before it ships.
+//! directions on a fresh repository (and on the project's own cases), the gates on work that must
+//! not pass, and the context Anvil adds to every session against a baseline, so a release that
+//! blocks everyday work, lets an attack through, answers with a false green, or grows the prompt is
+//! caught before it ships.
 
+mod builtin;
 mod cases;
 mod footprint;
+mod gates;
 
 use std::path::Path;
 use std::process::Command;
@@ -21,14 +24,16 @@ pub fn execute(root: &Path, sub: EvalSubcmd) -> Result<()> {
     let EvalSubcmd::Run { update_baseline, json } = sub;
     let scratch = Scratch::new()?;
     let mut results = Vec::new();
-    for case in cases::builtin() {
+    for case in builtin::cases() {
         results.push(cases::run(scratch.root(), Some(scratch.home()), &case)?);
     }
+    // Before the gates: they save a memory, which the next session start announces.
+    let metrics = footprint::measure(scratch.root(), scratch.home())?;
+    results.extend(gates::run(scratch.root(), scratch.home()));
     let builtin_count = results.len();
     for case in cases::project(root)? {
         results.push(cases::run(root, None, &case)?);
     }
-    let metrics = footprint::measure(scratch.root(), scratch.home())?;
     if update_baseline {
         footprint::save_baseline(root, &metrics)?;
     }

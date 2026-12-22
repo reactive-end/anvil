@@ -27,24 +27,20 @@ const REGENERABLE: &[&str] = &[
     "test-results",
 ];
 
-/// `true` when recursively deleting `target` (relative to `root`, or absolute inside it) would
-/// remove tracked or not-yet-saved files. Unexpanded variables cannot be resolved and are skipped.
-pub fn holds_work(root: &Path, target: &str) -> bool {
+/// How many tracked or not-yet-saved files recursively deleting `target` (relative to `root`, or
+/// absolute) would remove. Unexpanded variables cannot be resolved and count for nothing. Outside
+/// git, a path that exists and is no known build output counts as one.
+pub fn work_files(root: &Path, target: &str) -> usize {
     if target.contains('$') || target.contains('%') || target.trim().is_empty() {
-        return false;
+        return 0;
     }
-    match git_listed(root, target) {
-        Some(listed) => listed,
-        None => {
-            let path = root.join(target);
-            path.exists() && !is_regenerable(target)
-        }
-    }
+    git_listed(root, target)
+        .unwrap_or_else(|| usize::from(root.join(target).exists() && !is_regenerable(target)))
 }
 
-/// Whether git lists tracked or untracked (not ignored) files under `target`; `None` when git
+/// How many tracked or untracked (not ignored) files git lists under `target`; `None` when git
 /// cannot answer (not a repository, git missing).
-fn git_listed(root: &Path, target: &str) -> Option<bool> {
+fn git_listed(root: &Path, target: &str) -> Option<usize> {
     let output = Command::new("git")
         .args(["ls-files", "--cached", "--others", "--exclude-standard", "--", target])
         .current_dir(root)
@@ -52,7 +48,8 @@ fn git_listed(root: &Path, target: &str) -> Option<bool> {
         .stderr(Stdio::null())
         .output()
         .ok()?;
-    output.status.success().then(|| !output.stdout.iter().all(u8::is_ascii_whitespace))
+    let listed = output.stdout.split(|b| *b == b'\n').filter(|line| !line.trim_ascii().is_empty());
+    output.status.success().then(|| listed.count())
 }
 
 fn is_regenerable(target: &str) -> bool {
@@ -68,7 +65,7 @@ mod tests {
 
     use tempfile::TempDir;
 
-    use super::holds_work;
+    use super::work_files;
 
     fn git(root: &std::path::Path, args: &[&str]) {
         let ok = Command::new("git").args(args).current_dir(root).output().expect("git").status;
@@ -79,6 +76,7 @@ mod tests {
     fn tracked_and_unsaved_files_count_as_work_but_ignored_output_does_not() {
         let dir = TempDir::new().expect("tmp");
         let root = dir.path();
+        let holds_work = |root, target| work_files(root, target) > 0;
         git(root, &["init", "-q"]);
         fs::write(root.join(".gitignore"), "node_modules/\ndist/\n").expect("ignore");
         for (rel, body) in [
@@ -110,7 +108,7 @@ mod tests {
             fs::create_dir_all(path.parent().expect("parent")).expect("dirs");
             fs::write(path, "x").expect("write");
         }
-        assert!(holds_work(root, "src"));
-        assert!(!holds_work(root, "node_modules"));
+        assert_eq!(work_files(root, "src"), 1);
+        assert_eq!(work_files(root, "node_modules"), 0);
     }
 }

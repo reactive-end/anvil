@@ -39,6 +39,10 @@ mod kinds;
 use defaults::*;
 pub use kinds::*;
 
+/// The copy of the last config that loaded, relative to the repository root. The guard protects it
+/// from the agent like the config itself.
+pub const LAST_GOOD_FILE: &str = ".harness/.state/config.last-good.json";
+
 /// Configuration for a single repository or subrepo within a multi-repo workspace.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SubrepoConfig {
@@ -349,9 +353,13 @@ impl AnvilConfig {
         let path = Self::path(repo_root);
         let raw = fs::read_to_string(&path)
             .with_context(|| format!("failed to read config at {}", path.display()))?;
-        let clean = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
-        let mut config: Self = serde_json::from_str(clean)
-            .with_context(|| format!("failed to parse JSON config at {}", path.display()))?;
+        Self::parse(repo_root, &raw)
+            .with_context(|| format!("failed to parse JSON config at {}", path.display()))
+    }
+
+    fn parse(repo_root: &Path, raw: &str) -> Result<Self> {
+        let clean = raw.strip_prefix('\u{feff}').unwrap_or(raw);
+        let mut config: Self = serde_json::from_str(clean)?;
         for retired in RETIRED_KEYS {
             config.extra.remove(*retired);
         }
@@ -373,6 +381,24 @@ impl AnvilConfig {
             return Ok(Self::default());
         }
         Self::load(repo_root)
+    }
+
+    /// Keeps a copy of the config the hooks just loaded, for when a later edit breaks the file.
+    /// Best effort: without the copy the hooks fall back to the defaults.
+    pub fn keep_last_good(repo_root: &Path) {
+        let copy = repo_root.join(LAST_GOOD_FILE);
+        let Ok(current) = fs::read(Self::path(repo_root)) else {
+            return;
+        };
+        if fs::read(&copy).ok().as_ref() != Some(&current) {
+            let _ = crate::fs_util::atomic_write(&copy, &current);
+        }
+    }
+
+    /// The config kept by [`AnvilConfig::keep_last_good`], when there is one that still loads.
+    pub fn load_last_good(repo_root: &Path) -> Option<Self> {
+        let raw = fs::read_to_string(repo_root.join(LAST_GOOD_FILE)).ok()?;
+        Self::parse(repo_root, &raw).ok()
     }
 
     /// Serializes and writes `.harness/config.json`, creating `.harness/` if needed.

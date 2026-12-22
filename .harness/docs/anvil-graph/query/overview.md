@@ -4,8 +4,8 @@ title: query
 description: "Graph queries for agents: BM25 symbol search, file outlines, symbol reads by AST span, enclosing-symbol lookup, shortest paths, explanations, and origin tracing."
 status: draft
 generated:
-  by: anvil/0.14.5
-  at: "2026-12-19T15:09:24.993Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:45.906Z"
 sources:
   - id: query
     resource: "../../../../crates/anvil-graph/src/query/"
@@ -14,12 +14,12 @@ sources:
   - id: query.rs
     resource: "../../../../crates/anvil-graph/src/query.rs"
     title: crates/anvil-graph/src/query.rs
-    last_modified: "2026-11-30T12:23:19-04:00"
+    last_modified: "2026-12-19T11:24:13-04:00"
 x-anvil-paths:
   - crates/anvil-graph/src/query/**
   - crates/anvil-graph/src/query.rs
-x-anvil-synced-commit: a805ae4f0817
-x-anvil-synced-digest: 030675d84ecfbdbf
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 65efa9486a774f25
 ---
 
 # Purpose
@@ -40,7 +40,7 @@ Reading whole files wastes context; these queries return the symbol, outline, or
 - `class` `QueryHit` - `crates/anvil-graph/src/query.rs:22`
 - `function` `query` - `crates/anvil-graph/src/query.rs:39`
 - `function` `resolve_target_node` - `crates/anvil-graph/src/query.rs:174`
-- `function` `symbol_kind_str` - `crates/anvil-graph/src/query.rs:286`
+- `function` `symbol_kind_str` - `crates/anvil-graph/src/query.rs:287`
 - `function` `enclosing_symbol` - `crates/anvil-graph/src/query/enclosing.rs:11`
 - `function` `symbol_label` - `crates/anvil-graph/src/query/enclosing.rs:21`
 - `function` `annotate_grep_report` - `crates/anvil-graph/src/query/enclosing.rs:38`
@@ -50,8 +50,8 @@ Reading whole files wastes context; these queries return the symbol, outline, or
 - `class` `FileOutline` - `crates/anvil-graph/src/query/outline.rs:26`
 - `class` `RepoOutline` - `crates/anvil-graph/src/query/outline.rs:34`
 - `function` `outline` - `crates/anvil-graph/src/query/outline.rs:42`
-- `class` `SymbolSlice` - `crates/anvil-graph/src/query/symbol_read.rs:18`
-- `function` `read_symbol` - `crates/anvil-graph/src/query/symbol_read.rs:31`
+- `class` `SymbolSlice` - `crates/anvil-graph/src/query/symbol_read.rs:19`
+- `function` `read_symbol` - `crates/anvil-graph/src/query/symbol_read.rs:32`
 - `class` `PathStep` - `crates/anvil-graph/src/query/trace.rs:15`
 - `class` `PathResult` - `crates/anvil-graph/src/query/trace.rs:24`
 - `class` `NeighborEdge` - `crates/anvil-graph/src/query/trace.rs:32`

@@ -14,13 +14,13 @@ use anvil_core::isolation::Isolation;
 use anvil_core::safe_mode;
 use serde_json::Value;
 
-use operands::{operands, takes_pattern};
+use operands::{operands, takes_pattern, working_folders};
 
-use crate::payload::{
-    extract_command_field, paths_equal, session_root, strip_tool_namespace, working_dir,
-};
+use crate::payload::{extract_command_field, paths_equal, session_root, strip_tool_namespace};
 use crate::shell::command_name;
-use crate::shell::expand::{Expansion, Invocation, expand_for_tool};
+use crate::shell::dirs::with_directories;
+use crate::shell::expand::{Expansion, expand_for_tool};
+use crate::shell::writes::raw_writes;
 
 /// File tools of Claude Code and Antigravity that take a path.
 const FILE_TOOLS: &[&str] = &[
@@ -73,7 +73,15 @@ const PATH_COMMANDS: &[&str] = &[
     "bat",
     "wc",
     "nl",
+    "tac",
+    "sort",
+    "uniq",
+    "cut",
     "od",
+    "md5sum",
+    "sha1sum",
+    "sha256sum",
+    "get-filehash",
     "xxd",
     "strings",
     "file",
@@ -107,8 +115,19 @@ const PATH_COMMANDS: &[&str] = &[
     "set-location",
     "sl",
     "chdir",
+    "ln",
+    "source",
+    ".",
+    "start",
+    "open",
+    "xdg-open",
+    "explorer",
+    "invoke-item",
+    "ii",
     "code",
+    "vi",
     "vim",
+    "nvim",
     "nano",
     "notepad",
     "tar",
@@ -160,12 +179,7 @@ fn decide(
     input: &NormalizedHookInput,
 ) -> Option<HookOutcome> {
     let root = boundary.root();
-    let base = working_dir(root, input);
-    let outside: Vec<PathBuf> = candidate_paths(input)
-        .iter()
-        .filter_map(|raw| boundary.resolve(&base, raw))
-        .filter(|path| !boundary.allows(path))
-        .collect();
+    let outside = outside_paths(boundary, input);
     let first = outside.first()?;
     let reason = format!(
         "Isolation: `{}` is outside this project ({}). Anvil keeps the agent inside its repository so it does not read or change other projects; if the user wants this folder, they add it to `isolation.allow` in `.harness/config.json`.",
@@ -182,21 +196,55 @@ fn decide(
     })
 }
 
-/// Raw path operands of the call: tool path fields, or the operands of path-taking shell programs.
-fn candidate_paths(input: &NormalizedHookInput) -> Vec<String> {
+/// A path the call names, and the directory it is relative to.
+struct Candidate {
+    /// Relative to the session's directory (empty: that one) or absolute; `None` after a `cd` to a
+    /// place only the shell knows.
+    dir: Option<String>,
+    raw: String,
+}
+
+impl Candidate {
+    fn at_session(raw: String) -> Self {
+        Self { dir: Some(String::new()), raw }
+    }
+
+    fn resolve(&self, boundary: &Isolation, base: &Path) -> Option<PathBuf> {
+        match self.dir.as_deref() {
+            Some("") => boundary.resolve(base, &self.raw),
+            Some(dir) => boundary.resolve(&boundary.resolve(base, dir)?, &self.raw),
+            None => is_rooted(&self.raw).then(|| boundary.resolve(base, &self.raw)).flatten(),
+        }
+    }
+}
+
+/// The paths of the call that fall outside `boundary`.
+fn outside_paths(boundary: &Isolation, input: &NormalizedHookInput) -> Vec<PathBuf> {
+    // The shell keeps the folder an earlier command moved to, which may be a scratch folder.
+    let cwd = input.cwd.as_deref().map(PathBuf::from).filter(|cwd| boundary.allows(cwd));
+    let base = cwd.unwrap_or_else(|| boundary.root().to_path_buf());
+    candidate_paths(input)
+        .iter()
+        .filter_map(|candidate| candidate.resolve(boundary, &base))
+        .filter(|path| !boundary.allows(path))
+        .collect()
+}
+
+/// The paths the call names: tool path fields, or what shell programs read, write, or work in.
+fn candidate_paths(input: &NormalizedHookInput) -> Vec<Candidate> {
     let name = input.tool_name.as_deref().unwrap_or_default();
     let tool_input = input.tool_input.as_ref();
     if let Some((server, _)) = name.strip_prefix("mcp__").and_then(|rest| rest.split_once("__")) {
         let server = server.to_ascii_lowercase();
         return if FILESYSTEM_SERVERS.iter().any(|s| server.contains(s)) {
-            path_fields(tool_input)
+            path_fields(tool_input).into_iter().map(Candidate::at_session).collect()
         } else {
             Vec::new()
         };
     }
     let bare = strip_tool_namespace(Some(name)).unwrap_or_default();
     if FILE_TOOLS.contains(&bare) {
-        return path_fields(tool_input);
+        return path_fields(tool_input).into_iter().map(Candidate::at_session).collect();
     }
     match extract_command_field(tool_input) {
         Some((_, cmd)) => shell_paths(&expand_for_tool(bare, cmd)),
@@ -224,24 +272,20 @@ fn path_fields(tool_input: Option<&Value>) -> Vec<String> {
     out
 }
 
-fn shell_paths(expansion: &Expansion) -> Vec<String> {
+fn shell_paths(expansion: &Expansion) -> Vec<Candidate> {
     let mut out = Vec::new();
-    for inv in &expansion.invocations {
-        out.extend(inv.outputs.iter().cloned());
-        out.extend(inv.inputs.iter().cloned());
+    for (inv, dir) in with_directories(&expansion.invocations) {
         let name = command_name(&inv.name);
-        if name == "git" {
-            out.extend(git_dirs(inv));
-        } else if PATH_COMMANDS.contains(&name.as_str()) || takes_pattern(&name) {
-            out.extend(operands(&name, inv).into_iter().filter(|arg| looks_like_path(arg)));
+        let mut paths: Vec<String> = inv.outputs.iter().chain(&inv.inputs).cloned().collect();
+        let mut named = raw_writes(inv);
+        named.extend(working_folders(&name, &inv.args));
+        if PATH_COMMANDS.contains(&name.as_str()) || takes_pattern(&name) {
+            named.extend(operands(&name, inv));
         }
+        paths.extend(named.into_iter().filter(|path| looks_like_path(path)));
+        out.extend(paths.into_iter().map(|raw| Candidate { dir: dir.clone(), raw }));
     }
     out
-}
-
-/// The folders `git -C <dir>` works in.
-fn git_dirs(inv: &Invocation) -> Vec<String> {
-    inv.args.windows(2).filter(|w| w[0] == "-C").map(|w| w[1].clone()).collect()
 }
 
 /// Text that names a file or folder rather than a word, flag value, or URL.
@@ -250,9 +294,14 @@ fn looks_like_path(arg: &str) -> bool {
     if arg.is_empty() || arg.contains("://") {
         return false;
     }
-    let bytes = arg.as_bytes();
+    is_rooted(arg) || arg.starts_with('.') || arg.contains(['/', '\\'])
+}
+
+/// A path that means the same wherever the command runs.
+fn is_rooted(arg: &str) -> bool {
+    let bytes = arg.trim().trim_matches(['"', '\'']).as_bytes();
     let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
-    drive || arg.starts_with(['.', '~', '/', '\\']) || arg.contains(['/', '\\'])
+    drive || bytes.first().is_some_and(|b| matches!(b, b'~' | b'/' | b'\\'))
 }
 
 #[cfg(test)]
@@ -286,13 +335,66 @@ mod tests {
     }
 
     fn outside(root: &Path, input: &NormalizedHookInput) -> Vec<PathBuf> {
-        let boundary = Isolation::with_machine(root, &AnvilConfig::default(), None, &[]);
-        let base = working_dir(root, input);
-        candidate_paths(input)
-            .iter()
-            .filter_map(|raw| boundary.resolve(&base, raw))
-            .filter(|p| !boundary.allows(p))
-            .collect()
+        outside_paths(&Isolation::with_machine(root, &AnvilConfig::default(), None, &[]), input)
+    }
+
+    #[test]
+    fn programs_that_write_or_work_outside_the_project_are_caught() {
+        let (_dir, root, _other) = layout();
+        for cmd in [
+            "rm -f ../billing/src/login.ts",
+            "touch ../billing/x",
+            "mkdir -p ../billing/new/dir",
+            "echo x | tee ../billing/x",
+            "truncate -s 0 ../billing/src/login.ts",
+            "chmod -R 777 ../billing",
+            "ln -s ../billing link",
+            "git clone https://example.com/a.git ../clone",
+            "git --git-dir ../billing/.git log",
+            "git --work-tree=../billing status",
+            "git -C src/../.. log",
+            "curl -o ../billing/x https://example.com/x",
+            "npm --prefix ../billing install",
+            "pnpm -C ../billing test",
+            "cargo test --manifest-path ../billing/Cargo.toml",
+            "make -C ../billing",
+            "terraform -chdir=../billing plan",
+            "mkdir -p src && cd src && cat ../../billing/src/login.ts",
+            "(cd src && ls) && cat ../billing/src/login.ts",
+        ] {
+            let input = call(&root, "Bash", json!({ "command": cmd }));
+            assert!(!outside(&root, &input).is_empty(), "{cmd}");
+        }
+    }
+
+    #[test]
+    fn relative_paths_follow_the_cd_before_them() {
+        let (dir, root, _other) = layout();
+        let scratch = dir.path().join("scratch");
+        std::fs::create_dir_all(scratch.join("copy")).unwrap();
+        let boundary = Isolation::with_machine(
+            &root,
+            &AnvilConfig::default(),
+            None,
+            std::slice::from_ref(&scratch),
+        );
+        let caught = |cwd: &Path, cmd: &str| {
+            !outside_paths(&boundary, &call(cwd, "Bash", json!({ "command": cmd }))).is_empty()
+        };
+        let folder = scratch.to_string_lossy().replace('\\', "/");
+        for cmd in [
+            format!("cd {folder}/copy && cp a.json ../out/b.json"),
+            format!("cd {folder}/copy; cat ../file.txt"),
+            format!("pushd {folder}/copy && ls .. && popd && ls src"),
+            "cd src && cat ../package.json".to_owned(),
+            "cd $BUILD && cat ../x.txt".to_owned(),
+            "python3 - <<'EOF'\nopen('a.txt', 'w').write('cat ../billing/x')\nEOF".to_owned(),
+        ] {
+            assert!(!caught(&root, &cmd), "{cmd}");
+        }
+        assert!(!caught(&scratch.join("copy"), "cat ../file.txt"), "the shell is still there");
+        assert!(caught(&root, &format!("cd {folder}/copy && cat ../../billing/x")));
+        assert!(caught(&root, "cd $BUILD && cat /elsewhere/x.txt"));
     }
 
     #[test]

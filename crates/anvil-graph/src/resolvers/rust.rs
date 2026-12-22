@@ -4,7 +4,7 @@ use anvil_core::traits::{EdgeKind, EdgeRef};
 use rustc_hash::FxHashMap;
 
 use crate::model::{CodeGraph, NodeId};
-use crate::resolvers::{join_normalized, pick_preferred_symbol};
+use crate::resolvers::{ResolutionContext, join_normalized, rust_symbols};
 
 pub use crate::resolvers::rust_cargo::load_rust_crates;
 
@@ -13,41 +13,45 @@ pub fn resolve_rust_edge(
     edge: &EdgeRef,
     file_imports: &[String],
     graph: &CodeGraph,
-    rust_crates: &FxHashMap<String, String>,
+    ctx: &ResolutionContext,
 ) -> Option<NodeId> {
     match edge.kind {
-        EdgeKind::Imports => {
-            resolve_rust_import(&edge.source_file, &edge.target_path_or_symbol, graph, rust_crates)
+        EdgeKind::Imports | EdgeKind::ReExports => {
+            let target = &edge.target_path_or_symbol;
+            let file = resolve_rust_path(&edge.source_file, target, graph, &ctx.rust_crates)?;
+            graph.node_by_id(&CodeGraph::file_node_id(&file)).map(|(id, _)| id)
         }
-        EdgeKind::Calls | EdgeKind::Implements | EdgeKind::Extends => {
-            let raw = edge.target_path_or_symbol.split('<').next().unwrap_or("").trim();
-            let sym =
-                raw.rsplit("::").next().unwrap_or(raw).rsplit('.').next().unwrap_or(raw).trim();
-            pick_preferred_symbol(sym, &edge.source_file, file_imports, graph)
+        EdgeKind::Calls => rust_symbols::resolve_call(edge, file_imports, graph, ctx),
+        EdgeKind::Implements | EdgeKind::Extends => {
+            rust_symbols::resolve_type(edge, file_imports, graph)
         }
         _ => None,
     }
 }
 
-fn resolve_rust_import(
+/// The file a `use` path or `mod` name leads to from `source_file`.
+pub(super) fn resolve_rust_path(
     source_file: &str,
     target: &str,
     graph: &CodeGraph,
     rust_crates: &FxHashMap<String, String>,
-) -> Option<NodeId> {
+) -> Option<String> {
     let trimmed = target.trim();
     if trimmed.is_empty() {
         return None;
     }
     if !trimmed.contains("::") && !matches!(trimmed, "crate" | "super") {
-        return resolve_rust_mod(source_file, trimmed, graph);
+        // `mod name;`, or a crate named on its own in `shop_core::total()`.
+        return resolve_rust_mod(source_file, trimmed, graph).or_else(|| {
+            rust_crates.get(trimmed).and_then(|src_root| crate_root_file(src_root, graph))
+        });
     }
     let segs: Vec<&str> = trimmed.split("::").filter(|s| !s.is_empty()).collect();
     if segs.is_empty() {
         return None;
     }
 
-    let resolved_file = match segs[0] {
+    match segs[0] {
         "crate" if segs.len() == 1 => {
             crate_root_file(&find_crate_src_root(source_file, rust_crates), graph)
         }
@@ -61,16 +65,16 @@ fn resolve_rust_import(
             let sub_dir = current_submodule_dir(source_file);
             probe_rust_segments(&sub_dir, &segs[1..], graph)
         }
-        crate_name => {
-            let src_root = rust_crates.get(crate_name)?;
-            probe_rust_segments(src_root, &segs[1..], graph)
-                .or_else(|| probe_crate_root_fallback(src_root, &segs[1..], graph))
-        }
-    }?;
-    graph.node_by_id(&CodeGraph::file_node_id(&resolved_file)).map(|(id, _)| id)
+        first => match rust_crates.get(first) {
+            Some(src_root) => probe_rust_segments(src_root, &segs[1..], graph)
+                .or_else(|| probe_crate_root_fallback(src_root, &segs[1..], graph)),
+            // `pub use audit::run` next to `mod audit;`: a path from the file's own module.
+            None => probe_rust_segments(&current_submodule_dir(source_file), &segs, graph),
+        },
+    }
 }
 
-fn resolve_rust_mod(source_file: &str, mod_name: &str, graph: &CodeGraph) -> Option<NodeId> {
+fn resolve_rust_mod(source_file: &str, mod_name: &str, graph: &CodeGraph) -> Option<String> {
     let dir = source_file.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
     let fname = source_file.rsplit('/').next().unwrap_or(source_file);
     let mut candidates = Vec::with_capacity(4);
@@ -84,10 +88,7 @@ fn resolve_rust_mod(source_file: &str, mod_name: &str, graph: &CodeGraph) -> Opt
     candidates.push(join_normalized(dir, &format!("{mod_name}.rs")));
     candidates.push(join_normalized(dir, &format!("{mod_name}/mod.rs")));
 
-    candidates
-        .into_iter()
-        .find(|c| graph.file_hashes.contains_key(c))
-        .and_then(|rel| graph.node_by_id(&CodeGraph::file_node_id(&rel)).map(|(id, _)| id))
+    candidates.into_iter().find(|c| graph.file_hashes.contains_key(c))
 }
 
 fn resolve_super_use(source_file: &str, segs: &[&str], graph: &CodeGraph) -> Option<String> {

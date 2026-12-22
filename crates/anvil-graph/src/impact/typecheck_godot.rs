@@ -14,7 +14,7 @@ use anyhow::Result;
 
 use crate::model::CodeGraph;
 
-use super::tests_runner::skip_output;
+use super::declared;
 
 /// Runs `godot --headless --path <proj> --check-only --script res://<rel>` on impacted `.gd` files.
 pub(super) fn run_godot_check(
@@ -24,20 +24,12 @@ pub(super) fn run_godot_check(
     impacted_files: &[String],
 ) -> Result<CompressedOutput> {
     let Some(godot_bin) = resolve_godot_bin() else {
-        return Ok(skip_output("godot", "binary not found"));
+        return Ok(declared::missing("godot", true, "install Godot or set GODOT_BIN"));
     };
     let scripts = collect_target_gd_scripts(work_dir, impacted_files);
     if scripts.is_empty() {
-        return Ok(CompressedOutput {
-            tool: "godot".to_owned(),
-            passed: true,
-            exit_code: 0,
-            summary: "PASS (godot): 0 GDScript files to check".to_owned(),
-            lines: Vec::new(),
-            total_errors: 0,
-            truncated: false,
-            raw_log_path: None,
-        });
+        let summary = "PASS (godot): 0 GDScript files to check".to_owned();
+        return Ok(CompressedOutput::pass("godot", summary));
     }
 
     let timeout = config.tier_budgets.tier1_timeout();

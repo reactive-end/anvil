@@ -1,0 +1,36 @@
+{
+  "entry_id": "01MAD90T4YAN5Q5N3N279WQCT4",
+  "task_id": "T-169",
+  "author": "reactive-end",
+  "status": "in_progress",
+  "branch": "develop",
+  "summary": "Tier 1 runs unit tests inside changed and impacted Rust sources and changed test files; tampering covers inline tests, #[ignore], and a single dropped assertion; one shared test_files module.",
+  "files_touched": [
+    "crates/anvil-ast/src/rules/debug_helpers.rs",
+    "crates/anvil-cli/src/commands/check.rs",
+    "crates/anvil-cli/src/commands/hook/gates.rs",
+    "crates/anvil-core/src/duplication/lines.rs",
+    "crates/anvil-core/src/lib.rs",
+    "crates/anvil-core/src/review_gate/packet.rs",
+    "crates/anvil-core/src/test_files.rs",
+    "crates/anvil-core/src/test_tampering.rs",
+    "crates/anvil-core/tests/test_tampering_tests.rs",
+    "crates/anvil-graph/src/analytics.rs",
+    "crates/anvil-graph/src/impact.rs",
+    "crates/anvil-graph/src/impact/guard.rs",
+    "crates/anvil-graph/src/impact/guard/conventions.rs",
+    "crates/anvil-graph/src/impact/sibling.rs",
+    "crates/anvil-graph/src/lib.rs",
+    "crates/anvil-graph/tests/blast_radius.rs"
+  ],
+  "done_steps": [
+    "anvil_core::test_files shared predicates",
+    "add_inline_tests in blast_radius",
+    "check_inline_test_tampering in check and Stop",
+    "exit( no longer read as xit("
+  ],
+  "next_steps": [
+    "run the crates' tests and close"
+  ],
+  "timestamp": "2026-12-21T21:44:45.007873200Z"
+}

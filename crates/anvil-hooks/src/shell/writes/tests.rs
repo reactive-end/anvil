@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use super::*;
 
 fn paths(cmd: &str) -> Vec<String> {
@@ -50,7 +48,7 @@ fn package_runners_do_not_turn_their_arguments_into_commands() {
         assert_eq!(paths(cmd), Vec::<String>::new(), "{cmd}");
     }
     assert_eq!(paths("npx -c 'touch a.txt'"), vec!["a.txt"]);
-    assert_eq!(paths("npx rimraf dist"), Vec::<String>::new());
+    assert_eq!(paths("npx rimraf dist"), vec!["dist"]);
 }
 
 #[test]
@@ -90,23 +88,15 @@ fn a_literal_cd_moves_the_base_of_later_commands() {
 
 #[test]
 fn an_unknown_directory_leaves_relative_operands_unchecked() {
-    for cmd in ["cd $X && touch a", "cd && touch a", "cd - && touch a", "cd ~ && touch a"] {
+    for cmd in ["cd $X && touch a", "cd - && touch a"] {
         assert_eq!(paths(cmd), Vec::<String>::new(), "{cmd}");
     }
     assert_eq!(paths("cd $X && touch /abs/a"), vec!["/abs/a"]);
-    assert_eq!(paths("pushd a; popd; touch f"), Vec::<String>::new());
+    assert_eq!(paths("pushd a; popd; touch f"), vec!["f"]);
 }
 
 #[test]
 fn a_cd_inside_a_nested_shell_does_not_leak_out() {
     assert_eq!(paths("bash -c 'cd /tmp; touch a'; touch b"), vec!["/tmp/a", "b"]);
     assert_eq!(paths("cd sub && bash -c 'touch ../a'"), vec!["a"]);
-}
-
-#[test]
-fn lexical_cleaning_resolves_dots_without_the_filesystem() {
-    assert_eq!(clean(Path::new("a/b/../c/./d")), Path::new("a/c/d"));
-    assert_eq!(clean(Path::new("../x/../y")), Path::new("../y"));
-    assert_eq!(clean(Path::new("a/../../x")), Path::new("../x"));
-    assert_eq!(clean(Path::new("/a/../..")), Path::new("/"));
 }

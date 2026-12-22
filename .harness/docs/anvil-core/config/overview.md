@@ -4,13 +4,13 @@ title: config
 description: "Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard."
 status: draft
 generated:
-  by: anvil/0.14.2
-  at: "2026-12-15T13:51:44.751Z"
+  by: anvil/0.14.6
+  at: "2026-12-21T22:57:40.371Z"
 sources:
   - id: config
     resource: "../../../../crates/anvil-core/src/config/"
     title: crates/anvil-core/src/config/**
-    last_modified: "2026-12-15T00:41:45-04:00"
+    last_modified: "2026-12-15T10:30:06-04:00"
   - id: config.rs
     resource: "../../../../crates/anvil-core/src/config.rs"
     title: crates/anvil-core/src/config.rs
@@ -18,8 +18,8 @@ sources:
 x-anvil-paths:
   - crates/anvil-core/src/config/**
   - crates/anvil-core/src/config.rs
-x-anvil-synced-commit: 0dea5e6a86b8
-x-anvil-synced-digest: 8c365e1d4f659c83
+x-anvil-synced-commit: 2374acae0854
+x-anvil-synced-digest: 9ca12c5ee3750315
 ---
 
 # Purpose
@@ -59,22 +59,25 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `module` `security_guard` - `crates/anvil-core/src/config.rs:16`
 - `module` `self_update` - `crates/anvil-core/src/config.rs:17`
 - `module` `share` - `crates/anvil-core/src/config.rs:18`
-- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:44`
-- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:57`
-- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:86`
-- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:94`
-- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:106`
-- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:117`
-- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:126`
-- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:136`
-- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:166`
-- `class` `DetectedRootEntries` - `crates/anvil-core/src/config.rs:200`
-- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:212`
-- `method` `duplication_window` - `crates/anvil-core/src/config.rs:338`
-- `method` `path` - `crates/anvil-core/src/config.rs:343`
-- `method` `load` - `crates/anvil-core/src/config.rs:348`
-- `method` `load_or_default` - `crates/anvil-core/src/config.rs:370`
-- `method` `save` - `crates/anvil-core/src/config.rs:379`
+- `constant` `LAST_GOOD_FILE` - `crates/anvil-core/src/config.rs:44`
+- `class` `SubrepoConfig` - `crates/anvil-core/src/config.rs:48`
+- `class` `TierBudgets` - `crates/anvil-core/src/config.rs:61`
+- `method` `tier1_timeout` - `crates/anvil-core/src/config.rs:90`
+- `class` `WebQaDriver` - `crates/anvil-core/src/config.rs:98`
+- `class` `MobileQaDriver` - `crates/anvil-core/src/config.rs:110`
+- `class` `QaDriverConfig` - `crates/anvil-core/src/config.rs:121`
+- `class` `BoundaryRule` - `crates/anvil-core/src/config.rs:130`
+- `class` `SonarConfig` - `crates/anvil-core/src/config.rs:140`
+- `class` `TokenGuardConfig` - `crates/anvil-core/src/config.rs:170`
+- `class` `DetectedRootEntries` - `crates/anvil-core/src/config.rs:204`
+- `class` `AnvilConfig` - `crates/anvil-core/src/config.rs:216`
+- `method` `duplication_window` - `crates/anvil-core/src/config.rs:342`
+- `method` `path` - `crates/anvil-core/src/config.rs:347`
+- `method` `load` - `crates/anvil-core/src/config.rs:352`
+- `method` `load_or_default` - `crates/anvil-core/src/config.rs:378`
+- `method` `keep_last_good` - `crates/anvil-core/src/config.rs:388`
+- `method` `load_last_good` - `crates/anvil-core/src/config.rs:399`
+- `method` `save` - `crates/anvil-core/src/config.rs:405`
 - `module` `detect` - `crates/anvil-core/src/config/architecture.rs:11`
 - `module` `guidance` - `crates/anvil-core/src/config/architecture.rs:12`
 - `module` `presets` - `crates/anvil-core/src/config/architecture.rs:13`
@@ -100,16 +103,18 @@ Every Anvil component reads its settings from one typed configuration, so defaul
 - `class` `Suggestion` - `crates/anvil-core/src/config/architecture/detect.rs:38`
 - `method` `describe` - `crates/anvil-core/src/config/architecture/detect.rs:50`
 - `function` `client_app_stack` - `crates/anvil-core/src/config/architecture/detect.rs:72`
-- `function` `detect_style` - `crates/anvil-core/src/config/architecture/detect.rs:130`
-- `function` `guidance` - `crates/anvil-core/src/config/architecture/guidance.rs:8`
-- `function` `architecture_lines` - `crates/anvil-core/src/config/architecture/guidance.rs:36`
-- ... and 146 more exported symbols
+- ... and 149 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants
 
 - Unknown or missing fields fall back to defaults, so an older config keeps loading.
 - Values derived at load time (such as the root files of detected stacks) are never written back.
+- A `config.json` that does not parse is an error for commands. Hooks fall back to the last one
+  that worked (`keep_last_good` writes it under `.harness/.state/`, `load_last_good` reads it), so
+  a typo does not reset the guard and the gates to their defaults.
+- The user's `update.mode` and `issues.mode` default to `notify` and `confirm`: installing a
+  release or publishing a report unasked is opt-in.
 
 # Dependencies
 

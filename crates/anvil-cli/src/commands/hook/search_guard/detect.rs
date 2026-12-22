@@ -35,6 +35,9 @@ pub enum Call {
 #[derive(Debug, PartialEq, Eq)]
 pub struct SearchCall {
     pub query: String,
+    /// The call does more than look (`git commit ... && grep ...`), so refusing it would lose work
+    /// that has nothing to do with the search.
+    pub does_more: bool,
 }
 
 /// Classifies `input`; anything that cannot be parsed is `Other`.
@@ -142,7 +145,7 @@ pub(super) fn search_call(root: &Path, query: &str, paths: &[String]) -> Call {
     if is_prose(query) {
         return Call::Other;
     }
-    Call::Search(SearchCall { query: query.to_owned() })
+    Call::Search(SearchCall { query: query.to_owned(), does_more: false })
 }
 
 /// Words of a query worth looking up: three or more letters or digits, lowercase, without shell
