@@ -155,9 +155,10 @@ fn claude_code_render_stop_surfaces_messages_on_block_and_allow() {
 fn adapter_templates_stay_compact_and_accurate() {
     for doc in [templates::AGENTS_MD, templates::CLAUDE_MD] {
         assert!(doc.lines().count() <= 32);
-        assert!(doc.contains("anvil ratchet log|list|review|test|promote"));
-        assert!(doc.contains("anvil qa run|onboard|eval-web|scan-mobile"));
-        assert!(doc.contains("Tier 1"));
+        assert!(doc.contains("`anvil check` runs the static checks"));
+        assert!(doc.contains("`--base <ref>` judges the commits of a branch"));
+        assert!(doc.contains("anvil tasks verify <ID> --record"));
+        assert!(doc.contains("`anvil --help` lists the rest"));
     }
 }
 

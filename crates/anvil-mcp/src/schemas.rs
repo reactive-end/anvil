@@ -411,13 +411,13 @@ fn task_tool_schemas() -> Vec<Value> {
 fn task_done_schema() -> Value {
     tool_schema(
         "task_done",
-        "Complete an existing task ID (updates `progress.md`, `entries/`, and `tasks.json`) or append final verified edits belonging to that deliverable.",
+        "Complete an existing task ID (updates `progress.md`, `entries/`, and `tasks.json`) or append final verified edits belonging to that deliverable. Refused while its `verify` command has no pass for the current files, unless `evidence` says what else checked them.",
         json!({
             "type": "object",
             "properties": {
                 "task_id": { "type": "string" },
                 "summary": { "type": "string" },
-                "evidence": { "type": "string", "description": "Optional verification command/test result." },
+                "evidence": { "type": "string", "description": "What checked the current code, when it was not the task's `verify` command." },
                 "files": { "type": "array", "items": { "type": "string" } }
             },
             "required": ["task_id", "summary"]

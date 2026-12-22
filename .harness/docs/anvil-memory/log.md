@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-22
+
+* **Update**: Refreshed [anvil-memory/store](store/overview.md).
+
 ## 2026-12-21
 
 * **Creation**: Created [redactor](redactor/overview.md).

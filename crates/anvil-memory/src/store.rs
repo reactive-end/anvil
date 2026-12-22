@@ -169,10 +169,16 @@ impl MemoryStore {
 
     /// Lists all observations linked to at least one file or symbol.
     pub fn list_with_relations(&self) -> Result<Vec<Observation>> {
-        let query = format!(
-            "SELECT {} FROM observations WHERE related_files != '[]' OR related_symbols != '[]'",
-            sql::OBS_COLUMNS
-        );
+        self.list_where("related_files != '[]' OR related_symbols != '[]'")
+    }
+
+    /// Every observation, oldest first.
+    pub fn list_all(&self) -> Result<Vec<Observation>> {
+        self.list_where("1 = 1 ORDER BY created_at, id")
+    }
+
+    fn list_where(&self, condition: &str) -> Result<Vec<Observation>> {
+        let query = format!("SELECT {} FROM observations WHERE {condition}", sql::OBS_COLUMNS);
         let mut stmt = self.conn.prepare_cached(&query)?;
         let rows = stmt.query_map([], row_to_observation)?;
         let mut out = Vec::new();

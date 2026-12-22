@@ -45,6 +45,7 @@ chrono = { version = "0.4", features = ["serde"] }
 ulid = "1"
 clap = { version = "4", features = ["derive"] }
 tempfile = "3"
+proptest = { version = "1", default-features = false, features = ["std"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 
 anvil-core = { path = "crates/anvil-core" }
@@ -60,6 +61,14 @@ anvil-qa = { path = "crates/anvil-qa" }
 anvil-docs = { path = "crates/anvil-docs" }
 anvil-prereqs = { path = "crates/anvil-prereqs" }
 anvil-hooks = { path = "crates/anvil-hooks" }
+
+# Every test file is its own program with its own debug file, so full debug info filled the disk.
+# Backtraces keep the file and line of this workspace's code; a debugger does not see variables.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
 
 [profile.release]
 opt-level = 3

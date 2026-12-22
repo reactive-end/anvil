@@ -4,22 +4,21 @@ title: roles
 description: "Role enforcement in orchestrator mode: the orchestrator inspects and judges, executors write only inside the scope of their brief."
 status: draft
 generated:
-  by: anvil/0.14.6
-  at: "2026-12-21T22:18:00.212Z"
+  by: anvil/0.14.7
+  at: "2026-12-22T04:04:13.033Z"
 sources:
   - id: roles
     resource: "../../../../crates/anvil-hooks/src/roles/"
     title: crates/anvil-hooks/src/roles/**
-    last_modified: "2026-12-15T00:41:45-04:00"
+    last_modified: "2026-12-21T19:22:56-04:00"
   - id: roles.rs
     resource: "../../../../crates/anvil-hooks/src/roles.rs"
     title: crates/anvil-hooks/src/roles.rs
-    last_modified: "2026-12-18T09:53:30-04:00"
+    last_modified: "2026-12-21T19:22:56-04:00"
 x-anvil-paths:
   - crates/anvil-hooks/src/roles/**
   - crates/anvil-hooks/src/roles.rs
-x-anvil-synced-commit: 2374acae0854
-x-anvil-synced-digest: c6cd9f11c2130159
+x-anvil-synced-commit: a5c36a46dd1f
 ---
 
 # Purpose
@@ -38,20 +37,14 @@ Orchestrator mode only works if the roles hold; this module decides, for each to
 
 <!-- anvil:outline:start -->
 - `module` `orchestrator_cmds` - `crates/anvil-hooks/src/roles.rs:23`
-- `module` `writes` - `crates/anvil-hooks/src/roles.rs:24`
-- `constant` `AGY_SCOPE_ENV` - `crates/anvil-hooks/src/roles.rs:27`
-- `function` `check_roles` - `crates/anvil-hooks/src/roles.rs:51`
-- `function` `mode_reminder` - `crates/anvil-hooks/src/roles.rs:64`
-- `function` `check_mode_off` - `crates/anvil-hooks/src/roles.rs:82`
-- `function` `agy_scope` - `crates/anvil-hooks/src/roles.rs:189`
-- `function` `check_agy_executor` - `crates/anvil-hooks/src/roles.rs:201`
-- `function` `powershell_writes` - `crates/anvil-hooks/src/roles/cmdlets.rs:42`
+- `constant` `AGY_SCOPE_ENV` - `crates/anvil-hooks/src/roles.rs:26`
+- `function` `check_roles` - `crates/anvil-hooks/src/roles.rs:50`
+- `function` `mode_reminder` - `crates/anvil-hooks/src/roles.rs:63`
+- `function` `check_mode_off` - `crates/anvil-hooks/src/roles.rs:81`
+- `function` `agy_scope` - `crates/anvil-hooks/src/roles.rs:188`
+- `function` `check_agy_executor` - `crates/anvil-hooks/src/roles.rs:200`
 - `function` `is_orchestrator_git` - `crates/anvil-hooks/src/roles/orchestrator_cmds.rs:34`
 - `function` `is_orchestrator_gh` - `crates/anvil-hooks/src/roles/orchestrator_cmds.rs:58`
-- `function` `written_paths` - `crates/anvil-hooks/src/roles/writes.rs:15`
-- `function` `with_directories` - `crates/anvil-hooks/src/roles/writes.rs:26`
-- `function` `clean` - `crates/anvil-hooks/src/roles/writes.rs:40`
-- `function` `is_discard` - `crates/anvil-hooks/src/roles/writes.rs:59`
 <!-- anvil:outline:end -->
 
 # Invariants

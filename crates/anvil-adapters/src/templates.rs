@@ -64,3 +64,25 @@ pub const EMBEDDED_SKILLS: &[EmbeddedSkill] = &[
         skill_md: include_str!("../../../templates/skills/improve-prompt/SKILL.md"),
     },
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Bytes every session pays for before the user types a word.
+    const BLOCK_BUDGET: usize = 4500;
+
+    #[test]
+    fn every_adapter_states_the_same_rules_within_the_budget() {
+        let rules = |doc: &str| -> Vec<String> {
+            let numbered = |line: &&str| line.starts_with(|c: char| c.is_ascii_digit());
+            doc.lines().filter(numbered).map(str::to_owned).collect()
+        };
+        let expected = rules(CLAUDE_MD);
+        assert_eq!(expected.len(), 9, "{expected:?}");
+        for doc in [CLAUDE_MD, AGENTS_MD, CODEX_AGENTS_MD, CURSOR_RULES_MD, WINDSURF_RULES_MD] {
+            assert_eq!(rules(doc), expected);
+            assert!(doc.len() <= BLOCK_BUDGET, "{} bytes", doc.len());
+        }
+    }
+}

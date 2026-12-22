@@ -35,6 +35,8 @@ pub enum Call {
 #[derive(Debug, PartialEq, Eq)]
 pub struct SearchCall {
     pub query: String,
+    /// Repo-relative folders the search is limited to; empty when it covers the repository.
+    pub scope: Vec<String>,
     /// The call does more than look (`git commit ... && grep ...`), so refusing it would lose work
     /// that has nothing to do with the search.
     pub does_more: bool,
@@ -139,13 +141,48 @@ pub(super) fn search_call(root: &Path, query: &str, paths: &[String]) -> Call {
         return Call::Consult(terms_of(query));
     }
     // Searching files the agent already named is a targeted read, not a hunt through the code.
-    if !inside.is_empty() && inside.iter().all(|p| is_existing_file(root, p)) {
+    if inside.iter().any(|p| is_existing_file(root, p)) {
         return Call::Other;
     }
-    if is_prose(query) {
+    if is_prose(query) || is_sweep(query) {
         return Call::Other;
     }
-    Call::Search(SearchCall { query: query.to_owned(), does_more: false })
+    let mut scope: Vec<String> = inside.iter().map(|p| folder_of(root, p)).collect();
+    if scope.iter().any(String::is_empty) {
+        scope.clear();
+    }
+    Call::Search(SearchCall { query: query.to_owned(), scope, does_more: false })
+}
+
+/// Two or more exact names in one pattern (`update_order|mark_paid`): the agent knows them and is
+/// collecting their uses in one pass, while the graph answers one name at a time.
+fn is_sweep(query: &str) -> bool {
+    let mut names: Vec<&str> = query
+        .split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | ':' | '.')))
+        .filter(|word| is_identifier_shaped(word))
+        .collect();
+    names.sort_unstable();
+    names.dedup();
+    names.len() >= 2
+}
+
+/// The repo-relative folder a searched path or glob starts from (`src/api/*.ts` -> `src/api`);
+/// empty for the repository itself and for a path that cannot be placed in it.
+fn folder_of(root: &Path, raw: &str) -> String {
+    let unified = raw.trim().trim_matches(['"', '\'']).replace('\\', "/");
+    let literal = match unified.find(['*', '?', '[', '{', '$', '%']) {
+        Some(at) => unified[..at].rfind('/').map_or("", |slash| &unified[..slash]),
+        None => unified.as_str(),
+    };
+    let rel = match Path::new(literal).strip_prefix(root) {
+        Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
+        Err(_) if literal.starts_with('/') || literal.contains([':']) => String::new(),
+        Err(_) => literal.to_owned(),
+    };
+    if rel.split('/').any(|part| part == "..") {
+        return String::new();
+    }
+    rel.split('/').filter(|part| !part.is_empty() && *part != ".").collect::<Vec<_>>().join("/")
 }
 
 /// Words of a query worth looking up: three or more letters or digits, lowercase, without shell

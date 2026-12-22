@@ -56,11 +56,13 @@ pub enum GuardCategory {
     Secrets,
     /// Commands whose effect cannot be inspected (downloaded scripts, encoded payloads).
     Opaque,
+    /// What leaves the machine: uploads, unknown remotes, publishing, merging.
+    Outbound,
 }
 
 impl GuardCategory {
     /// Every category, in the order shown to users.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Git,
         Self::Filesystem,
         Self::Disk,
@@ -70,6 +72,7 @@ impl GuardCategory {
         Self::Containers,
         Self::Secrets,
         Self::Opaque,
+        Self::Outbound,
     ];
 
     /// Returns the config spelling.
@@ -84,6 +87,7 @@ impl GuardCategory {
             Self::Containers => "containers",
             Self::Secrets => "secrets",
             Self::Opaque => "opaque",
+            Self::Outbound => "outbound",
         }
     }
 
@@ -121,6 +125,7 @@ pub struct GuardCategories {
     pub containers: GuardDecision,
     pub secrets: GuardDecision,
     pub opaque: GuardDecision,
+    pub outbound: GuardDecision,
 }
 
 impl Default for GuardCategories {
@@ -136,6 +141,7 @@ impl Default for GuardCategories {
             containers: of(GuardCategory::Containers),
             secrets: of(GuardCategory::Secrets),
             opaque: of(GuardCategory::Opaque),
+            outbound: of(GuardCategory::Outbound),
         }
     }
 }
@@ -153,6 +159,7 @@ impl GuardCategories {
             GuardCategory::Containers => self.containers,
             GuardCategory::Secrets => self.secrets,
             GuardCategory::Opaque => self.opaque,
+            GuardCategory::Outbound => self.outbound,
         }
     }
 
@@ -168,6 +175,7 @@ impl GuardCategories {
             GuardCategory::Containers => &mut self.containers,
             GuardCategory::Secrets => &mut self.secrets,
             GuardCategory::Opaque => &mut self.opaque,
+            GuardCategory::Outbound => &mut self.outbound,
         };
         *slot = decision;
     }

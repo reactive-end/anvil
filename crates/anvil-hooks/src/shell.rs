@@ -7,6 +7,7 @@ pub mod dirs;
 pub mod expand;
 pub mod git;
 pub mod lex;
+pub mod outbound;
 pub mod secrets;
 pub mod targets;
 pub mod worktree;

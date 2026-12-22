@@ -4,6 +4,7 @@ okf_version: "0.3"
 
 # Subdirectories
 
+* [canary](canary/index.md) - The planted honeytoken: a made-up secret whose appearance in an agent's call or result shows that something went looking for credentials.
 * [commit_intent](commit_intent/index.md) - Compares the files a commit removes with what its message says, in the `commit-msg` git hook and before an agent's `git commit`.
 * [compressor](compressor/index.md) - Token-bounded compression of build, test, and lint output for `anvil run`: one line on success, a capped failure summary otherwise, raw log archived.
 * [config](config/index.md) - Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard.

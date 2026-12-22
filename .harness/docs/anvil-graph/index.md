@@ -6,6 +6,7 @@ okf_version: "0.3"
 
 * [analytics](analytics/index.md) - Graph analytics for `anvil graph`: community detection, god nodes, import cycles, a Markdown report, and a self-contained HTML visualization.
 * [builder](builder/index.md) - Builds the code graph of a whole repository in parallel and applies O(1) incremental updates when a file changes.
+* [freshness](freshness/index.md) - Tells whether what a memory links to, its files and symbols, is still there and unchanged.
 * [graphify_compat](graphify_compat/index.md) - Optional read-only overlay that ingests Graphify's semantic `concept` and `rationale` nodes and hyperedges from `graphify-out/graph.json`.
 * [impact](impact/index.md) - Tier 1 of `anvil check`: reverse-BFS blast radius, targeted tests, filtered typechecks, architecture boundaries, and the unused-new-code guard.
 * [model](model/index.md) - The code graph's data structures: interned `u32` node ids, compact edges, and the adjacency, file, symbol, and tombstone indexes.

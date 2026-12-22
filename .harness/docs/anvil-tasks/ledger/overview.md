@@ -4,8 +4,8 @@ title: ledger
 description: "Conflict-free task ledger under `.harness/tasks/<id>/`: per-author entries, sequential id allocation across worktrees, and migration of legacy ids."
 status: draft
 generated:
-  by: anvil/0.14.6
-  at: "2026-12-21T22:57:48.336Z"
+  by: anvil/0.14.7
+  at: "2026-12-22T04:04:17.356Z"
 sources:
   - id: ledger
     resource: "../../../../crates/anvil-tasks/src/ledger/"
@@ -18,12 +18,13 @@ sources:
   - id: verification.rs
     resource: "../../../../crates/anvil-tasks/src/verification.rs"
     title: crates/anvil-tasks/src/verification.rs
+    last_modified: "2026-12-21T19:22:56-04:00"
 x-anvil-paths:
   - crates/anvil-tasks/src/ledger/**
   - crates/anvil-tasks/src/ledger.rs
   - crates/anvil-tasks/src/verification.rs
-x-anvil-synced-commit: 2374acae0854
-x-anvil-synced-digest: 2598840d61ca2fa8
+x-anvil-synced-commit: a5c36a46dd1f
+x-anvil-synced-digest: 287b447e0d67e561
 ---
 
 # Purpose
@@ -39,8 +40,8 @@ By default the ledger is local to each clone: `anvil sync` lists `.harness/tasks
 - `git_ids`: ids known to other worktrees and committed branches, and the lock that serializes allocation.
 - `migrate`: legacy ids to short sequential codes.
 - `verification.rs`: the evidence `anvil tasks verify --record` writes, and what is said about a
-  task's check: a hint when it starts without a `verify` command, and when it closes with one that
-  never passed or with neither a command nor evidence. The hints never block.
+  task's check: a hint when it starts without a `verify` command or closes with neither a command nor
+  evidence. `verify_runs.json` remembers the content of the files at each run.
 
 # Public interface
 
@@ -78,6 +79,14 @@ By default the ledger is local to each clone: `anvil sync` lists `.harness/tasks
 - `function` `collect_legacy_metas` - `crates/anvil-tasks/src/ledger/migrate.rs:44`
 - `function` `is_legacy_task_id` - `crates/anvil-tasks/src/ledger/migrate.rs:60`
 - `function` `migrate_one_legacy_dir` - `crates/anvil-tasks/src/ledger/migrate.rs:73`
+- `class` `CheckState` - `crates/anvil-tasks/src/verification.rs:37`
+- `function` `run_evidence` - `crates/anvil-tasks/src/verification.rs:49`
+- `function` `record_run` - `crates/anvil-tasks/src/verification.rs:54`
+- `function` `check_state` - `crates/anvil-tasks/src/verification.rs:75`
+- `function` `closing_evidence` - `crates/anvil-tasks/src/verification.rs:106`
+- `function` `record_start_details` - `crates/anvil-tasks/src/verification.rs:133`
+- `function` `start_hint` - `crates/anvil-tasks/src/verification.rs:153`
+- `function` `close_hint` - `crates/anvil-tasks/src/verification.rs:164`
 <!-- anvil:outline:end -->
 
 # Invariants
@@ -87,6 +96,8 @@ By default the ledger is local to each clone: `anvil sync` lists `.harness/tasks
 - One task at a time: starting a task (new or existing) is refused while another is still in progress; continuing the active one is allowed.
 - Every close (`task_done`, `task_update` to done, `tasks verify --record`) passes the orchestrator-mode review gate, and a done `task_record` with changed files is refused in that mode.
 - A task's verify command can change after creation: the newest entry with `verify` wins over `meta.json`, which never changes.
+- A task with a verify command closes only on a pass whose files have not changed since, or with evidence
+  stated on closing, which the record then marks as such.
 
 # Dependencies
 

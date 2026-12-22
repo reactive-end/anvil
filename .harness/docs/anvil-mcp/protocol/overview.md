@@ -4,8 +4,8 @@ title: protocol
 description: "MCP lifecycle for both protocol eras (legacy initialize and stateless 2026-07-28), tool dispatch, and the tasks extension that runs check in the background."
 status: draft
 generated:
-  by: anvil/0.13.2
-  at: "2026-12-12T23:05:21.383Z"
+  by: anvil/0.14.7
+  at: "2026-12-22T04:04:14.940Z"
 sources:
   - id: protocol.rs
     resource: "../../../../crates/anvil-mcp/src/protocol.rs"
@@ -23,12 +23,17 @@ sources:
     resource: "../../../../crates/anvil-mcp/src/tools_check.rs"
     title: crates/anvil-mcp/src/tools_check.rs
     last_modified: "2026-12-12T18:37:50-04:00"
+  - id: skills.rs
+    resource: "../../../../crates/anvil-mcp/src/skills.rs"
+    title: crates/anvil-mcp/src/skills.rs
 x-anvil-paths:
   - crates/anvil-mcp/src/protocol.rs
   - crates/anvil-mcp/src/router.rs
+  - crates/anvil-mcp/src/skills.rs
   - crates/anvil-mcp/src/tasks.rs
   - crates/anvil-mcp/src/tools_check.rs
-x-anvil-synced-commit: 19f42e6553a9
+x-anvil-synced-commit: a5c36a46dd1f
+x-anvil-synced-digest: 85c566965e6be5ed
 ---
 
 # Purpose
@@ -40,6 +45,8 @@ Clients now speak two eras of MCP: the `initialize` handshake (2024-11-05 to 202
 - `protocol.rs`: reads a request's era from `params._meta` (`io.modelcontextprotocol/protocolVersion`, `clientCapabilities`), rejects an unknown version with `-32022` and the supported list, and a modern request without capabilities with `-32602`; builds `server/discover`, adds `resultType` and `serverInfo` to modern results and `ttlMs`/`cacheScope` to `tools/list`; `initialize` negotiates a known legacy version (the newest when the asked one is unknown).
 - `router.rs`: the method switch (`initialize`, `server/discover`, `ping`, `tools/list`, `tools/call`, `tasks/get|update|cancel`) and the dispatch of each tool to its handler.
 - `tasks.rs`: a task is a child `anvil` process writing to `.harness/.state/mcp-tasks/<id>.log`; `tasks/get` polls it and returns the tool's result once it exits, `tasks/cancel` kills it; finished tasks live an hour and the newest 20 logs are kept.
+- `skills.rs`: Anvil's embedded skills through the MCP skills extension (`skills/list`, `skills/get`) and
+  as resources (`skill://anvil/<name>/SKILL.md`), with the SHA-256 digest of each file.
 - `tools_check.rs`: the `check` tool (`tier`, `scope`, `no_tests`, `staged`) and its result, the output shortened when long and `structuredContent.passed`.
 - Not responsible for the other tools' behaviour: each lives in its own `tools_*` module.
 
@@ -78,6 +85,8 @@ Clients now speak two eras of MCP: the `initialize` handshake (2024-11-05 to 202
 
 - A legacy client sees exactly what it saw before: no `resultType`, no cache hints, no tasks.
 - A task is only created for a request that declared the tasks extension; without it `check` runs to the end inside the call.
+- A skill already synced to the repository is left out of the lists, so an agent that reads it from disk
+  does not see it twice; its URI still answers.
 - Tasks die with the server process (their children are killed on drop), so a closed session leaves no `anvil check` running.
 
 # Dependencies

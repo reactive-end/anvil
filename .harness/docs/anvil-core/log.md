@@ -1,5 +1,14 @@
 # Bundle history
 
+## 2026-12-22
+
+* **Creation**: Created [canary](canary/overview.md).
+* **Update**: Refreshed [anvil-core/config](config/overview.md).
+* **Update**: Refreshed [anvil-core/git](git/overview.md).
+* **Update**: Refreshed [anvil-core/loops](loops/overview.md).
+* **Update**: Refreshed [anvil-core/test_files](test_files/overview.md).
+* **Update**: Refreshed [anvil-core/canary](canary/overview.md).
+
 ## 2026-12-21
 
 * **Creation**: Created [traits](traits/overview.md).

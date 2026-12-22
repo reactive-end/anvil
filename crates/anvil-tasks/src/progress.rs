@@ -117,12 +117,16 @@ pub fn record_task_progress(
         bail!("progress summary must not be empty");
     }
     let valid_id = validate_task_id_path(task_id)?;
+    let mut evidence = update.evidence.map(str::to_owned);
     if update.status == TaskStatus::Done {
         // Every way of closing a task (`task_done`, `task_update`, `tasks verify --record`) passes
-        // the orchestrator-mode review gate.
+        // the orchestrator-mode review gate, and needs a check that holds for the current code.
         crate::review::ensure_reviewed(repo, &valid_id)?;
+        evidence =
+            crate::verification::closing_evidence(repo, &valid_id, update.verify, update.evidence)?;
     }
-    let normalized = ProgressUpdate { summary: clean_summary, ..update };
+    let normalized =
+        ProgressUpdate { summary: clean_summary, evidence: evidence.as_deref(), ..update };
     let entry = append_entry_with_details(repo, &valid_id, author, &normalized)?;
     let _ = build_root_tasks_json(repo)?;
     let task = read_single_task(repo, &valid_id)?;

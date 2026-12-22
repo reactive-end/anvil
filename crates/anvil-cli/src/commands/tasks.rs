@@ -263,7 +263,7 @@ fn cmd_append(
         println!(
             "memory-hint: if this task settled a decision, a non-obvious root cause, or a constraint, save it with `anvil mem save` (or MCP `mem_save`) with --topic-key and --files."
         );
-        print_hint(verification::close_hint(&task));
+        print_hint(verification::close_hint(root, &task));
         print_docs_steps(root, &task.files_touched, Some(task.created_at));
     }
     Ok(())

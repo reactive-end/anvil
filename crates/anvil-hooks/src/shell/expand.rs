@@ -94,6 +94,9 @@ pub struct Invocation {
     pub file_names_from_stdin: bool,
     /// Source this invocation passes to a language interpreter.
     pub code: Vec<String>,
+    /// Read off the words after a wrapper, whose own operands may have been taken for a program:
+    /// `sudo -u bob ls` gives both `bob` and `ls`.
+    pub wrapped: bool,
 }
 
 /// Everything discovered while expanding a command.
@@ -150,7 +153,7 @@ pub fn is_search_command(name: &str) -> bool {
 /// Wrappers that run the rest of their arguments as the program.
 const PREFIX_WRAPPERS: &[&str] = &[
     "sudo", "doas", "gsudo", "env", "command", "builtin", "exec", "nohup", "time", "nice",
-    "ionice", "stdbuf", "setsid", "busybox",
+    "ionice", "stdbuf", "setsid", "busybox", "timeout", "gtimeout", "strace", "chroot", "script",
 ];
 
 /// Shell variables assigned earlier in the same script (`a=anvil; $a guard ...`).
@@ -508,16 +511,30 @@ fn expand_wrapped(wrapper: &Invocation, out: &mut Expansion) {
             file_names_from_stdin: wrapper.file_names_from_stdin
                 || matches!(wrapper.name.as_str(), "xargs" | "parallel"),
             code: Vec::new(),
+            wrapped: true,
         };
         if is_wrapper(&inner) {
             continue;
         }
-        let inert = is_inert_text_command(&inner.name, &inner.args);
+        let inert =
+            is_inert_text_command(&inner.name, &inner.args) || starts_git(wrapper, idx, &inner);
         expand_invocation(inner, out);
         if inert || runner.is_some() {
             break;
         }
     }
+}
+
+/// Whether the word at `idx` is Git itself and not a name the wrapper takes: the account in
+/// `sudo -u git rm`, or the user, host, or folder that `su`, `ssh`, and `chroot` name first.
+fn starts_git(wrapper: &Invocation, idx: usize, inner: &Invocation) -> bool {
+    let names_account = |flag: &String| {
+        matches!(flag.as_str(), "-u" | "--user" | "-U" | "--other-user" | "-g" | "--group")
+    };
+    let takes_name = matches!(wrapper.name.as_str(), "su" | "ssh" | "chroot" | "runas" | "wsl");
+    inner.name == "git"
+        && !takes_name
+        && !idx.checked_sub(1).is_some_and(|before| names_account(&wrapper.args[before]))
 }
 
 /// Where the package starts in `npx pkg ...`, `bunx pkg ...`, `pnpm dlx pkg ...`, or `yarn dlx pkg ...`.
@@ -528,6 +545,24 @@ fn runner_args_start(wrapper: &Invocation) -> Option<usize> {
         "pnpm" | "yarn" if wrapper.args.first().is_some_and(|a| a == "dlx") => Some(1),
         _ => None,
     }
+}
+
+/// The arguments that say something about `inv` itself. A script it runs (`bash -c`, `eval`) and a
+/// program it starts that only shows text (`sudo grep ...`) are expanded into invocations of their
+/// own, where their words are judged for what they are.
+pub fn own_arguments(inv: &Invocation) -> Vec<&str> {
+    let script = inline_script(inv).unwrap_or_default();
+    let shows_text = |at: &usize| {
+        let name = command_name(&inv.args[*at]);
+        name == "git" || is_inert_text_command(&name, &inv.args[at + 1..])
+    };
+    let started =
+        if inv.wrapped || is_wrapper(inv) { (0..inv.args.len()).find(shows_text) } else { None };
+    inv.args[..started.unwrap_or(inv.args.len())]
+        .iter()
+        .map(String::as_str)
+        .filter(|arg| !script.contains(arg))
+        .collect()
 }
 
 pub fn is_wrapper(inv: &Invocation) -> bool {
@@ -551,9 +586,12 @@ fn is_env_assignment(word: &str) -> bool {
     })
 }
 
+/// What a segment prints when it is `echo`, `printf`, ..., also behind `sudo`, `env`, and the like.
 fn printed_text(seg: &Segment) -> Option<String> {
-    let (head, args) = strip_prelude(&seg.args).split_first()?;
-    PRINTERS.contains(&command_name(head).as_str()).then(|| args.join(" "))
+    let words = strip_prelude(&seg.args);
+    let at = words.iter().position(|w| PRINTERS.contains(&command_name(w).as_str()))?;
+    let starts_it = at == 0 || WRAPPERS.contains(&command_name(&words[0]).as_str());
+    starts_it.then(|| words[at + 1..].join(" "))
 }
 
 fn reads_program_from_stdin(inv: &Invocation, downloaded: bool) -> bool {

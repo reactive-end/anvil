@@ -11,6 +11,7 @@ chrono.workspace = true
 ulid.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+anvil-adapters.workspace = true
 anvil-core.workspace = true
 anvil-codemode.workspace = true
 anvil-docs.workspace = true

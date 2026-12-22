@@ -1,25 +1,27 @@
 ---
 name: subagent-routing
-description: Subagent routing matrix and minimal context packet specification to avoid over-delegation and wasted tokens.
+description: When handing work to a subagent pays for itself, and the context packet that work needs.
 ---
 
-# Subagent Routing Matrix
+# Subagent Routing
 
-Use this decision matrix before spawning any subagent or worker:
+Doing the work yourself is the default. A subagent starts without what you know, so every handoff costs a brief, a report, and whatever both leave out. Delegate when that buys something:
 
-| Work Shape | Route | Rationale |
+| Work | Route | Why |
 | :--- | :--- | :--- |
-| Bounded mechanical refactor across **>= 3 files** with a closed pattern | **Delegate** (smaller/worker model) | Repetitive edits parallelize cleanly with low ambiguity. |
-| Boilerplate or unit tests following an **existing template** | **Delegate** (smaller/worker model) | Pattern is fixed; verifier/tests catch drift. |
-| Isolated file/module read & summary with explicit paths from `anvil-graph` | **Delegate** (smaller/worker model) | Keeps raw file noise out of the coordinator context. |
-| Trivial **1–2 line edits** | **Do Inline** | Subagent startup and handoff overhead exceeds the edit cost. |
-| Architecture/design decisions, shared contracts, or ambiguous multi-file debugging | **Forbid Delegation** | Requires full reasoning context and cross-cutting judgment. |
+| Independent pieces that can run at the same time (one pattern over many files, tests from an existing template) | Subagents, a smaller model if it is enough | The pattern is fixed and tests catch drift; the time saved is real. |
+| Reading or searching widely for one conclusion | Subagent | The raw files stay out of your context. |
+| A review that should not lean on your own reasoning | Subagent, given the code and not your verdict | A fresh reader finds what you explained away. |
+| A few edits, or a lookup whose target you know | Yourself | Starting an agent costs more than the work. |
+| Design decisions, shared contracts, debugging across modules | Yourself | They need the whole picture. |
 
-## Minimal Context Packet Specification (`anvil context pack`)
+## The Context Packet
 
-Every delegated task MUST receive a compact, self-contained context packet — **never** dump the entire repository or conversation:
+`anvil context pack <files or symbols>` (MCP `context_pack`) builds most of it. A packet that works on its own has:
 
-1. **Ownership & Scope**: Exact list of target file paths (from `anvil-graph` / `anvil impact`) and explicit "do not touch" boundaries.
-2. **Relevant Symbols & Edges**: Only the target signatures, caller/callee edges, or existing template file path.
-3. **Linked Memories**: Specific `mem_get(id)` findings only if `mem_search` returned relevant `decision`/`gotcha` items.
-4. **Done Criteria**: Exact deterministic command to verify (`anvil run -- <test_or_lint_cmd>` or `anvil check`).
+1. **Goal and scope**: the outcome, the exact files it may change, and what to leave alone.
+2. **Signatures and edges** it has to respect, or the file whose pattern it follows; not whole files, and not this conversation.
+3. **Memories** that apply (`mem_get`), when `mem_search` found any.
+4. **The command that proves it**: `anvil run -- <test>` or `anvil check --scope <paths>`.
+
+Check the result with that command before you build on it: a subagent's report is a claim.

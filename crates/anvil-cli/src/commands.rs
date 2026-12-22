@@ -4,6 +4,7 @@ pub mod agy;
 pub mod architecture;
 pub mod background;
 pub mod brief;
+pub mod canary;
 pub mod check;
 pub mod checkpoint;
 pub mod circuit;
@@ -127,6 +128,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::SafeMode { sub } => safe_mode::execute(&root, sub),
         Command::Brief { sub } => brief::execute(&root, sub),
         Command::Pin { sub } => pin::execute(&root, sub),
+        Command::Canary { sub } => canary::execute(&root, sub),
         Command::Loop { sub } => loops::execute(&root, sub),
         Command::Eval { sub } => eval::execute(&root, sub),
         Command::Plugin { sub } => plugin::execute(sub),
@@ -152,9 +154,11 @@ fn run_check(root: &Path, command: Command) -> Result<()> {
         no_tests,
         no_cache,
         staged,
+        base,
         sonar,
         no_sonar,
         allow_unverified,
+        against_base,
         scope,
         commit_msg,
     } = command
@@ -171,11 +175,13 @@ fn run_check(root: &Path, command: Command) -> Result<()> {
         no_tests,
         no_cache,
         staged,
+        base,
         sonar,
         no_sonar,
         allow_unverified,
+        against_base,
     };
-    check::execute(root, opts, &scope)
+    check::execute(root, &opts, &scope)
 }
 
 /// Resolves the repository root from `--root`, or Git toplevel, or current working directory.

@@ -800,6 +800,8 @@ fn assert_discover(discover: &Value) {
     assert_eq!(discover["resultType"], "complete");
     assert_eq!(discover["supportedVersions"][0], "2026-07-28");
     assert!(discover["capabilities"]["extensions"]["io.modelcontextprotocol/tasks"].is_object());
+    assert!(discover["capabilities"]["extensions"]["io.modelcontextprotocol/skills"].is_object());
+    assert!(discover["capabilities"]["resources"].is_object(), "skills are read as resources");
     assert!(discover["instructions"].as_str().unwrap().contains("graph"));
     assert_eq!(discover["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "anvil-mcp");
     assert!(discover["ttlMs"].as_u64().unwrap() > 0);
@@ -853,5 +855,5 @@ fn mcp_tasks_ask_for_a_verify_command_and_say_when_it_never_ran() {
     )
     .unwrap();
     let task = anvil_tasks::read_single_task(repo.path(), "T-001").unwrap();
-    assert_eq!(anvil_tasks::verification::close_hint(&task), None);
+    assert_eq!(anvil_tasks::verification::close_hint(repo.path(), &task), None);
 }

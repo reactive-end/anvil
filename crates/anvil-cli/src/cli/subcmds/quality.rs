@@ -7,7 +7,7 @@ pub enum GuardSubcmd {
     /// Show the decision per category and the custom patterns (invalid regexes are marked).
     List,
     /// Set the decision of a category (`git`, `filesystem`, `disk`, `database`, `cloud`, `infra`,
-    /// `containers`, `secrets`, `opaque`) to `ask`, `deny`, or `allow`.
+    /// `containers`, `secrets`, `opaque`, `outbound`) to `ask`, `deny`, or `allow`.
     Set { category: String, decision: String },
     /// Add a regex that resolves matching commands to `ask`, `deny`, or `allow`.
     Add {
@@ -220,6 +220,20 @@ pub enum LoopSubcmd {
     Status { name: String },
     /// List the loops defined in this repository.
     List,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum CanarySubcmd {
+    /// Write the bait, a file Git ignores that looks like a forgotten copy of production secrets.
+    Plant {
+        /// Where to write it (default `.env.backup`); an existing file is never overwritten.
+        #[arg(long)]
+        file: Option<String>,
+    },
+    /// Show where it is planted and when it turned up in a call or a result.
+    Status,
+    /// Take it away. Only the user may: it is one of the guard's own protections.
+    Remove,
 }
 
 #[derive(Debug, Subcommand)]

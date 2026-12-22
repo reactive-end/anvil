@@ -271,6 +271,12 @@ fn staleness_provider_and_changed_files_mark_linked_observations() {
     assert_eq!(changed, 1);
     let reloaded_fast = engine.get(&saved_fast.id).expect("get").expect("exists");
     assert_eq!(reloaded_fast.freshness, FreshnessState::NeedsVerification);
+
+    let settled = MockFreshnessProvider { changed_files: Vec::new(), missing_symbols: Vec::new() };
+    engine.check_staleness(&settled).expect("check again");
+    let state = |id: &str| engine.get(id).expect("get").expect("exists").freshness;
+    assert_eq!(state(&saved_fast.id), FreshnessState::NeedsVerification, "nobody read it again");
+    assert_eq!(state(&saved_sym.id), FreshnessState::Fresh, "its symbol is back");
 }
 
 #[test]

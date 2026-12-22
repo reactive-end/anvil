@@ -3,6 +3,8 @@
 mod api_tier;
 pub mod commit_msg;
 mod docs;
+mod failures;
+mod judges;
 mod tier1;
 mod tier2;
 mod verdict;
@@ -10,13 +12,15 @@ mod verdict;
 use std::fs;
 use std::path::Path;
 
+use crate::commands::ExitCodeError;
+use crate::ui;
 use anvil_ast::rules::retain_new_code_findings;
 use anvil_ast::{analyze_files_parallel, detect_language};
 use anvil_core::config::AnvilConfig;
 use anvil_core::diff_classifier::{ChangedFile, DiffClassification, classify_files};
 use anvil_core::duplication::check_added_duplication;
 use anvil_core::fs_util::read_source;
-use anvil_core::git::{self, DiffScope, LineChanges};
+use anvil_core::git::{self, ChangeSet, LineChanges};
 use anvil_core::orchestrator_mode::scope_allows;
 use anvil_core::ratchet::{evaluate_compiled, load_enforceable_rules};
 use anvil_core::sonar::check_cognitive_complexity;
@@ -27,60 +31,59 @@ use anvil_core::traits::{Diagnostic, Language, Severity, Tier};
 use anvil_graph::builder::collect_source_files;
 use anvil_graph::model::CodeGraph;
 use anyhow::Result;
-use rustc_hash::FxHashSet;
-
-use crate::commands::ExitCodeError;
-use crate::ui;
 use tier1::{Tier1Options, Tier1Outcome, run_tier1};
 
 /// Options for `anvil check`.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct CheckOptions {
     pub full: bool,
     pub tier_override: Option<u8>,
     pub no_tests: bool,
     pub no_cache: bool,
     pub staged: bool,
+    /// Check everything since the branch left this ref, committed or not (what CI needs).
+    pub base: Option<String>,
     pub sonar: bool,
     pub no_sonar: bool,
     /// Accept a change that a tool the project uses could not verify on this machine.
     pub allow_unverified: bool,
+    /// Run the tests that fail on the code before the change too.
+    pub against_base: bool,
 }
 
-/// Executes `anvil check [--full] [--tier 0|1|2] [--no-tests] [--no-cache] [--staged] [--sonar] [--no-sonar] [--allow-unverified]`.
+/// Executes `anvil check [--full] [--tier 0|1|2] [--no-tests] [--no-cache] [--staged | --base <ref>] [--sonar] [--no-sonar] [--allow-unverified] [--against-base]`.
 ///
 /// A non-empty `scope` limits the check to changes inside those files or directories.
-pub fn execute(root: &Path, opts: CheckOptions, scope: &[String]) -> Result<()> {
+pub fn execute(root: &Path, opts: &CheckOptions, scope: &[String]) -> Result<()> {
     ui::print_banner_if_tty("Tiered Verification Pipeline");
     let config = AnvilConfig::load_or_default(root)?;
     let run_sonar = wants_sonar(&config, opts);
     let keep = |path: &str| scope.is_empty() || scope_allows(scope, path);
-    let (changed_paths, added_paths, classification) = if opts.staged {
-        classify_staged_diff(root, &keep)
-    } else {
-        classify_repo_diff(root, &keep)
-    }
-    .map_err(git_unavailable)?;
-    let mut changes = git::line_changes(root, opts.staged).map_err(git_unavailable)?;
+    let change = change_set(root, opts).map_err(git_unavailable)?;
+    let (changed_paths, added_paths, classification) =
+        classify_change(root, &change, &keep).map_err(git_unavailable)?;
+    let mut changes = change.line_changes(root).map_err(git_unavailable)?;
     changes.added.retain(|path, _| keep(path));
     changes.removed_at.retain(|path, _| keep(path));
     let base_tier = resolve_tier(opts.full, opts.tier_override, classification.minimum_tier);
     let raise = api_tier::raises_to_tier2(&config, opts.tier_override, base_tier, &changed_paths);
     let effective_tier = if raise.is_some() { Tier::Tier2 } else { base_tier };
 
-    println!(
-        "{} category={} tier={} changed={} skip_logic_tests={}",
-        ui::accent("anvil check:"),
-        ui::cyan(&format!("{:?}", classification.primary_category)),
-        ui::bold(&format!("{effective_tier:?}")),
-        ui::cyan(&changed_paths.len().to_string()),
-        classification.skip_logic_tests
-    );
+    print_subject(opts, &classification, effective_tier, &changed_paths);
     if let Some(why) = raise {
         println!("  tier raised to Tier2: {why} (--tier 0|1 opts out)");
     }
 
-    let tier0_errors = run_timed_tier0(root, &config, &changed_paths, opts, run_sonar, &changes)?;
+    let scan = Tier0Scan {
+        root,
+        config: &config,
+        changed: &changed_paths,
+        full: opts.full,
+        change: &change,
+        run_sonar,
+        lines: &changes,
+    };
+    let tier0_errors = run_timed_tier0(&scan)?;
     let mut tier1 = Tier1Outcome { verified: true, ..Tier1Outcome::default() };
 
     if effective_tier >= Tier::Tier1 && (opts.full || !changed_paths.is_empty()) {
@@ -97,6 +100,7 @@ pub fn execute(root: &Path, opts: CheckOptions, scope: &[String]) -> Result<()> 
                 no_tests: opts.no_tests,
                 no_cache: opts.no_cache,
                 tier0_passed: tier0_errors == 0,
+                base: opts.against_base.then_some(change.starts_from()),
             },
         )?;
     }
@@ -118,21 +122,59 @@ pub fn execute(root: &Path, opts: CheckOptions, scope: &[String]) -> Result<()> 
     verdict
 }
 
-fn wants_sonar(config: &AnvilConfig, opts: CheckOptions) -> bool {
+/// Says what is about to be checked, and what it leaves out.
+fn print_subject(
+    opts: &CheckOptions,
+    classification: &DiffClassification,
+    tier: Tier,
+    changed: &[String],
+) {
+    println!(
+        "{} category={} tier={} changed={} skip_logic_tests={}",
+        ui::accent("anvil check:"),
+        ui::cyan(&format!("{:?}", classification.primary_category)),
+        ui::bold(&format!("{tier:?}")),
+        ui::cyan(&changed.len().to_string()),
+        classification.skip_logic_tests
+    );
+    if opts.base.is_some() {
+        judges::report(changed);
+    } else if changed.is_empty() && !opts.full {
+        println!(
+            "  nothing to check: no {} changes. `anvil check --base <ref>` checks a branch.",
+            if opts.staged { "staged" } else { "uncommitted" }
+        );
+    }
+}
+
+fn change_set(root: &Path, opts: &CheckOptions) -> Result<ChangeSet> {
+    match &opts.base {
+        Some(reference) => ChangeSet::since(root, reference),
+        None if opts.staged => Ok(ChangeSet::Staged),
+        None => Ok(ChangeSet::Uncommitted),
+    }
+}
+
+fn wants_sonar(config: &AnvilConfig, opts: &CheckOptions) -> bool {
     let enabled = config.sonar.enabled || config.subrepos.iter().any(|s| s.sonar_enabled);
     (enabled || opts.sonar) && !opts.no_sonar
 }
 
-fn run_timed_tier0(
-    root: &Path,
-    config: &AnvilConfig,
-    changed: &[String],
-    opts: CheckOptions,
+/// What Tier 0 looks at.
+struct Tier0Scan<'a> {
+    root: &'a Path,
+    config: &'a AnvilConfig,
+    changed: &'a [String],
+    full: bool,
+    change: &'a ChangeSet,
     run_sonar: bool,
-    changes: &LineChanges,
-) -> Result<usize> {
+    lines: &'a LineChanges,
+}
+
+fn run_timed_tier0(scan: &Tier0Scan<'_>) -> Result<usize> {
+    let config = scan.config;
     let started = std::time::Instant::now();
-    let errors = run_tier0(root, config, changed, opts.full, opts.staged, run_sonar, changes)?;
+    let errors = run_tier0(scan)?;
     let elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     if elapsed_ms > config.tier_budgets.tier0_ms {
         println!(
@@ -159,61 +201,25 @@ fn git_unavailable(err: anyhow::Error) -> anyhow::Error {
 
 type ClassifiedDiff = (Vec<String>, Vec<String>, DiffClassification);
 
-fn classify_repo_diff(root: &Path, keep: &dyn Fn(&str) -> bool) -> Result<ClassifiedDiff> {
-    let status = git::working_tree_status(root)?;
-    let mut unique = FxHashSet::default();
-    let mut paths = Vec::new();
-    for p in
-        status.added.iter().chain(&status.modified).chain(&status.deleted).chain(&status.untracked)
-    {
-        if keep(p) && unique.insert(p.clone()) {
-            paths.push(p.clone());
-        }
-    }
-    paths.sort();
-
-    let mut added_set = FxHashSet::default();
-    let mut added_paths = Vec::new();
-    for p in status.added.iter().chain(&status.untracked).filter(|p| keep(p)) {
-        let norm = CodeGraph::normalize_rel_path(p);
-        if added_set.insert(norm.clone()) {
-            added_paths.push(norm);
-        }
-    }
-
-    let diffs = git::batched_working_tree_diffs(root)?;
+fn classify_change(
+    root: &Path,
+    change: &ChangeSet,
+    keep: &dyn Fn(&str) -> bool,
+) -> Result<ClassifiedDiff> {
+    let mut paths = change.paths(root)?;
+    paths.all.retain(|path| keep(path));
+    paths.added.retain(|path| keep(path));
+    let diffs = change.tracked_diffs(root)?;
     let changed: Vec<ChangedFile> = paths
+        .all
         .iter()
         .map(|p| match diffs.get(p) {
             Some(hunks) if !hunks.is_empty() => ChangedFile::with_hunks(p, hunks.clone()),
             _ => ChangedFile::from_path(p),
         })
         .collect();
-    let classification = classify_files(&changed);
-    Ok((paths, added_paths, classification))
-}
-
-fn classify_staged_diff(root: &Path, keep: &dyn Fn(&str) -> bool) -> Result<ClassifiedDiff> {
-    let mut paths = git::changed_files(root, DiffScope::Staged)?;
-    paths.retain(|p| keep(p));
-    paths.sort();
-    paths.dedup();
-    let diffs = git::batched_staged_diffs(root)?;
-    let changed: Vec<ChangedFile> = paths
-        .iter()
-        .map(|p| match diffs.get(p) {
-            Some(hunks) if !hunks.is_empty() => ChangedFile::with_hunks(p, hunks.clone()),
-            _ => ChangedFile::from_path(p),
-        })
-        .collect();
-    let classification = classify_files(&changed);
-    let added = git::working_tree_status(root)?.added;
-    let added_paths = added
-        .iter()
-        .filter(|p| paths.contains(p))
-        .map(|p| CodeGraph::normalize_rel_path(p))
-        .collect();
-    Ok((paths, added_paths, classification))
+    let added = paths.added.iter().map(|p| CodeGraph::normalize_rel_path(p)).collect();
+    Ok((paths.all, added, classify_files(&changed)))
 }
 
 fn resolve_tier(full: bool, tier_override: Option<u8>, minimum: Tier) -> Tier {
@@ -226,15 +232,9 @@ fn resolve_tier(full: bool, tier_override: Option<u8>, minimum: Tier) -> Tier {
     }
 }
 
-fn run_tier0(
-    root: &Path,
-    config: &AnvilConfig,
-    changed: &[String],
-    full: bool,
-    staged: bool,
-    run_sonar: bool,
-    changes: &LineChanges,
-) -> Result<usize> {
+fn run_tier0(scan: &Tier0Scan<'_>) -> Result<usize> {
+    let Tier0Scan { root, config, changed, full, lines: changes, .. } = *scan;
+    let staged = *scan.change == ChangeSet::Staged;
     let added_lines = &changes.added;
     let targets: Vec<String> = if full {
         collect_source_files(root).into_iter().map(|(_, rel)| rel).collect()
@@ -284,7 +284,7 @@ fn run_tier0(
             print_diagnostics(&rule_diags, &mut errors);
         }
     }
-    run_tampering_and_sonar(root, config, changed, staged, run_sonar, &loaded, &mut errors)?;
+    run_tampering_and_sonar(scan, &loaded, &mut errors)?;
     print_diagnostics(&docs::diagnostics(root, config, changed), &mut errors);
     if !added_lines.is_empty() {
         let repo_files: Vec<String> =
@@ -297,17 +297,13 @@ fn run_tier0(
 }
 
 fn run_tampering_and_sonar(
-    root: &Path,
-    config: &AnvilConfig,
-    changed: &[String],
-    staged: bool,
-    run_sonar: bool,
+    scan: &Tier0Scan<'_>,
     loaded: &[(String, String)],
     errors: &mut usize,
 ) -> Result<()> {
+    let Tier0Scan { root, config, changed, run_sonar, .. } = *scan;
     if changed.iter().any(|p| is_test_file(p) || p.ends_with(".rs")) {
-        let diffs =
-            if staged { git::batched_staged_diffs(root)? } else { git::pending_diffs(root)? };
+        let diffs = scan.change.diffs(root)?;
         print_diagnostics(&check_test_files_tampering(&diffs, changed), errors);
         print_diagnostics(&check_inline_test_tampering(&diffs, changed), errors);
     }

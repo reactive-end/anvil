@@ -1,5 +1,10 @@
 # Bundle history
 
+## 2026-12-22
+
+* **Update**: Refreshed [anvil-mcp/protocol](protocol/overview.md).
+* **Update**: Refreshed [anvil-mcp/tools_tasks](tools_tasks/overview.md).
+
 ## 2026-12-21
 
 * **Creation**: Created [transport](transport/overview.md).

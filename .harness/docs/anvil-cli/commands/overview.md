@@ -4,22 +4,22 @@ title: commands
 description: "One module per `anvil` subcommand plus the hook entry points: thin wiring from parsed arguments to the domain crates."
 status: draft
 generated:
-  by: anvil/0.14.6
-  at: "2026-12-21T23:11:07.389Z"
+  by: anvil/0.14.7
+  at: "2026-12-22T04:04:09.267Z"
 sources:
   - id: commands
     resource: "../../../../crates/anvil-cli/src/commands/"
     title: crates/anvil-cli/src/commands/**
-    last_modified: "2026-12-15T10:30:06-04:00"
+    last_modified: "2026-12-21T19:22:56-04:00"
   - id: commands.rs
     resource: "../../../../crates/anvil-cli/src/commands.rs"
     title: crates/anvil-cli/src/commands.rs
-    last_modified: "2026-12-15T00:41:45-04:00"
+    last_modified: "2026-12-21T19:22:56-04:00"
 x-anvil-paths:
   - crates/anvil-cli/src/commands/**
   - crates/anvil-cli/src/commands.rs
-x-anvil-synced-commit: 2374acae0854
-x-anvil-synced-digest: 52d6facf1cbe8071
+x-anvil-synced-commit: a5c36a46dd1f
+x-anvil-synced-digest: 95ecf381bb88d06f
 ---
 
 # Purpose
@@ -39,11 +39,16 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
   test runner the project declares could not run; `--allow-unverified` accepts the change without it.
   A pass no typechecker or test covers says so, and a file that fails to be analysed is an error of
   that file, not the end of the check.
+- `check --base <ref>` judges what the branch changed since it left `<ref>`, for CI; `check/judges` then
+  names the changed files that judge the change itself (Anvil's config and rules, CI, linters).
+- `check/failures`: runs the failed test files again one by one. One that passes on the same code is
+  unstable; it is excused only when the history shows it was so on earlier code. `--against-base` runs
+  them on the code before the change too, which informs and never clears a failure.
 - `check/commit_msg` and `hook/git_install`: the `commit-msg` git hook and the installer of both git hooks; see [commit_intent](../../anvil-core/commit_intent/overview.md).
 - `hook/tools`: `PreToolUse` runs the security guard, then the isolation guard (`anvil_hooks::isolation`), the search guard and the token guards, and refuses a `git commit` whose message hides the files it removes (`anvil_hooks::commit_intent`); a call they all let through that is a read-only database query (`anvil_hooks::db_reads`) is approved for Claude Code unless `security_guard.prompt_database_reads` is set.
 - `hook/session`: `SessionStart` first writes the local skills a clone lacks (`anvil_adapters::sync::restore_local_skills`), then reports drift. Every `SessionStart` puts the repository's pins back in front of the agent; after a compaction it also restates safe mode, orchestrator mode and the working rules.
 - `doctor`: also warns when Claude Code is in use on the machine (`anvil_adapters::host`) but the repository's adapters leave it out, with the `anvil sync --adapter all` fix; `init` and `sync` print the adapter auto-detection chose and why, and the same warning.
-- `hook/search_guard`: the graph -> docs -> code order per subject: a code search for words the agent (main thread or subagent) has not looked up this turn is answered once with the cascade's graph and docs hits; searches of files it names and sentence-like text pass, and a shell command that does more than search (builds, edits, runs a script) is never refused: it runs and gets the hits as an advisory.
+- `hook/search_guard`: the graph -> docs -> code order per subject: a code search for words the agent (main thread or subagent) has not looked up this turn is answered once with the cascade's graph and docs hits; searches of files it names, sweeps for several exact names and sentence-like text pass, and a shell command that does more than search (builds, edits, runs a script) is never refused: it runs and gets the hits as an advisory.
 - `tasks done` and `tasks record` print the docs steps `anvil_docs::followup` finds for the task's files (`Docs:` lines), as the MCP `task_done` and `task_record` return them.
 - `hook/stop` and `hook/stop_holds`: `Stop` judges the turn's files (circuit breaker, sub-repositories,
   Tier 0, rules, tests, backend database). A finding holds the turn and the next `Stop` judges it again,
@@ -53,6 +58,8 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `eval`: `anvil eval run`, built-in hook cases in both directions on a fresh scratch repository (`eval/builtin`), the gates that must not give a false green (`eval/gates`), the project's `.harness/evals/*.json` cases, and the injected-context footprint against `.harness/evals/baseline.json`.
 - `loops`: `anvil loop init|run|stop|status|list`, an agent run again and again toward a goal until `done_when` (and the verifier) pass, halting on budgets, repeated identical failures, iterations that change nothing, a failing agent or the kill switch, with a trace and report under `.harness/.state/loops/<name>/`.
 - `pin`: `anvil pin add|list|remove`; `ratchet`: also `audit`, `renew` and `retire`; `mem forget --reason` leaves a tombstone.
+- `mem review`: prints what `anvil_memory::review` finds; `canary plant|status|remove`: the planted
+  honeytoken (see [canary](../../anvil-core/canary/overview.md)).
 
 # Public interface
 
@@ -61,53 +68,54 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `module` `architecture` - `crates/anvil-cli/src/commands.rs:4`
 - `module` `background` - `crates/anvil-cli/src/commands.rs:5`
 - `module` `brief` - `crates/anvil-cli/src/commands.rs:6`
-- `module` `check` - `crates/anvil-cli/src/commands.rs:7`
-- `module` `checkpoint` - `crates/anvil-cli/src/commands.rs:8`
-- `module` `circuit` - `crates/anvil-cli/src/commands.rs:9`
-- `module` `code` - `crates/anvil-cli/src/commands.rs:10`
-- `module` `context` - `crates/anvil-cli/src/commands.rs:11`
-- `module` `daemon` - `crates/anvil-cli/src/commands.rs:12`
-- `module` `db` - `crates/anvil-cli/src/commands.rs:13`
-- `module` `deps` - `crates/anvil-cli/src/commands.rs:14`
-- `module` `diff` - `crates/anvil-cli/src/commands.rs:15`
-- `module` `docs` - `crates/anvil-cli/src/commands.rs:16`
-- `module` `doctor` - `crates/anvil-cli/src/commands.rs:17`
-- `module` `eval` - `crates/anvil-cli/src/commands.rs:18`
-- `module` `graph` - `crates/anvil-cli/src/commands.rs:19`
-- `module` `grep` - `crates/anvil-cli/src/commands.rs:20`
-- `module` `guard` - `crates/anvil-cli/src/commands.rs:21`
-- `module` `hook` - `crates/anvil-cli/src/commands.rs:22`
-- `module` `impact` - `crates/anvil-cli/src/commands.rs:23`
-- `module` `init` - `crates/anvil-cli/src/commands.rs:24`
-- `module` `issue` - `crates/anvil-cli/src/commands.rs:25`
-- `module` `loops` - `crates/anvil-cli/src/commands.rs:26`
-- `module` `mcp` - `crates/anvil-cli/src/commands.rs:27`
-- `module` `mem` - `crates/anvil-cli/src/commands.rs:28`
-- `module` `orchestrator` - `crates/anvil-cli/src/commands.rs:29`
-- `module` `pin` - `crates/anvil-cli/src/commands.rs:30`
-- `module` `plugin` - `crates/anvil-cli/src/commands.rs:31`
-- `module` `prereqs` - `crates/anvil-cli/src/commands.rs:32`
-- `module` `prompt` - `crates/anvil-cli/src/commands.rs:33`
-- `module` `qa` - `crates/anvil-cli/src/commands.rs:34`
-- `module` `ratchet` - `crates/anvil-cli/src/commands.rs:35`
-- `module` `readiness` - `crates/anvil-cli/src/commands.rs:36`
-- `module` `review` - `crates/anvil-cli/src/commands.rs:37`
-- `module` `run` - `crates/anvil-cli/src/commands.rs:38`
-- `module` `safe_mode` - `crates/anvil-cli/src/commands.rs:39`
-- `module` `search` - `crates/anvil-cli/src/commands.rs:40`
-- `module` `sonar` - `crates/anvil-cli/src/commands.rs:41`
-- `module` `spec` - `crates/anvil-cli/src/commands.rs:42`
-- `module` `stats` - `crates/anvil-cli/src/commands.rs:43`
-- `module` `sync` - `crates/anvil-cli/src/commands.rs:44`
-- `module` `tasks` - `crates/anvil-cli/src/commands.rs:45`
-- `module` `update` - `crates/anvil-cli/src/commands.rs:46`
-- `module` `worktree` - `crates/anvil-cli/src/commands.rs:47`
-- `class` `ExitCodeError` - `crates/anvil-cli/src/commands.rs:59`
-- `method` `silent` - `crates/anvil-cli/src/commands.rs:65`
-- `method` `with_message` - `crates/anvil-cli/src/commands.rs:69`
-- `function` `dispatch` - `crates/anvil-cli/src/commands.rs:86`
-- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:182`
-- `function` `print_switch` - `crates/anvil-cli/src/commands.rs:199`
+- `module` `canary` - `crates/anvil-cli/src/commands.rs:7`
+- `module` `check` - `crates/anvil-cli/src/commands.rs:8`
+- `module` `checkpoint` - `crates/anvil-cli/src/commands.rs:9`
+- `module` `circuit` - `crates/anvil-cli/src/commands.rs:10`
+- `module` `code` - `crates/anvil-cli/src/commands.rs:11`
+- `module` `context` - `crates/anvil-cli/src/commands.rs:12`
+- `module` `daemon` - `crates/anvil-cli/src/commands.rs:13`
+- `module` `db` - `crates/anvil-cli/src/commands.rs:14`
+- `module` `deps` - `crates/anvil-cli/src/commands.rs:15`
+- `module` `diff` - `crates/anvil-cli/src/commands.rs:16`
+- `module` `docs` - `crates/anvil-cli/src/commands.rs:17`
+- `module` `doctor` - `crates/anvil-cli/src/commands.rs:18`
+- `module` `eval` - `crates/anvil-cli/src/commands.rs:19`
+- `module` `graph` - `crates/anvil-cli/src/commands.rs:20`
+- `module` `grep` - `crates/anvil-cli/src/commands.rs:21`
+- `module` `guard` - `crates/anvil-cli/src/commands.rs:22`
+- `module` `hook` - `crates/anvil-cli/src/commands.rs:23`
+- `module` `impact` - `crates/anvil-cli/src/commands.rs:24`
+- `module` `init` - `crates/anvil-cli/src/commands.rs:25`
+- `module` `issue` - `crates/anvil-cli/src/commands.rs:26`
+- `module` `loops` - `crates/anvil-cli/src/commands.rs:27`
+- `module` `mcp` - `crates/anvil-cli/src/commands.rs:28`
+- `module` `mem` - `crates/anvil-cli/src/commands.rs:29`
+- `module` `orchestrator` - `crates/anvil-cli/src/commands.rs:30`
+- `module` `pin` - `crates/anvil-cli/src/commands.rs:31`
+- `module` `plugin` - `crates/anvil-cli/src/commands.rs:32`
+- `module` `prereqs` - `crates/anvil-cli/src/commands.rs:33`
+- `module` `prompt` - `crates/anvil-cli/src/commands.rs:34`
+- `module` `qa` - `crates/anvil-cli/src/commands.rs:35`
+- `module` `ratchet` - `crates/anvil-cli/src/commands.rs:36`
+- `module` `readiness` - `crates/anvil-cli/src/commands.rs:37`
+- `module` `review` - `crates/anvil-cli/src/commands.rs:38`
+- `module` `run` - `crates/anvil-cli/src/commands.rs:39`
+- `module` `safe_mode` - `crates/anvil-cli/src/commands.rs:40`
+- `module` `search` - `crates/anvil-cli/src/commands.rs:41`
+- `module` `sonar` - `crates/anvil-cli/src/commands.rs:42`
+- `module` `spec` - `crates/anvil-cli/src/commands.rs:43`
+- `module` `stats` - `crates/anvil-cli/src/commands.rs:44`
+- `module` `sync` - `crates/anvil-cli/src/commands.rs:45`
+- `module` `tasks` - `crates/anvil-cli/src/commands.rs:46`
+- `module` `update` - `crates/anvil-cli/src/commands.rs:47`
+- `module` `worktree` - `crates/anvil-cli/src/commands.rs:48`
+- `class` `ExitCodeError` - `crates/anvil-cli/src/commands.rs:60`
+- `method` `silent` - `crates/anvil-cli/src/commands.rs:66`
+- `method` `with_message` - `crates/anvil-cli/src/commands.rs:70`
+- `function` `dispatch` - `crates/anvil-cli/src/commands.rs:87`
+- `function` `resolve_repo_root` - `crates/anvil-cli/src/commands.rs:188`
+- `function` `print_switch` - `crates/anvil-cli/src/commands.rs:205`
 - `function` `execute` - `crates/anvil-cli/src/commands/agy.rs:20`
 - `typealias` `Snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:13`
 - `function` `snapshot` - `crates/anvil-cli/src/commands/agy/changes.rs:16`
@@ -116,8 +124,7 @@ The binary's behaviour lives in the domain crates; this module turns each parsed
 - `class` `AgyModel` - `crates/anvil-cli/src/commands/agy/models.rs:23`
 - `class` `AgyFamily` - `crates/anvil-cli/src/commands/agy/models.rs:30`
 - `method` `executor_value` - `crates/anvil-cli/src/commands/agy/models.rs:38`
-- `function` `available_models` - `crates/anvil-cli/src/commands/agy/models.rs:51`
-- ... and 355 more exported symbols
+- ... and 362 more exported symbols
 <!-- anvil:outline:end -->
 
 # Invariants

@@ -6,6 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
+use anvil_core::canary::{self, Canary};
 use anvil_core::config::AnvilConfig;
 use anvil_core::config::security_guard::{GuardCategory, GuardDecision, PatternList};
 use anvil_hooks::security_guard::probes::{self, ProbeResult};
@@ -166,21 +167,41 @@ fn mechanisms(
 ) -> Vec<Mechanism> {
     vec![
         auto_approve(settings, safe),
-        network_isolation(settings),
+        network_isolation(config, settings),
         command_allowlist(config, settings),
         command_denylist(config, settings),
         mcp_permissions(root, settings),
-        Mechanism {
-            id: "prompt_injection_filtering",
-            name: "Prompt-injection filtering",
-            state: State::Off,
-            detail: "not provided: Anvil judges the actions an agent takes, not the text that asked for them".to_owned(),
-        },
+        injection_detection(root),
         path_restriction(config, settings),
         read_only(root),
         audit_logging(root, settings),
         gate_failure(root, config),
     ]
+}
+
+/// Text is not filtered; a planted canary shows when some text led the agent to credentials.
+fn injection_detection(root: &Path) -> Mechanism {
+    let planted = Canary::load(root).filter(|canary| root.join(&canary.file).is_file());
+    let (state, detail) = match planted {
+        Some(canary) => (
+            State::Partial,
+            format!(
+                "text is not filtered, but a call that carries the canary token of `{}` is refused (seen {} time(s))",
+                canary.file,
+                canary::alerts(root).len()
+            ),
+        ),
+        None => (
+            State::Off,
+            "not provided: Anvil judges the actions an agent takes, not the text that asked for them; `anvil canary plant` sets a bait that shows when it was led to credentials".to_owned(),
+        ),
+    };
+    Mechanism {
+        id: "prompt_injection_filtering",
+        name: "Prompt-injection filtering",
+        state,
+        detail,
+    }
 }
 
 fn auto_approve(settings: &ClaudeSettings, safe: bool) -> Mechanism {
@@ -215,14 +236,21 @@ impl State {
     }
 }
 
-fn network_isolation(settings: &ClaudeSettings) -> Mechanism {
+fn network_isolation(config: &AnvilConfig, settings: &ClaudeSettings) -> Mechanism {
     let sandbox = settings.flag("/sandbox/enabled");
+    let judged = config.security_guard.decision(GuardCategory::Outbound) != GuardDecision::Allow;
     Mechanism {
         id: "network_isolation",
         name: "Network isolation",
-        state: if sandbox { State::On } else { State::Off },
+        state: match (sandbox, judged) {
+            (true, _) => State::On,
+            (false, true) => State::Partial,
+            (false, false) => State::Off,
+        },
         detail: if sandbox {
             "Claude Code sandbox on (`sandbox.enabled`)".to_owned()
+        } else if judged {
+            "Claude Code sandbox off: programs reach the network; the guard only judges the uploads, unknown remotes and publishing it can read in a command".to_owned()
         } else {
             "Claude Code sandbox off: commands reach the network; Anvil does not isolate it"
                 .to_owned()

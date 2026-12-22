@@ -4,22 +4,22 @@ title: config
 description: "Schema and persistence of `.harness/config.json`: stacks, tools, rules, architecture, docs, QA, database, search, prerequisites, orchestrator, and the security guard."
 status: draft
 generated:
-  by: anvil/0.14.6
-  at: "2026-12-21T22:57:40.371Z"
+  by: anvil/0.14.7
+  at: "2026-12-22T04:04:10.238Z"
 sources:
   - id: config
     resource: "../../../../crates/anvil-core/src/config/"
     title: crates/anvil-core/src/config/**
-    last_modified: "2026-12-15T10:30:06-04:00"
+    last_modified: "2026-12-21T19:22:56-04:00"
   - id: config.rs
     resource: "../../../../crates/anvil-core/src/config.rs"
     title: crates/anvil-core/src/config.rs
-    last_modified: "2026-12-15T00:41:45-04:00"
+    last_modified: "2026-12-21T19:22:56-04:00"
 x-anvil-paths:
   - crates/anvil-core/src/config/**
   - crates/anvil-core/src/config.rs
-x-anvil-synced-commit: 2374acae0854
-x-anvil-synced-digest: 9ca12c5ee3750315
+x-anvil-synced-commit: a5c36a46dd1f
+x-anvil-synced-digest: ef2ff22a7495c199
 ---
 
 # Purpose

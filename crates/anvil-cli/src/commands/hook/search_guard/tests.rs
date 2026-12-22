@@ -160,6 +160,30 @@ fn searches_of_named_files_and_sentence_like_text_pass() {
 }
 
 #[test]
+fn searches_the_graph_cannot_answer_run_at_once() {
+    let dir = repo();
+    write(dir.path(), "src/lib/dates.ts", "export const zone = 'utc';\n");
+    for cmd in [
+        "rg 'formatDate|parseCsv' src",
+        "grep -rnE \"format_date|parse_csv|mark_paid\" src --include=*.ts | grep -v test",
+        "grep -n format src/parse.ts src/lib/*.ts",
+        "rg formatDate src/lib",
+        "rg -n format 'src/lib/*.ts'",
+    ] {
+        clear_turn(dir.path());
+        assert!(guard(&dir, &shell(cmd)).is_none(), "{cmd}");
+        denied_reason(guard(&dir, &grep("formatDate")));
+    }
+    let scoped = [json!("src"), json!(dir.path().join("src")), json!("./src/"), json!(".")];
+    for path in scoped {
+        clear_turn(dir.path());
+        let search = call(None, "Grep", json!({ "pattern": "formatDate", "path": path }));
+        let reason = denied_reason(guard(&dir, &search));
+        assert!(!reason.contains("parseCsv"), "only answers are quoted: {reason}");
+    }
+}
+
+#[test]
 fn shell_searches_of_the_repo_are_guarded_but_filters_and_outside_paths_are_not() {
     let dir = repo();
     denied_reason(guard(&dir, &shell("rg formatDate src")));
